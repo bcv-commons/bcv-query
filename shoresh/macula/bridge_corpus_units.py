@@ -7,7 +7,7 @@ lexeme   all words of one lexeme in every text. Hebrew and Aramaic: keyed by the
          (the commonest), strong (the commonest, where any), lex_words, and lex_texts (the texts it occurs in, joined with commas: a search value has no spaces).
 concept  all words with one model-made concept (m_concept, hebrew-word-concepts-model); feature m_concept.
 person   one person of the addressees release (an entity: a person, group, deity, ...): the words of every quotation it speaks or is
-         addressed in. The releases have no word-level mentions of persons, so this unit is "the speech it takes part in". Features
+         addressed in, in the Tanakh, the Greek NT and (from v0.4) both Hebrew NTs, whose speech table names the same entities. The releases have no word-level mentions of persons, so this unit is "the speech it takes part in". Features
          ad_entity, ad_type, ad_gender, ad_spoke, ad_addressed, ad_characters; edges `speaker` and `addressee` from a quotation to its
          person.
 Words with no Strong's number in a Hebrew NT (model-analysed names such as Peter and Paul, about 10,000) belong to no lexeme.
@@ -121,6 +121,10 @@ def add_units(c) -> None:
         for role in ("speaker", "addressee"):
             if r[role]:
                 speech[r[role]].add((q, role))
+    known = {r["entity"] for r in table("addressees", "data/persons.parquet")}
+    for q, role, ent in c.spoken:                                        # the Hebrew NTs' quotations (hebrew-nt-analysis, speech): the same entity ids
+        st[f"Hebrew NT {role}: {'a person' if ent in known else 'not among the persons'}"] += 1
+        speech[ent].add((q, role))
     for r in table("addressees", "data/persons.parquet"):
         qs = speech.get(r["entity"], set())
         h = c.node("person", {s for q, _ in qs for s in c.nodes["quotation"][q[1]]}, r["entity"])

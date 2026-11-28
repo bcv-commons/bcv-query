@@ -1,8 +1,11 @@
 """Three more layers in the bridge corpus: word-parts, hebrew-phrase-types-model and passage-facts.
 
-word-parts (CC BY 4.0)   on Greek NT words: wp_cut (the word cut into its parts, `ἐ|γέννησ|εν`), wp_group (the inflection group),
-                         wp_flags, wp_kinds (the parts' kinds in order, `augment|stem|ending`) and wp_part_features (each part's
-                         features in order, `|`-joined); on Hebrew word parts: wp_kind and wp_features.
+word-parts (CC BY 4.0)   v1.1: on Greek NT words and on the Tanakh's word parts (which the release cuts further, below the base
+                         unit): wp_cut (cut into its parts, `ἐ|γέννησ|εν`, `רֵאשִׁי|ת`), wp_kinds (the parts' kinds in order,
+                         `augment|stem|ending`) and wp_part_features (each part's features in order, `|`-joined); on Greek words
+                         also wp_basis (which source gave the stem) and wp_flags. Until v0.3 of the corpus (word-parts v0.1) a
+                         Hebrew word part had one kind (wp_kind, wp_features) and a Greek word an inflection group (wp_group):
+                         the release has neither any more.
 hebrew-phrase-types-model (CC BY 4.0, model-made)
                          the type of a Hebrew prepositional phrase, on the argument-roles phrase with the same first and last word:
                          m_pt_label, m_pt_group, m_pt_basis (jev / opus / jev+opus), m_pt_confidence (Jev's, 0 to 100). A phrase of
@@ -10,8 +13,11 @@ hebrew-phrase-types-model (CC BY 4.0, model-made)
 passage-facts (CC BY-SA 4.0)
                          a `fact` unit per fact, over its words from `first` to `last`: pf_id, pf_kind, pf_value, pf_basis, pf_precision,
                          pf_src (the sources, `+`-joined), pf_lic, and the plain values of a fact (level, quote, found, speaker,
-                         speaker_by, speaker_id, speaker_name, divine, tn_id) under pf_; edges pf_of, pf_verb and pf_parent between facts.
-                         Word lists (at, lines, the references) are left to the release.
+                         speaker_by, speaker_id, speaker_name, divine, tn_id; from v0.3.5 of the release also the speaker's number
+                         and gender, head, accent, layout, unit, scope, share, read, from_part, fit, and `to`, the passage a link
+                         fact points to) under pf_; edges pf_of, pf_verb and pf_parent between facts.
+                         Word lists (at, lines, halves, letters, marked_by, the references), the page addresses and the notes
+                         (English) are left to the release.
 """
 from __future__ import annotations
 
@@ -20,35 +26,46 @@ import json
 
 from macula.build_bridge_corpus import folder, pins, table, value
 
-FACT_VALUES = ("level", "quote", "found", "speaker", "speaker_by", "speaker_id", "speaker_name", "divine", "tn_id")
+FACT_VALUES = ("level", "quote", "found", "speaker", "speaker_by", "speaker_id", "speaker_name", "divine", "tn_id",
+               "speaker_number", "speaker_gender", "speaker_name_number", "speaker_name_gender", "head", "accent", "layout", "unit", "scope",
+               "share", "read", "from_part", "fit", "to")
+
+
+def tsv(name: str, path: str):
+    with (folder(name, pins()["layers"][name]) / path).open(encoding="utf-8") as f:
+        head = f.readline().rstrip("\n").split("\t")
+        for line in f:
+            yield dict(zip(head, line.rstrip("\n").split("\t")))
 
 
 def add_word_parts(c) -> None:
+    """word-parts v1.1: its parts lie below the base unit in both languages (a Greek word, a MACULA Hebrew part), so they are features"""
     st = collections.Counter()
-    parts = collections.defaultdict(list)
-    for r in table("word-parts", "data/src_part_grc.parquet"):
-        parts[r["key"]].append((r["n"], r["kind"], r["features"] or ""))
-    for r in table("word-parts", "data/words_grc.parquet"):
-        s = c.slot.get(r["key"])
+    for lang, path, key in (("Greek", "greek/parts.tsv", "word_id"), ("Hebrew", "hebrew/parts.tsv", "macula_id")):
+        parts = collections.defaultdict(list)
+        for r in tsv("word-parts", path):
+            parts[r[key]].append((int(r["n"]), r["text"], r["kind"], r["features"]))
+        for k, ps in parts.items():
+            s = c.slot.get(k)
+            st[f"{lang} units"] += 1
+            st[f"{lang} parts"] += len(ps)
+            if s is None:
+                continue
+            st[f"{lang} units placed"] += 1
+            ps.sort()
+            c.set("wp_cut", s, "|".join(t for _, t, _, _ in ps), "word-parts")
+            c.set("wp_kinds", s, "|".join(k_ for _, _, k_, _ in ps), "word-parts")
+            if any(f for *_, f in ps):
+                c.set("wp_part_features", s, "|".join(f for *_, f in ps), "word-parts")
+    for r in tsv("word-parts", "greek/words.tsv"):
+        s = c.slot.get(r["word_id"])
         st["Greek words"] += 1
         if s is None:
             continue
         st["Greek words placed"] += 1
-        for col in ("cut", "group", "flags"):
+        st["Greek words whose cut is not their parts"] += c.F["wp_cut"].get(s) != r["cut"]
+        for col in ("basis", "flags"):
             c.set(f"wp_{col}", s, r[col], "word-parts")
-        ps = sorted(parts.get(r["key"], ()))
-        if ps:
-            c.set("wp_kinds", s, "|".join(k for _, k, _ in ps), "word-parts")
-            if any(f for *_, f in ps):
-                c.set("wp_part_features", s, "|".join(f for *_, f in ps), "word-parts")
-    for r in table("word-parts", "data/src_part_hbo.parquet"):
-        s = c.slot.get(r["token"])
-        st["Hebrew parts"] += 1
-        if s is None:
-            continue
-        st["Hebrew parts placed"] += 1
-        c.set("wp_kind", s, r["kind"], "word-parts")
-        c.set("wp_features", s, r["features"], "word-parts")
     c.report["layers"]["word-parts"] = dict(st)
 
 

@@ -32,7 +32,8 @@ TEXTS = {                                                               # text n
 }
 BRIDGES = {                                                             # edge -> what it links
     "lxx": "Tanakh word part -> the Septuagint word that renders it; value: how it was placed (`sure`, `order`, `neighbours`, `number`)",
-    "carried": "Septuagint clause line -> the Tanakh clause line it carries over (a Hebrew line's Greek words, where they form a clean stretch)",
+    "carried": "Septuagint clause line -> the Tanakh clause line it carries over (a Hebrew line's Greek words, where they form a clean stretch); "
+               "from v0.4 also Hebrew NT quotation -> the Greek NT quotation it was carried from through the word links",
     "heb_scg": "Greek NT word -> Salkinson-Ginsburg word part (hebrew-nt-bridge); value: the link's class",
     "heb_mod": "Greek NT word -> Delitzsch word part (hebrew-nt-bridge); value: the link's class",
     "quotes": "Hebrew NT verse -> the Tanakh verse it quotes; value: the weight",
@@ -40,8 +41,32 @@ BRIDGES = {                                                             # edge -
 }
 LAYER_PREFIX = {"hebrew-clause-layout": "lay", "greek-nt-clause-layout": "lay", "clause-columns": "cc", "clause-connectives": "cn",
                 "clause-extras": "cx", "time-aspect": "ta", "argument-roles": "ar", "reference-status": "rs", "noun-relations": "nr",
-                "word-senses": "ws", "inclusive-we": "we", "addressees": "ad", "hebrew-word-concepts-model": "m", "hebrew-nt-analysis": "hna",
+                "word-senses": "ws", "inclusive-we": "we", "addressees": "ad", "hebrew-word-concepts-model": "m",
+                "hebrew-nt-analysis": "hna (number, gender, state, stem plain)",
                 "hebrew-nt-bridge": "heb_scg, heb_mod, quotes, hnb", "word-parts": "wp", "hebrew-phrase-types-model": "m_pt", "passage-facts": "pf"}
+
+
+BEFORE = ("v0.3", {"hebrew-clause-layout": "v0.37.1", "greek-nt-clause-layout": "v0.7", "clause-columns": "v1.3", "clause-connectives": "v0.1",   # the release before: its layers' tags
+                   "clause-extras": "v0.1", "time-aspect": "v0.2", "argument-roles": "v0.4", "reference-status": "v0.2", "noun-relations": "v0.1",
+                   "word-senses": "v0.1", "inclusive-we": "v0.1", "addressees": "v0.1", "hebrew-word-concepts-model": "v0.5", "hebrew-nt-analysis": "v0.2",
+                   "hebrew-nt-bridge": "v0.3", "word-parts": "v0.1", "hebrew-phrase-types-model": "v0.1", "passage-facts": "v0.1"},
+          {"word": 1450126, "token": 530420, "phrase": 203505, "line": 200102, "clause": 187486, "quotation": 6782, "verse": 70364, "chapter": 2652,   # and its units
+           "book": 160, "text": 5, "lexeme": 23294, "concept": 6759, "person": 536, "fact": 62663, "sentence": 31224, "wordgroup": 442131})
+
+
+def quotations(api) -> list[list]:
+    """per text: the quotation units, those inside another, the deepest level, those with no line of their own"""
+    F, E, L = api.F, api.E, api.L
+    rows = {}
+    for q in F.otype.s("quotation"):
+        t = F.name.v(L.u(E.oslots.s(q)[0], otype="text")[0])
+        r = rows.setdefault(t, [0, 0, 0, 0, 0])
+        r[0] += 1
+        r[1] += bool(E.around.f(q))
+        r[2] += bool(E.around.t(q))
+        r[3] = max(r[3], F.lay_quote_level.v(q) or F.hna_quote_level.v(q) or 0)
+        r[4] += F.own_lines.v(q) == 0
+    return [[TEXTS[t][0], f"{r[0]:,}", f"{r[1]:,}", f"{r[2]:,}", r[3], r[4]] for t, r in rows.items()]
 
 
 def sha256(path: Path) -> str:
@@ -130,8 +155,8 @@ def main() -> int:
     (a.out / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     pairs = {k: v["pairs"] for k, v in rep["edges"].items()}
-    layers = [[f"[{n}](https://huggingface.co/datasets/bcv-commons/{n})", pin["tag"], f"`{pin['revision']}`", f"`{LAYER_PREFIX.get(n, '')}`",
-               pin["licence"], "yes" if pin.get("model_made") else "no"] for n, pin in p["layers"].items()]
+    layers = [[f"[{n}](https://huggingface.co/datasets/bcv-commons/{n})", pin["tag"], f"`{pin['revision']}`", BEFORE[1].get(n, "-") if BEFORE[1].get(n) != pin["tag"] else "the same",
+               f"`{LAYER_PREFIX.get(n, '')}`", pin["licence"], "yes" if pin.get("model_made") else "no"] for n, pin in p["layers"].items()]
     sources = [["Hebrew and Greek NT words, ids, lemmas, morphology", p["words"]["origin"], p["words"]["licence"]]]
     sources += [[n, f"{s['origin']}; {s['source']} {s['tag']}", s["licence"]] for n, s in p["stores"].items()]
     sources += [["the layers", "bcv-commons datasets above", "CC BY 4.0 / CC BY-SA 4.0 (per layer)"]]
@@ -141,7 +166,11 @@ def main() -> int:
         "@TEXTS@": table(["Text", "`name`", "Words", "What it is"], [[TEXTS[t][0], f"`{t}`", f"{n:,}", TEXTS[t][1]] for t, n in per_text.items()]),
         "@BRIDGES@": table(["Edge", "Pairs", "Links"], [[f"`{e}`", f"{pairs.get(e, 0):,}", d] for e, d in BRIDGES.items()]),
         "@UNITS@": table(["Unit", "Count"], [[f"`{t}`", f"{nodes[t]:,}"] for t in ("word", *B.TYPES) if t in nodes]),
-        "@LAYERS@": table(["Layer", "Tag", "Revision", "Prefix", "Licence", "Model-made"], layers),
+        "@LAYERS@": table(["Layer", "Tag", "Revision", f"In {BEFORE[0]}", "Prefix", "Licence", "Model-made"], layers),
+        "@MOVED@": table(["Unit", BEFORE[0], a.version], [[f"`{t}`", f"{BEFORE[2][t]:,}", f"{nodes[t]:,}"] for t in ("word", *B.TYPES) if nodes[t] != BEFORE[2][t]]),
+        "@NOAROUND@": str(rep["layers"]["quotations"].get("above the first level and the one around not known", 0)),
+        "@AROUND@": f"{pairs.get('around', 0):,}",
+        "@QUOTATIONS@": table(["Text", "Quotations", "Inside another", "With one inside", "Deepest level", "No line of their own"], quotations(api)),
         "@MODEL@": ", ".join(n for n, pin in p["layers"].items() if pin.get("model_made")),
         "@SOURCES@": table(["Part", "Source", "Licence"], sources),
     }
