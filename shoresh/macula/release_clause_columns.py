@@ -36,8 +36,8 @@ LAYOUTS = {
     "hebrew": {"repo": "bcv-commons/hebrew-clause-layout", "version": "v0.37.1", "revision": "32f89b719c0fc648320428c8492709c474c17ff2",
                "licence": "CC BY-SA 4.0", "key": "clause_key",
                "local": ROOT / "internal-docs/hebrew-clause-layout-release/v0.37.1/data", "glob": "clauses-*.parquet"},
-    # v0.9 is prepared and not published: fill the revision in when it is (v1.0 to v1.3 were keyed to v0.7, 9168fac3)
-    "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": "v0.9", "revision": "",
+    # v0.9 published 2026-11-28 (v1.0 to v1.3 were keyed to v0.7, 9168fac3)
+    "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": "v0.9", "revision": "93c5d566b9d4fc3c4a120c61c427e69d9f9b212e",
                  "licence": "CC BY 4.0", "key": "first",
                  "local": Path(os.environ.get("GREEK_LAYOUT_RELEASE")
                                or ROOT / "shoresh/macula/data/releases-2026-11-28/greek-nt-clause-layout-v0.9") / "data",
