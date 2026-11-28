@@ -27,13 +27,16 @@
 #   pairs      (how form) the only pairs of values the feature moves between
 # The families `null_*` change nothing a target should show: they are the floor of noise to read the others against,
 # and are counted apart. `null_spelling`: the same word in the edition's other spelling (the same parts, lexemes and
-# form; the letters differ in `ו` and `י` only; both words read by the Tanakh as the table reads them). `null_order`:
+# form; the letters differ in `ו` and `י` only, not at the word's end, and not where the letter may be the plural's
+# or the stem's; both words read by the Tanakh as the table reads them). `null_order`:
 # two constituents after the verb change places, only where the edition writes that very verb with both orders of
-# constituents of those kinds (role, preposition, pronoun or not). `move_subject` is no null change: it moves the
+# constituents of those kinds (role, preposition, pronoun or not). A null change is in the default spread only where
+# the made word's letters are no other word's and no other form's in the edition. `move_subject` is no null change: it moves the
 # subject across the verb, which the scheme reads as another pattern and at times a fronted subject, and which a
 # target with a fixed subject place answers by not moving; `null_order` leaves subject and verb where they are.
 # `stem_voice` changes the verb's stem between an active stem and its passive (qal and niphal, piel and pual, hiphil
-# and hophal) with a real word of the same verb, person, number and gender, only in a clause with no object: the
+# and hophal) with a real word of the same verb, tense, person, number and gender, only where the verb is finite and
+# the clause has no object: the
 # subject's frame label under the new stem is looked up (hebrew-verb-frame-labels) and stands beside the probe.
 # What is left out on purpose: any other change of stem (a made hiphil asks for an object, a made qal of a hiphil
 # leaves one over; the real pairs carry it), a synonym as a null change (no Hebrew source here says of two words
@@ -261,8 +264,7 @@ part = "stem"
 feature = "stem"
 values = ["qal", "niphal", "piel", "pual", "hiphil", "hophal"]
 pairs = [["qal", "niphal"], ["piel", "pual"], ["hiphil", "hophal"]]
-free = ["state"]
-needs = ["no_object"]
+needs = ["no_object", "finite"]
 may = ["voice", "transitivity", "time", "time_abs", "aspect", "mood", "kind", "pred_kind", "pattern", "subject_form"]
 moves = [8]
 

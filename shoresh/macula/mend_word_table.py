@@ -26,7 +26,7 @@ The rules (each mend is a row of <edition>/mends.parquet: the part's key, the co
   verb-fill      a verb the tagger left without a lexeme: the Tanakh's one verb whose root the form carries (`verb-fill:only`).
   not-a-verb     a part of class `verb`, not a form of the verb it is filed under, that the Tanakh writes at least three times
                  and never as a verb (וְקֵץ, the article of הַמּוּלָה): the class and lemma the Tanakh gives the written part, where
-                 90% agree. The verb's form and person are taken out. Without points only for a part of one letter (a prefix
+                 90% agree. The verb's form and person go to the word's next verb part, or are taken out. Without points only for a part of one letter (a prefix
                  read as a verb): a longer unpointed part the Tanakh has only as a noun is too often a verb here (פארתי, זכה).
   closed-class   a preposition, pronoun, conjunction, article, relative or object marker filed under a lemma that is never of that
                  class in the Tanakh (מִמֶּ of מִמֶּנּוּ under מַיִם, the suffix כֶם under כֹּהֵן): the lemma the Tanakh gives this written
@@ -40,7 +40,8 @@ The rules (each mend is a row of <edition>/mends.parquet: the part's key, the co
                  before is a prefix the Tanakh writes without that letter and not with it. (The tagger cuts by counted
                  characters; an edition that leaves out a dagesh the Tanakh writes shifts the count.)
   cut-suffix     a pronoun suffix that is none the Tanakh writes on such a word (יו, וך, תם after a verb; יו after a noun): the
-                 cut moves to the longest ending that is one (הִקְרַבְתִּי | ו). With points, כֶם, כֶן, הֶם, הֶן, נוּ, הוּ are suffixes whole.
+                 cut moves to the longest ending that is one (הִקְרַבְתִּי | ו). With points, כֶם, כֶן, הֶם, הֶן are suffixes whole, and
+                 נוּ, הוּ on a noun or preposition.
   cut-ending     the verb's own ending cut off as a pronoun suffix: with points, נוּ after a letter with shva and תֶּם / תֶּן
                  (בִּקַּשְׁ | נוּ, נִצְדַּקְ | תֶּם); without points, a qatal of the first person cut as ידענ | ו. The suffix row goes and
                  the verb part takes its letters: the one rule that changes which rows there are.
@@ -147,15 +148,6 @@ def root_fits(lemma: str, form: str) -> bool:
         return False
 
     return rec(0, 0, -1, 0)
-
-
-def root_held(lemma: str, piece: str) -> bool:
-    """root_fits, also for a part that still carries a prefix the tagger did not cut off (שידענו, ולקחת)"""
-    if root_fits(lemma, piece):
-        return True
-    t = unicodedata.normalize("NFD", piece)
-    cut = [i for i, c in enumerate(t) if "א" <= c <= "ת"]
-    return any(len(cut) > n + 1 and all(t[i] in "ושכלבמה" for i in cut[:n]) and root_fits(lemma, t[cut[n]:]) for n in (1, 2))
 
 
 def lemma_explains(lemma: str, piece: str) -> bool:
@@ -355,12 +347,12 @@ def mend_cuts(w: dict, tk: Tanakh, rules: set[str], log: list) -> None:
         if SEGOL in a["text"][j:] and letters(a["text"][:j]):          # כֶם, כֶן, הֶם, הֶן: no host ends in כֶ or הֶ before ם
             move(k, a["text"][:j], a["text"][j:] + b["text"], "cut-suffix")
             return
-    if not tk.plain and lb == "ו" and DAGESH in b["text"] and la.endswith(("נ", "ה")):
+    if not tk.plain and lb == "ו" and DAGESH in b["text"] and la.endswith(("נ", "ה")) and a["class"] != "verb":
         j = last_letter(a["text"])
-        if letters(a["text"][:j]):                                     # נוּ, הוּ: no suffix is וּ alone
+        if letters(a["text"][:j]):                                     # נוּ, הוּ: no suffix is וּ alone (on a verb וּ may be its own ending)
             move(k, a["text"][:j], a["text"][j:] + b["text"], "cut-suffix")
             return
-    if lb and lb not in ok:
+    if lb and lb not in ok and len(lb) <= 3 and not (a["class"] == "prep" and len(la) == 1):      # not ל | זֶה, מֵ | אֵיזֶה: a pronoun, no suffix
         t = b["text"]
         for i in [i for i, c in enumerate(t) if "א" <= c <= "ת"][1:]:           # a later letter of the suffix part
             if letters(t[i:]) in ok:
@@ -373,13 +365,29 @@ def mend_word(w: dict, tk: Tanakh, rules: set[str]) -> list[tuple]:
     place and returns the changes as (part, column, old, new, rule); a part taken out is (part, "row", its text, None, rule)"""
     log: list[tuple] = []
     parts = w["parts"]
+    first = lambda: next((k for k, x in enumerate(parts) if x["class"] == "verb"), None)
+    held = first()                         # the part that carries the verb's form and person: the word's first verb part
+    _mend_parts(w, tk, rules, log)
+    now = first()
+    if held is not None and now != held:   # that part is no verb any more: the next verb part carries them, or none does
+        for col in ("form", "person"):
+            if w.get(col):
+                log.append((held, col, w[col], None, "not-a-verb"))
+                if now is not None:
+                    log.append((now, col, None, w[col], "not-a-verb"))
+    w["verb_part"] = now
+    return log
+
+
+def _mend_parts(w: dict, tk: Tanakh, rules: set[str], log: list) -> None:
+    parts = w["parts"]
     if "cut-rest" in rules and w.get("word") and parts:
         got = "".join(x["text"] for x in parts)
         if got != w["word"] and w["word"].startswith(got):
             log.append((len(parts) - 1, "text", parts[-1]["text"], parts[-1]["text"] + w["word"][len(got):], "cut-rest"))
             parts[-1]["text"] += w["word"][len(got):]
     if w["source"] != "model":
-        return log
+        return
     mend_cuts(w, tk, rules, log)
     for k, x in enumerate(parts):
         lem = unicodedata.normalize("NFC", x["lemma"] or "")
@@ -391,7 +399,7 @@ def mend_word(w: dict, tk: Tanakh, rules: set[str]) -> list[tuple]:
                 if new:
                     set_lemma(x, new, "numeral", log, k)
         elif cls == "verb":
-            holds = has and tk.is_verb(lem) and root_held(lem, x["text"])          # the tagger's verb is one the form can be
+            holds = has and tk.is_verb(lem) and root_fits(lem, x["text"])          # the tagger's verb is one the form can be
             if "not-a-verb" in rules and not holds and (not tk.plain or len(letters(x["text"])) == 1):
                 c = tk.part_form.get(tk.form(x["text"]))
                 new = None if not c or any(key[0] == "verb" for key in c) else tk.most(c, 3)
@@ -399,10 +407,6 @@ def mend_word(w: dict, tk: Tanakh, rules: set[str]) -> list[tuple]:
                     log.append((k, "class", "verb", new[0], "not-a-verb"))
                     x["class"] = new[0]
                     set_lemma(x, new[1:], "not-a-verb", log, k)
-                    for col in ("form", "person"):
-                        if w.get(col):
-                            log.append((k, col, w[col], None, "not-a-verb"))
-                            w[col] = None
                     continue
             rule = "verb-root" if has else "verb-fill"
             if rule not in rules or len(letters(x["text"])) < 2:          # one letter carries no root
@@ -426,7 +430,6 @@ def mend_word(w: dict, tk: Tanakh, rules: set[str]) -> list[tuple]:
             if (letters(x["text"]), lem) in tk.pair or lemma_explains(lem, x["text"]) or lemma_explains(lem, w.get("word") or x["text"]):
                 continue              # the lemma explains the part, or the whole word (then only the cut is off)
             set_lemma(x, None, "lemma-letters", log, k)
-    return log
 
 
 # ---------------------------------------------------------------- the table
@@ -486,10 +489,9 @@ def run(src: Path, out: Path, cands: Path | None, rules: set[str]) -> None:
             log = mend_word(w, tk, rules)
             gone = {k for k, col, *_ in log if col == "row"}
             kept = [r for k, r in enumerate(ps) if k not in gone]
-            for r, x in zip(kept, w["parts"]):
+            for k, (r, x) in enumerate(zip(kept, w["parts"])):
                 r.update({c: x[c] for c in COLS})
-            if verb is not None:
-                verb["form"], verb["person"] = w["form"], w["person"]
+                r["form"], r["person"] = (w["form"], w["person"]) if k == w["verb_part"] else (None, None)
             new_rows.extend(kept)
             for k, col, old, new, rule in log:
                 mends.append({"book": key[0], "chapter": key[1], "verse": key[2], "i": key[3], "part": ps[k]["part"], "word": ps[0]["word"],

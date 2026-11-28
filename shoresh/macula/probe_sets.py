@@ -19,15 +19,23 @@ Output macula/data/probe-sets/<edition>/ (git-ignored):
   changes.parquet  the catalogue of default changes (macula/probe_changes.toml) with what the build found for each
   probes.parquet   a place with one change made by code: probe, change, clause, dimension, from, to, moves, the edits
                    (edit_op put | add | drop | move; edit_at the place's word; edit_from the donor word), sure, default
-                   (the chosen spread), known_words, plain_differs, made_one (the difference function reads one change), check (the place), made_check (the changed clause), and the
-                   read-back of the layer model on the changed clause (read_moved, read_role, read_ok)
+                   (the chosen spread), known_words, plain_differs, made_one (the difference function reads one change), check (the place), made_check (the changed clause), the
+                   read-back of the layer model on the changed clause (read_moved, read_role, read_ok), since (the
+                   release the probe has stood in as it is: a probe keeps its id), and of the made word how else its
+                   letters are read (class Written): homograph, donor_lexemes, donor_classes, donor_forms, donor_share
+                   (in the edition, without points), the same `_pointed` and `_tanakh`, donor_tanakh and place_tanakh
+                   (agrees | differs | absent: the Tanakh's reading of the written form against the word table's)
   clauses.parquet  every clause named above: clause, book, chapter, verse, first, last (word ids), words, check,
-                   check_plain, sure, same_text, and the labels a probe may need (frame, hearer_kind, hearer_number, we)
+                   check_plain, sure, same_text, and the labels a probe may need (frame, quote_level, quote_around, hearer_kind,
+                   hearer_number, we, and the scheme's frame labels subject_frame, object_frame with their basis)
   CHECKS.json      counts, and what the caps left out
 and macula/data/probe-sets/PIN.json: the tables the ids and hashes are read against.
 
-Read: the clause scheme's New Testament tables, hebrew-nt-analysis's words, features and tree, the probe labels
-(macula/probe_labels.py). Not read: any translation, BHSA, TBTA.
+Read: the published hebrew-nt-analysis named in probe_diff.PIN (a local copy of the release: words, features, tree,
+speech, scheme tables; never a working folder), the probe labels (macula/probe_labels.py), the published frame
+labels (a made change of stem), MACULA Hebrew's words through k1/hbo (how the Tanakh reads a written form; the part
+types), the release before (a probe that stands keeps its id), and for the read-back the scheme's layer model
+(data/clause-scheme, not in any release). Not read: any translation, BHSA, TBTA.
 """
 from __future__ import annotations
 
@@ -63,6 +71,7 @@ SOFT = {"gender": ("", "c", "b"), "person": ("", "x"), "state": ("",)}    # valu
 MIN_SURE, DEFAULT_SURE, PER_CHANGE = 0.8, 0.9, 30                    # a place's sureness; the default spread per change
 NEGATOR, AND = "3808", "2050b"
 ORDER_ROLES = ("o", "pp", "adv")                                     # constituents a null change of order moves
+NOT_MOVED = ("376", "5750")                                          # `אִישׁ` (each one) and `עוֹד` (one more) belong to the word beside them
 CONSECUTIVE = ("wayyiqtol", "weqatal")                               # written with the conjunction, first in their clause
 CJ_DIMS = ("connective", "swap_cj", "added_cj")
 NOT_HEADS = ("3605",)                                                # `כֹּל אֲשֶׁר`: not a noun to swap or to count
@@ -506,6 +515,9 @@ class Written:
             c = self.by[no_points][plain(text) if no_points else text]
             lexemes = {r[0][0] for r in c if r[0][0] and lex and r[0][0] != lex}
             classes = {r[0][1] for r in c if r[0][1] != cls}
+            if not no_points:                                        # the table reads a pointed form one way: the Tanakh's other readings too
+                lexemes |= {r[0] for r in self.tanakh[False].get(self.norm(text), ()) if lex and r[0] != lex}
+                classes |= {r[1] for r in self.tanakh[False].get(self.norm(text), ()) if r[1] != cls}
             out.update({"donor_lexemes" + tag: len(lexemes), "donor_classes" + tag: len(classes), "homograph" + tag: bool(lexemes or classes)})
             if no_points:
                 out["donor_forms"] = len({r for r in c if r[0][:2] == (lex, cls) and r != self.own[t]})
@@ -747,8 +759,21 @@ def probes_of(E, n):
                     for other, ds in DN.spell.get((shape(S.parts[t]), sig, len(S.parts[t])), {}).items():
                         if other == mine or bone(other) != bone(mine) or len(other) == len(mine):
                             continue
+                        if other.startswith(mine) or mine.startswith(other):     # `אֶל`, `אֱלֵי`: another form, no spelling
+                            continue
                         if any(p["kind"] == "suffix" for p in ps) and ps[k]["cls"] != "verb" and other.count("י") != mine.count("י"):
                             continue                                 # `דְּבָרוֹ`, `דְּבָרָיו`: the letter may be the number's
+                        short, long = sorted((mine, other), key=len)
+                        more, i = [], 0                              # where the longer spelling has a letter more
+                        for j, ch in enumerate(long):
+                            if i < len(short) and short[i] == ch:
+                                i += 1
+                            else:
+                                more.append(j)
+                        if ps[k]["cls"] == "verb" and any(long[j] == "י" for j in more):
+                            continue                                 # `יִוָּשַׁע`, `יוֹשִׁיעַ`: the letter may be the stem's
+                        if ps[k]["cls"] != "verb" and any(long[j:j + 2] == "ות" for j in more):
+                            continue                                 # `מַחֲשַׁבְתָּם`, `מַחְשְׁבוֹתָם`: the letter may be the plural's
                         fit += [d for d in ds if E.W.of(d)["donor_tanakh"] == "agrees"]
                     if not fit:
                         continue
@@ -771,6 +796,8 @@ def probes_of(E, n):
                         continue
                     kx, ky = E.order_kind(x), E.order_kind(y)
                     if kx == ky or (vlex, ky, kx) not in E.orders:
+                        continue
+                    if any(PD.strong(p["lexeme"]).lstrip("0") in NOT_MOVED for k_ in (x, y) for p in S.parts[S.t_of[k_["head"]]] if p["lexeme"]):
                         continue
                     n[f"{f['name']}: places"] += 1
                     give(f, f"null_order:{x['role']}-{y['role']}>{y['role']}-{x['role']}", f"{x['role']}-{y['role']}", f"{y['role']}-{x['role']}",
@@ -896,7 +923,8 @@ def unit_probes(E, DN, n):
 
 def choose(rows, how="last"):
     """the default spread per change: sure places whose made clause reads as meant and differs without points, one
-    per word first. A word the Tanakh reads otherwise than the edition's table is not taken; a donor whose letters
+    per word first. A word the Tanakh reads otherwise than the edition's table is not taken, nor a null change whose
+    made word's letters are another word's or another form's in the edition; a donor whose letters
     are another word's too (in the edition; then in the Tanakh) is taken after the others (`how` last), as any other
     (`before`: the first sets' rule, which also took a word the Tanakh reads otherwise), or not at all where the
     edition has the other word (`out`). Returns the rows taken per family, and those of them with such a donor."""
@@ -907,6 +935,8 @@ def choose(rows, how="last"):
         ok = r["sure"] >= DEFAULT_SURE and r.get("made_one") is not False and r["plain_differs"] and r["known_words"]
         if how != "before":
             ok = ok and "differs" not in (r["donor_tanakh"], r["place_tanakh"]) and not (how == "out" and r["homograph"])
+            if fam[r["family"]].get("null"):                         # a null change is none where the made word's letters read two ways
+                ok = ok and not r["homograph"] and not r["donor_forms"]
         if ok:
             by[r["change"]].append(r)
     for change, rs in by.items():
