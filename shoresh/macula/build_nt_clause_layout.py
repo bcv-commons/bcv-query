@@ -53,8 +53,10 @@ cited psalm, an angel whose words Paul reports were all the outer speaker's word
 saying inside a quotation and the clause MACULA hangs on it) with the translations as the second witness (the quotation depth
 eight translations give each Greek word in Clear's alignments; no word of English is read). Each is a quotation of its own:
 `quotation` its first word id, `quotation_level` 2 or deeper (1: a quotation of the speaker data), `quotation_parent` the
-quotation around it, `quotation_basis` how it was found (`speaker data`, `text+translations`, `text`, `translations`), and its
-`speaker` from its own verb of saying. `--no-inner` builds without them.
+quotation around it, `quotation_basis` how it was found (`speaker data`, `text+translations`, `text`, `translations`, and
+`formula`: the words Τάδε λέγει with its subject opens, the seven letters of Revelation 2-3), and its `speaker` from its own
+verb of saying. `--no-inner` builds without them. A review row of field `continues` joins a speech the speaker data cut in two
+(Acts 22:3-21, where it leaves 22:13 out; Revelation 1:17-3:22, where it leaves 2:28 out), the words between included.
 `depth` is the number of clause ancestors in the sentence, wrappers not counted. `parent` is the parent clause's id; a clause is named
 by the key of its first word. Verse numbers are Nestle 1904's.
 
@@ -335,7 +337,9 @@ SPEAKERS = SHORESH.parent / "resources" / "speaker_quotations" / "speaker_quotat
 
 
 def load_quotations() -> dict[str, list[dict]]:
-    """NT quotations per book code number (the first two digits of a word id), outermost first where they share a start."""
+    """NT quotations per book code number (the first two digits of a word id), outermost first where they share a start.
+    A review row of field `continues` (nt_review.tsv: the speaker data cut one speech in two and left the words between them
+    to the narrator, Acts 22:13 inside Paul's defence) joins a quotation to the one before it, words between included."""
     import csv
     with open(SPEAKERS, encoding="utf-8") as fh:
         rows = list(csv.DictReader((line for line in fh if not line.startswith("#")), delimiter="\t"))
@@ -346,6 +350,15 @@ def load_quotations() -> dict[str, list[dict]]:
             out[q["start"][:2]].append(q)
     for qs in out.values():
         qs.sort(key=lambda q: (q["start"], -int(q["end"])))
+    for (later, field), earlier in sorted(greek_speakers.review().items()):
+        if field != "continues":
+            continue
+        qs = out[later[:2]]
+        i = next((i for i, q in enumerate(qs) if q["id"] == later), None)
+        if not i or qs[i - 1]["id"] != earlier or qs[i - 1]["speaker"] != qs[i]["speaker"] or qs[i]["start"] <= qs[i - 1]["end"]:
+            raise SystemExit(f"nt_review.tsv: {later} continues {earlier}: not the quotation before it, of the same speaker")
+        qs[i - 1]["end"] = qs[i]["end"]
+        del qs[i]
     return out
 
 

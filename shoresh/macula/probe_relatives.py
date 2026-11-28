@@ -64,7 +64,7 @@ class View:
 
     def __init__(self, side):
         self.side = side
-        folder = PD.SCHEME_OUT / ("tanakh" if side == "tanakh" else f"nt/{side}")
+        folder = PD.SCHEME_OUT / "tanakh" if side == "tanakh" else PD.pinned(side, "scheme")
         self.parts, self.wid, self.link_p = {}, {}, {}
         if side == "tanakh":
             S = PD.Tanakh(folder)
@@ -86,7 +86,7 @@ class View:
             for t, ps in S.parts.items():
                 self.parts[t] = [{**p, "pid": f"{self.wid[t]}.{p['key'][1] + 1}"} for p in ps]
             key = lambda r: (S.at.get((r["book"], r["chapter"], r["verse"], r["i"])), r["part"])  # noqa: E731
-            for r in pq.read_table(N.LAYERS / side / "pieces.parquet", columns=["book", "chapter", "verse", "i", "part", "head_p", "rel_p"]).to_pylist():
+            for r in pq.read_table(PD.pinned(side, "pieces.parquet"), columns=["book", "chapter", "verse", "i", "part", "head_p", "rel_p"]).to_pylist():
                 self.link_p[key(r)] = (r["head_p"] or 0.0) * (r["rel_p"] or 0.0)
             self.at = lambda s, w: S.at.get((s["book"], s["chapter"], s["verse"], w - 1))
         self.t_of = {i: t for t, i in self.wid.items()}

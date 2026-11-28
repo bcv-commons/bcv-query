@@ -31,6 +31,10 @@ Output macula/data/addressees/ (git-ignored):
   persons.tsv     one row per entity that speaks or is addressed: entity, type, gender, character ids, quotations spoken,
                   quotations addressed, father, mother, partners, children (counts from ACAI kinship)
   checks.md, build.json
+A quotation's first clause can be the inquit of the quotation inside it (וְאָמַרְתָּ אֵלָיו · כֹּה אָמַר יְהוָה; λέγει δὲ αὐτός ·
+Εἶπεν Κύριος τῷ Κυρίῳ μου): each quotation takes the inquit before it, never its own first clause (Greek from 2026-11-28, the
+Tanakh from v0.5: until then a quotation that opened with such a clause took the hearer named in it, כֹּה תֹאמַר אֶל יוֹאָב said
+to Joab and not to the messenger, and the quotation inside had none).
 A Greek quotation inside another (layout `quotation_level` 2 and deeper) is a row of its own, with its own speaker and hearer;
 its words are not counted with the quotation around it (so the "you" of a cited psalm no longer speaks for Peter's hearers).
 Not read: BHSA, TBTA, English text (ACAI ids are English names: the release codes them).
@@ -143,8 +147,6 @@ def main(argv: list[str] | None = None) -> int:
         fr = frame.get(k)
         if fr is None:
             continue
-        if fr["inquit"] == "1" and corpus != "grc":
-            pending[corpus] = k
         q = fr["quote"]
         if q:
             q_words[(corpus, q)].extend(words[k])
@@ -153,9 +155,9 @@ def main(argv: list[str] | None = None) -> int:
                 q_order.append((corpus, q))
                 if pending.get(corpus) and pending[corpus][:5] == k[:5]:
                     q_inquit[(corpus, q)] = pending.pop(corpus)
-        if fr["inquit"] == "1" and corpus == "grc":         # Greek: a quotation's first clause can introduce the one inside it
-            pending[corpus] = k                             # (λέγει δὲ αὐτός · Εἶπεν Κύριος τῷ Κυρίῳ μου · Κάθου …), so it is
-                                                            # noted after the quotation it opens has taken its own inquit
+        if fr["inquit"] == "1":                             # a quotation's first clause can introduce the one inside it (λέγει δὲ
+            pending[corpus] = k                             # αὐτός · Εἶπεν Κύριος τῷ Κυρίῳ μου · Κάθου …; וְאָמַרְתָּ אֵלָיו כֹּה־אָמַר יְהוָה),
+                                                            # so it is noted after the quotation it opens has taken its own inquit
 
     def from_inquit(corpus: str, ck: str, inside: set = frozenset()):
         for r in roles.get(ck, []):

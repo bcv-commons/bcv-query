@@ -37,6 +37,7 @@ import hashlib
 import json
 import sys
 import tomllib
+import unicodedata
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -61,11 +62,18 @@ FEAT = ("type", "stem", "person", "number", "gender", "state", "definite")
 SOFT = {"gender": ("", "c", "b"), "person": ("", "x"), "state": ("",)}    # values that go with any other value
 MIN_SURE, DEFAULT_SURE, PER_CHANGE = 0.8, 0.9, 30                    # a place's sureness; the default spread per change
 NEGATOR, AND = "3808", "2050b"
+ORDER_ROLES = ("o", "pp", "adv")                                     # constituents a null change of order moves
 CONSECUTIVE = ("wayyiqtol", "weqatal")                               # written with the conjunction, first in their clause
 CJ_DIMS = ("connective", "swap_cj", "added_cj")
 NOT_HEADS = ("3605",)                                                # `כֹּל אֲשֶׁר`: not a noun to swap or to count
 NOUN_MIN, NOUN_SHARE = 3, 0.6                                        # a donor noun: the kind in 3 places and 6 of 10
 NOT_READ = ("line_kind", "subject_switch", "relation", "transitivity", "head_role", "continues")
+FRAME_LABELS = DATA / "releases-2026-11-28" / "hebrew-verb-frame-labels-v0.1"   # the published table of frame labels
+PREVIOUS = DATA / "releases-2026-11-28" / "hebrew-nt-probe-sets-v0.2"   # the release whose ids a build keeps
+SINCE, BEFORE = "v0.3", "v0.2"
+VOWEL_LETTERS = "וי"                                                 # a plene and a defective spelling differ in these only
+UNIT_WORDS = 9                                                       # a clause of a relative unit: at most so many words
+WORST = ("agrees", "absent", "differs")
 
 
 def check(text):
@@ -92,7 +100,8 @@ PAIRS = [("pair", STR), ("edition", STR), ("a", STR), ("b", STR), ("carrier", ST
          ("b_check", STR)]
 CLAUSES = [("clause", STR), ("edition", STR), ("book", STR), ("chapter", I32), ("verse", I32), ("first", STR), ("last", STR),
            ("words", I32), ("check", STR), ("check_plain", STR), ("sure", F64), ("same_text", I32), ("frame", STR),
-           ("hearer_kind", STR), ("hearer_number", STR), ("we", STR)]
+           ("hearer_kind", STR), ("hearer_number", STR), ("we", STR), ("quote_level", I32), ("quote_around", STR),
+           ("subject_frame", STR), ("subject_frame_basis", STR), ("object_frame", STR), ("object_frame_basis", STR)]
 
 
 # ---------------------------------------------------------------- an edition with its labels
@@ -105,11 +114,32 @@ class Edition:
                      if all(s["lexeme"] for s in r["slots"] if s["cls"] in CONTENT and s["kind"] == "stem")]
         self.by_clause = {r["clause"]: r for r in self.recs}
         self.same = collections.Counter(r["text"] for r in self.recs)
+        self.W = Written(S)
+        from macula.frame_labels_lookup import Frames
+        self.frames = Frames(FRAME_LABELS / "data" / "frames.parquet")
         self.frame = {r["clause"]: r for r in pq.read_table(LABELS / ed / "frames.parquet").to_pylist()}
+        self.unsaid = {a["clause"]: a for a in pq.read_table(PD.pinned(ed, "scheme") / "added.parquet").to_pylist() if a["role"] == "s"}
         key = lambda r: (S.at.get((r["book"], r["chapter"], r["verse"], r["i"])), r["part"])  # noqa: E731
         self.kind = {key(r): r["kind"] for r in pq.read_table(LABELS / ed / "kinds.parquet").to_pylist() if r["kind"]}
         self.we_part = {key(r): r["value"] for r in pq.read_table(LABELS / ed / "we.parquet").to_pylist()}
         self.size_part = {key(r): r["size"] for r in pq.read_table(LABELS / ed / "plural_size.parquet").to_pylist()}
+        # the orders the edition writes after a verb: (the verb, the kind of one constituent, the kind of the next)
+        self.orders = set()
+        for cid, c in S.clauses.items():
+            tv = S.t_of.get(c["pred"])
+            if tv is None or c["pred_kind"] != "v" or tv not in S.parts:
+                continue
+            verb = next((p for p in S.parts[tv] if p["cls"] == "verb"), None)
+            after = sorted((k for k in S.cons[cid] if k["role"] in ORDER_ROLES and k["first"] in S.t_of and k["last"] in S.t_of
+                            and S.t_of[k["first"]] > tv and (k["role_p"] or 0) >= MIN_SURE), key=lambda k: S.t_of[k["first"]])
+            for x, y in zip(after, after[1:]):
+                if verb is not None and verb["lexeme"] and S.t_of[y["first"]] == S.t_of[x["last"]] + 1:
+                    self.orders.add((PD.strong(verb["lexeme"]), self.order_kind(x), self.order_kind(y)))
+
+    def order_kind(self, k):
+        """what a constituent is for the order after the verb: its role, its preposition, and whether it is a pronoun"""
+        head = self.S.t_of.get(k["head"])
+        return (k["role"], k["prep"] or "", not any(p["cls"] in CONTENT for p in self.S.parts.get(head, ())))
 
     def we(self, r):
         """the clause's inclusive-we value where its first person plural parts have one (i or e)"""
@@ -124,7 +154,12 @@ class Edition:
         S = self.S
         r = r or self.by_clause.get(cid) or S.record(cid)
         c, f = S.clauses[cid], self.frame.get(cid, {})
-        return {"clause": cid, "edition": self.ed, "book": c["book"], "chapter": c["chapter"], "verse": c["verse"],
+        subj = next((k for k in S.cons[cid] if k["role"] == "s"), None) or self.unsaid.get(cid) or {}
+        obj = next((k for k in S.cons[cid] if k["role"] == "o"), None) or {}
+        return {"quote_level": f.get("quote_level"), "quote_around": f.get("quote_around"),
+                "subject_frame": subj.get("frame_role"), "subject_frame_basis": subj.get("frame_role_basis"),
+                "object_frame": obj.get("frame_role"), "object_frame_basis": obj.get("frame_role_basis"),
+                "clause": cid, "edition": self.ed, "book": c["book"], "chapter": c["chapter"], "verse": c["verse"],
                 "first": S.word[r["ts"][0]]["id"], "last": S.word[r["ts"][-1]]["id"], "words": r["words"],
                 "check": check(r["text"]), "check_plain": check(plain(r["text"])), "sure": r["sure"],
                 "same_text": self.same.get(r["text"], 1), "frame": f.get("frame"), "hearer_kind": f.get("hearer_kind"),
@@ -283,8 +318,21 @@ def pairs(E):
                                  "a_check": check(a["text"]), "b_check": check(b["text"])})
                     dims[dim] += 1
     rows.sort(key=lambda r: (r["dimension"], S.t_of[E.clause_row(r["a"])["first"]], r["b"]))
-    for i, r in enumerate(rows, 1):
-        r["pair"] = f"pp:{E.ed}:{i:06d}"
+    # a pair that stands as in the release before keeps its id; a new one is numbered after that release's last
+    key = lambda r: (r["a"], r["b"], r["carrier"], r["dimension"], r["from"], r["to"], r["a_check"], r["b_check"])  # noqa: E731
+    before = {}
+    if (PREVIOUS / E.ed / "pairs.parquet").exists():
+        before = {key(r): r["pair"] for r in pq.read_table(PREVIOUS / E.ed / "pairs.parquet").to_pylist()}
+    last = max([int(v.rsplit(":", 1)[1]) for v in before.values()] or [0])
+    for r in rows:
+        r["pair"] = before.get(key(r))
+        if r["pair"] is None:
+            last += 1
+            r["pair"] = f"pp:{E.ed}:{last:06d}"
+        else:
+            n["pairs kept from the release before, with their ids"] += 1
+    n["pairs of the release before"] = len(before)
+    rows.sort(key=lambda r: r["pair"])
     n["pairs"] = len(rows)
     n["pairs with no clause mark differing beside the change"] = sum(1 for r in rows if not r["marks_differ"])
     n["pairs whose unpointed texts are the same"] = sum(1 for r in rows if r["carrier"] == "clause" and not r["plain_differs"])
@@ -315,8 +363,10 @@ class Donors:
 
     def __init__(self, E):
         self.E, S = E, E.S
+        self.W = E.W
         self.forms = collections.defaultdict(lambda: collections.defaultdict(list))     # shape -> forms -> [t]
         self.nouns = collections.defaultdict(list)                   # (shape with the noun open, form without gender) -> [t]
+        self.spell = collections.defaultdict(lambda: collections.defaultdict(list))     # (shape, form, parts) -> letters -> [t]
         self.alone = collections.defaultdict(list)                   # a word of one part: (class, Strong) -> [t]
         self.pron = collections.defaultdict(list)                    # a pronoun alone: (person, number, gender) -> [t]
         last = {}
@@ -331,6 +381,7 @@ class Donors:
                 continue
             sh, sig = shape(parts), tuple(tuple(p[f] for f in FEAT) for p in ps)
             self.forms[sh][sig].append(t)
+            self.spell[(sh, sig, len(parts))][plain(S.word[t]["text"])].append(t)
             k = stem_at(parts)
             if len(ps) == 1:
                 self.alone[sh[0]].append(t)
@@ -350,9 +401,10 @@ class Donors:
         return sh[:k] + (("noun", "*"),) + sh[k + 1:], sig
 
     def best(self, ts, t0):
-        """of the words that fit, one that stands as the place's word does: at a verse's end or not, in its book"""
+        """of the words that fit, one whose letters are no other word's (class Written), and one that stands as the
+        place's word does: at a verse's end or not, in its book"""
         w0 = self.E.S.word[t0]
-        return min(ts, key=lambda t: ((t in self.last) != (t0 in self.last), self.E.S.word[t]["book"] != w0["book"], abs(t - t0)))
+        return min(ts, key=lambda t: (self.W.clean(t), (t in self.last) != (t0 in self.last), self.E.S.word[t]["book"] != w0["book"], abs(t - t0)))
 
     def form(self, t0, k, to, free=(), cj=0):
         """a word of the same shape whose part `k` has the values `to`, all else as in word `t0`. `cj`: the donor
@@ -399,7 +451,94 @@ class Donors:
         if not by:
             return None
         top = sorted(by, key=lambda x: (-self.noun_count[(kind, x)], x))[:5]
-        return self.best(by[top[turn % len(top)]], t0)
+        picks = [self.best(by[top[(turn + j) % len(top)]], t0) for j in range(len(top))]    # the turn's noun first
+        return min(picks, key=self.W.clean)                          # min keeps the first of equals: the turn's noun, if clean
+
+
+class Written:
+    """how else a written form is read. In the edition: the lexemes, classes and forms its words of that written
+    form have (as written, and without points). In the Tanakh: the readings MACULA gives that written form. Nothing
+    here makes a word: it only tells of a donor whether its letters are another word's too."""
+
+    def __init__(self, S):
+        self.S = S
+        self.points = any("\u05b0" <= ch <= "\u05c7" for t in list(S.word)[:200] for ch in S.word[t]["text"])
+        self.kept, self.kept_clean = {}, {}
+        self.own, self.by = {}, {True: collections.defaultdict(collections.Counter), False: collections.defaultdict(collections.Counter)}
+        for t, parts in S.parts.items():
+            ps = bare(parts) or parts
+            k = stem_at(parts)
+            st = ps[k] if k is not None else ps[-1]
+            rd = ((PD.strong(st["lexeme"]) if st["lexeme"] and st["lexeme"] != "hbo:suffix" else "", st["cls"],
+                   st["type"] if st["cls"] == "verb" else ""), tuple(tuple(p[f] for f in FEAT) for p in ps))
+            self.own[t] = rd
+            self.by[True][plain(S.word[t]["text"])][rd] += 1
+            if self.points:
+                self.by[False][S.word[t]["text"]][rd] += 1
+        self.tanakh = {True: collections.defaultdict(set), False: collections.defaultdict(set)}
+        pieces = collections.defaultdict(list)
+        for p in pq.read_table(PD.K1 / "hbo" / "pieces.parquet", columns=["t", "n", "kind", "class", "lexeme", "marks"]).to_pylist():
+            pieces[p["t"]].append(p)
+        for w in pq.read_table(PD.K1 / "hbo" / "words.parquet", columns=["t", "text"]).to_pylist():
+            st = next((p for p in sorted(pieces[w["t"]], key=lambda p: p["n"]) if p["kind"] == "stem"), None)
+            if st is not None:
+                rd = (PD.strong(st["lexeme"]), st["class"], json.loads(st["marks"] or "{}").get("type", "") if st["class"] == "verb" else "")
+                self.tanakh[False][self.norm(w["text"])].add(rd)
+                self.tanakh[True][plain(w["text"])].add(rd)
+
+    @staticmethod
+    def norm(text):
+        return unicodedata.normalize("NFD", PD.no_accents(text))
+
+    def of(self, t):
+        """the word's columns: other lexemes, classes and forms of its written form in the edition (without points,
+        and as written where the edition has points), the share of that form's places that are this word's lexeme
+        and class, and what the Tanakh says of the form"""
+        if t in self.kept:
+            return self.kept[t]
+        (lex, cls, ty), sig = self.own[t]
+        text = self.S.word[t]["text"]
+        out = self.kept[t] = {}
+        for no_points, tag in ((True, ""), (False, "_pointed")):
+            if not no_points and not self.points:
+                out.update({"donor_lexemes_pointed": None, "donor_classes_pointed": None, "homograph_pointed": None})
+                continue
+            c = self.by[no_points][plain(text) if no_points else text]
+            lexemes = {r[0][0] for r in c if r[0][0] and lex and r[0][0] != lex}
+            classes = {r[0][1] for r in c if r[0][1] != cls}
+            out.update({"donor_lexemes" + tag: len(lexemes), "donor_classes" + tag: len(classes), "homograph" + tag: bool(lexemes or classes)})
+            if no_points:
+                out["donor_forms"] = len({r for r in c if r[0][:2] == (lex, cls) and r != self.own[t]})
+                out["donor_share"] = round(sum(n for r, n in c.items() if r[0][:2] == (lex, cls)) / sum(c.values()), 3)
+        seen = self.tanakh[not self.points].get(self.norm(text) if self.points else plain(text))
+        out["donor_tanakh"] = "absent" if not seen else "agrees" if (lex, cls, ty) in seen else "differs"
+        other = {r[:2] for r in self.tanakh[True].get(plain(text), ())} - {(lex, cls)}
+        out["donor_lexemes_tanakh"] = len({r[0] for r in other if lex and r[0] != lex})
+        out["donor_classes_tanakh"] = len({r[1] for r in other if r[1] != cls})
+        out["homograph_tanakh"] = bool(out["donor_lexemes_tanakh"] or out["donor_classes_tanakh"])
+        return out
+
+    def of_all(self, ts):
+        """a probe's columns over its donors: the most other readings, the smallest share, the worst word of the Tanakh"""
+        rows = [self.of(t) for t in ts]
+        if not rows:
+            return {"donor_lexemes": 0, "donor_classes": 0, "homograph": False, "donor_forms": 0, "donor_share": None,
+                    "donor_lexemes_pointed": 0 if self.points else None, "donor_classes_pointed": 0 if self.points else None,
+                    "homograph_pointed": False if self.points else None, "donor_tanakh": None,
+                    "donor_lexemes_tanakh": 0, "donor_classes_tanakh": 0, "homograph_tanakh": False}
+        out = {}
+        for k in rows[0]:
+            vs = [r[k] for r in rows]
+            out[k] = None if vs[0] is None else min(vs) if k == "donor_share" else max(vs, key=WORST.index) if k == "donor_tanakh" else max(vs)
+        return out
+
+    def clean(self, t):
+        """a donor to take before others: its letters are no other word's in the edition, and the Tanakh reads the
+        form as the edition's table does"""
+        if t not in self.kept_clean:
+            x = self.of(t)
+            self.kept_clean[t] = (x["donor_tanakh"] == "differs", x["homograph"])
+        return self.kept_clean[t]
 
 
 def families():
@@ -468,6 +607,8 @@ def probes_of(E, n):
                    "edit_from": [S.word[e[2]]["id"] if e[2] else None for e in edits], "sure": round(sure, 3),
                    "known_words": known(r), "plain_differs": plain(text) != plain(r["text"]), "check": check(r["text"]),
                    "made_check": check(text), "with": [note] if note else [],
+                   **E.W.of_all([e[2] for e in edits if e[2] and e[0] != "move_before"]),
+                   "place_tanakh": max([E.W.of(e[1])["donor_tanakh"] for e in edits if e[0] == "put"] or [None], key=lambda v: WORST.index(v) if v else -1),
                    "_edits": edits, "_text": text, "_lex": PD.strong(next((s["lexeme"] for s in r["slots"] if at and s["key"] == at), ""))}
             if check_dim and all(e[0] == "put" for e in edits):      # the difference function reads the made clause
                 words = {}
@@ -489,7 +630,7 @@ def probes_of(E, n):
                       + (" and a rest" if x["rest"] else "")] += 1
                 if f["dimension"] == "time" and form == ["finiteness"]:     # to or from a participle: the scheme's own name
                     row["dimension"], row["moves"] = "finiteness", sorted(set(row["moves"]) | {16})
-                row["made_one"] = form == [row["dimension"]] and not x["rest"]
+                row["made_one"] = (form == [row["dimension"]] or (f["dimension"] == "none" and not form)) and not x["rest"]
                 n[f"{f['name']}: the made clause differs in " + ("this one thing" if row["made_one"] else "something else")] += 1
             out.append(row)
 
@@ -528,6 +669,11 @@ def probes_of(E, n):
                         v1 = s[f["feature"]]
                         if v1 == v2 or v1 not in f["values"]:
                             continue
+                        if "pairs" in f and [v1, v2] not in f["pairs"] and [v2, v1] not in f["pairs"]:
+                            continue
+                        if "no_object" in f.get("needs", ()) and (any(k_["role"] in ("o", "o2", "io") for k_ in S.cons[cid])
+                                                                  or any(p["kind"] == "suffix" for p in ps)):
+                            continue
                         change = f"{f['name']}:{v1 or '-'}>{v2 or '-'}"
                         to = {f["feature"]: v2}
                         if f["feature"] == "type":                   # a form without a person meets one that has it
@@ -559,6 +705,9 @@ def probes_of(E, n):
                             n[f"{f['name']}: no donor"] += 1
                             continue
                         give(f, change, v1, v2, s["key"], edits, note=note)
+                        if f["feature"] == "stem":                   # the subject's frame label under the new stem, looked up
+                            label, _, share = E.frames.label(s["lexeme"], v2, "s", has_object=False)
+                            out[-1]["subject_frame_to"], out[-1]["subject_frame_to_basis"] = label, "derived" if label else None
             elif how == "drop_negator":
                 for t in ts:
                     if shape(S.parts[t]) == (("adv", NEGATOR),) and verb is not None and t + 1 == verb["key"][0]:
@@ -581,6 +730,51 @@ def probes_of(E, n):
                     a, b = (t, tv) if t > tv else (tv, t)            # the later word goes before the earlier
                     give(f, "move_subject:" + ("sv>vs" if t < tv else "vs>sv"), "s-v" if t < tv else "v-s", "v-s" if t < tv else "s-v",
                          (t, bare(S.parts[t])[0]["key"][1]), [("move_before", a, b)])
+            elif how == "null_spelling":
+                # the same word in the edition's other spelling: same parts, same lexemes, same form, the letters
+                # differing in `ו` and `י` only. Nothing in the clause's grammar changes.
+                for t in ts:
+                    ps = bare(S.parts[t])
+                    k = stem_at(S.parts[t])
+                    if k is None or not ps or not all(p["known"] for p in ps) or E.W.of(t)["donor_tanakh"] != "agrees":
+                        continue
+                    if ps[k]["cls"] == "verb" and not ps[k]["stem"]:     # `יָקוּם`, `יָקִים`: the letter may be the stem's
+                        continue
+                    mine = plain(S.word[t]["text"])
+                    bone = lambda x: "".join(ch for ch in x if ch not in VOWEL_LETTERS)  # noqa: E731
+                    sig = tuple(tuple(p[f_] for f_ in FEAT) for p in ps)
+                    fit = []
+                    for other, ds in DN.spell.get((shape(S.parts[t]), sig, len(S.parts[t])), {}).items():
+                        if other == mine or bone(other) != bone(mine) or len(other) == len(mine):
+                            continue
+                        if any(p["kind"] == "suffix" for p in ps) and ps[k]["cls"] != "verb" and other.count("י") != mine.count("י"):
+                            continue                                 # `דְּבָרוֹ`, `דְּבָרָיו`: the letter may be the number's
+                        fit += [d for d in ds if E.W.of(d)["donor_tanakh"] == "agrees"]
+                    if not fit:
+                        continue
+                    d = DN.best(fit, t)
+                    a, b = ("defective", "plene") if len(plain(S.word[d]["text"])) > len(mine) else ("plene", "defective")
+                    n[f"{f['name']}: places"] += 1
+                    give(f, f"null_spelling:{ps[k]['cls']}:{a}>{b}", a, b, ps[k]["key"], [("put", t, d)])
+            elif how == "null_order":
+                # two constituents after the verb change places, where the edition writes this verb with both orders
+                if verb is None:
+                    continue
+                tv, vlex = verb["key"][0], PD.strong(verb["lexeme"])
+                after = sorted((k for k in S.cons[cid] if k["role"] in ORDER_ROLES and k["first"] in S.t_of and k["last"] in S.t_of
+                                and S.t_of[k["first"]] > tv), key=lambda k: S.t_of[k["first"]])
+                for x, y in zip(after, after[1:]):
+                    xs, ys = (list(range(S.t_of[k["first"]], S.t_of[k["last"]] + 1)) for k in (x, y))
+                    if ys[0] != xs[-1] + 1 or len(xs) > 2 or len(ys) > 2 or not all(w in ts for w in xs + ys):
+                        continue
+                    if any(p["cls"] in ("cj", "rel") for w in (xs[0], ys[0]) for p in S.parts[w]):
+                        continue
+                    kx, ky = E.order_kind(x), E.order_kind(y)
+                    if kx == ky or (vlex, ky, kx) not in E.orders:
+                        continue
+                    n[f"{f['name']}: places"] += 1
+                    give(f, f"null_order:{x['role']}-{y['role']}>{y['role']}-{x['role']}", f"{x['role']}-{y['role']}", f"{y['role']}-{x['role']}",
+                         (ys[0], bare(S.parts[ys[0]])[0]["key"][1]), [("move_before", w, xs[0]) for w in ys], note="attested:verb")
             elif how == "add_pronoun":
                 if verb is None or not verb["person"] or verb["person"] == "x":
                     continue
@@ -604,13 +798,14 @@ def unit_probes(E, DN, n):
         return out
     for u in pq.read_table(path).to_pylist():
         A, R = u["above_clause"], u["rel_clause"]
-        if not u["short"] or u["sure"] < MIN_SURE or u["rel_also"] or u["rel_role"] == "other":
+        if u["sure"] < MIN_SURE or u["rel_also"] or u["rel_role"] == "other":
             continue
-        n["units: short, sure, one reading"] += 1
-        ra, rr = E.by_clause.get(A), E.by_clause.get(R)
-        if ra is None or rr is None:
-            n["units: a clause is not among the short clauses with known lexemes"] += 1
+        if max(u["words_rel"], u["words_above"]) > UNIT_WORDS or S.clauses[A]["segments"] != 1 or S.clauses[R]["segments"] != 1:
+            n["units: a clause is long, or in more than one piece"] += 1
             continue
+        n["units: sure, one reading, each clause one piece of at most %d words" % UNIT_WORDS] += 1
+        n["units: of these, both clauses of at most 6 words (the first sets' limit)"] += bool(u["short"])
+        ra, rr = E.by_clause.get(A) or S.record(A), E.by_clause.get(R) or S.record(R)
         ts_a, ts_r = ra["ts"], rr["ts"]
         wa, wr = S.word[ts_a[0]], S.word[ts_r[-1]]
         if ts_r[0] != ts_a[-1] + 1 or (wa["book"], wa["chapter"], wa["verse"]) != (wr["book"], wr["chapter"], wr["verse"]):
@@ -638,7 +833,9 @@ def unit_probes(E, DN, n):
                         "edit_op": [e[0] for e in edits], "edit_at": [S.word[e[1]]["id"] for e in edits],
                         "edit_from": [S.word[e[2]]["id"] if e[2] else None for e in edits], "sure": round(sure, 3),
                         "known_words": known(ra) and known(rr), "plain_differs": plain(made) != plain(text), "check": check(text),
-                        "made_check": check(made), "with": [note] if note else [], "made_one": None,
+                        "made_check": check(made), "with": note.split("+") if note else [], "made_one": None,
+                        **E.W.of_all([e[2] for e in edits if e[2] and e[0] != "move_before"]),
+                        "place_tanakh": max([E.W.of(e[1])["donor_tanakh"] for e in edits if e[0] == "put"] or [None], key=lambda v: WORST.index(v) if v else -1),
                         "_edits": edits, "_text": made, "_lex": PD.strong(ps[k]["lexeme"])})
 
         f = fam["rel_head_swap"]
@@ -654,8 +851,18 @@ def unit_probes(E, DN, n):
         v1 = ps[k]["number"]
         v2 = {"sg": "pl", "pl": "sg"}.get(v1)
         above_agrees = u["head_role"] in ("s", "p") or S.clauses[A]["pred_kind"] != "v"    # `הוּא הַדָּבָר`: the pronoun agrees
-        if v2 and not above_agrees:
+        above_verb = None                                            # the noun is the subject of a finite verb: the verb goes with it
+        if v2 and u["head_role"] == "s" and S.clauses[A]["pred_kind"] == "v":
+            vs = [x for x in ra["slots"] if x["bearer"] == "verb" and x["kind"] == "stem" and x["type"] in PD.FINITE]
+            agreeing = [x for x in ra["slots"] if x["cls"] in ("adj", "pron") and x["key"][0] != ht]
+            if len(vs) == 1 and vs[0]["number"] == v1 and vs[0]["known"] and not agreeing:
+                kv = next(i for i, x in enumerate(bare(S.parts[vs[0]["key"][0]])) if x["key"] == vs[0]["key"])
+                above_verb = (vs[0]["key"][0], DN.form(vs[0]["key"][0], kv, {"number": v2}, ("gender",)))
+                n["rel_head_number: the noun is the subject above, the verb found in the other number"] += above_verb[1] is not None
+        if v2 and (not above_agrees or above_verb):
             edits, note = [("put", ht, DN.form(ht, k, {"number": v2}))], ""
+            if above_verb:
+                edits.append(("put",) + above_verb)
             inner = None                                             # the part of the relative clause that agrees with the noun
             if role == "s":
                 verbs = [x for x in rr["slots"] if x["cls"] in ("verb", "adj") and x["kind"] == "stem"]
@@ -681,39 +888,50 @@ def unit_probes(E, DN, n):
             if inner is None or any(e[2] is None for e in edits):
                 n["rel_head_number: no donor, or what agrees could not be told"] += 1
             else:
-                give(f, f"rel_head_number:{role}:{v1}>{v2}", v1, v2, edits, note)
+                give(f, f"rel_head_number:{role}:{v1}>{v2}", v1, v2, edits, "+".join(x for x in (note, "agrees:verb_above" if above_verb else "") if x))
         f = fam["rel_drop"]
         give(f, f"rel_drop:{role}", "relative", "", [("drop", t, None) for t in ts_r])
     return out
 
 
-def choose(rows):
+def choose(rows, how="last"):
     """the default spread per change: sure places whose made clause reads as meant and differs without points, one
-    per word first"""
+    per word first. A word the Tanakh reads otherwise than the edition's table is not taken; a donor whose letters
+    are another word's too (in the edition; then in the Tanakh) is taken after the others (`how` last), as any other
+    (`before`: the first sets' rule, which also took a word the Tanakh reads otherwise), or not at all where the
+    edition has the other word (`out`). Returns the rows taken per family, and those of them with such a donor."""
+    fam = families()
     by = collections.defaultdict(list)
     for r in rows:
         r["default"] = False
-        if r["sure"] >= DEFAULT_SURE and r.get("made_one") is not False and r["plain_differs"] and r["known_words"]:
+        ok = r["sure"] >= DEFAULT_SURE and r.get("made_one") is not False and r["plain_differs"] and r["known_words"]
+        if how != "before":
+            ok = ok and "differs" not in (r["donor_tanakh"], r["place_tanakh"]) and not (how == "out" and r["homograph"])
+        if ok:
             by[r["change"]].append(r)
     for change, rs in by.items():
-        rs.sort(key=lambda r: (-r["sure"], r["clause"]))
+        cap = fam[rs[0]["family"]].get("per_change", PER_CHANGE) if how != "before" else PER_CHANGE
+        rs.sort(key=lambda r: (how == "last" and (bool(r["homograph"]), bool(r["homograph_tanakh"])), -r["sure"], r["clause"]))
         seen, taken = collections.Counter(), 0
-        for turn in range(PER_CHANGE):
+        for turn in range(cap):
             for r in rs:
-                if taken < PER_CHANGE and not r["default"] and seen[r["_lex"]] == turn:
+                if taken < cap and not r["default"] and seen[r["_lex"]] == turn:
                     r["default"], taken = True, taken + 1
                     seen[r["_lex"]] += 1
-            if taken >= PER_CHANGE:
+            if taken >= cap:
                 break
+    return collections.Counter(r["family"] for r in rows if r["default"]), \
+        collections.Counter(r["family"] for r in rows if r["default"] and r["homograph"])
 
 
 def read_back(E, rows, n):
     """the layer model reads each default probe's verse with the change made: which clause marks it reads differently,
     and whether a replaced word keeps its place in the tree"""
-    from macula import clause_scheme as CS, hebrew_nt_clauses as N
+    from macula import clause_scheme as CS
     S, fam = E.S, families()
     L = CS.layers()
-    pl = N.plain_of(E.ed)
+    L.ANALYSIS = PD.PINNED                                           # the verses as the pinned release has them
+    pl = json.loads((PD.pinned(E.ed, "scheme") / "BUILD.json").read_text())["model"] == "unpointed"
     verses = {v["key"]: v for v in L.nt_verses(E.ed, pl)}
     where = {}                                                       # word -> (verse key, its place among the verse's words)
     for vk, v in verses.items():
@@ -798,7 +1016,12 @@ def read_back(E, rows, n):
 PROBES = [("probe", STR), ("edition", STR), ("family", STR), ("change", STR), ("clause", STR), ("clause_above", STR), ("dimension", STR), ("from", STR),
           ("to", STR), ("moves", pa.list_(I32)), ("at", STR), ("edit_op", LST), ("edit_at", LST), ("edit_from", LST),
           ("sure", F64), ("default", BOOL), ("known_words", BOOL), ("plain_differs", BOOL), ("made_one", BOOL), ("check", STR), ("made_check", STR), ("with", LST),
-          ("read_moved", LST), ("read_role", BOOL), ("read_ok", BOOL)]
+          ("read_moved", LST), ("read_role", BOOL), ("read_ok", BOOL), ("since", STR),
+          ("homograph", BOOL), ("donor_lexemes", I32), ("donor_classes", I32), ("donor_forms", I32), ("donor_share", F64),
+          ("homograph_pointed", BOOL), ("donor_lexemes_pointed", I32), ("donor_classes_pointed", I32),
+          ("homograph_tanakh", BOOL), ("donor_lexemes_tanakh", I32), ("donor_classes_tanakh", I32),
+          ("donor_tanakh", STR), ("place_tanakh", STR),
+          ("subject_frame_to", STR), ("subject_frame_to_basis", STR)]
 CHANGE_COLS = [("change", STR), ("family", STR), ("dimension", STR), ("how", STR), ("moves", pa.list_(I32)), ("probes", I32),
                ("sure_probes", I32), ("default_probes", I32), ("read_as_meant", I32), ("words", I32)]
 
@@ -808,15 +1031,41 @@ def build_changes(editions, read):
         E = Edition(ed)
         n = collections.Counter()
         rows = probes_of(E, n)
+        print(ed, "probes made", len(rows), file=sys.stderr, flush=True)
         rows += unit_probes(E, Donors(E), n)
+        print(ed, "with the units", len(rows), file=sys.stderr, flush=True)
         for r in rows:
             r.setdefault("clause_above", None)
-        choose(rows)
+        spread = {how: choose(rows, how) for how in ("before", "out", "last")}      # the last one stands
         if read:
             read_back(E, rows, n)
         rows.sort(key=lambda r: (r["change"], r["clause"], r["edit_from"][0] or ""))
-        for i, r in enumerate(rows, 1):
-            r["probe"] = f"pr:{ed}:{i:06d}"
+        # a probe that stands as in the release before keeps its id; a new one is numbered after that release's last
+        key = lambda r: (r["change"], r["clause"], r["clause_above"] or "", tuple(r["edit_op"]), tuple(r["edit_at"]),  # noqa: E731
+                         tuple(r["edit_from"]), r["check"], r["made_check"])
+        before = {}
+        if (PREVIOUS / ed / "probes.parquet").exists():
+            before = {key(r): r for r in pq.read_table(PREVIOUS / ed / "probes.parquet").to_pylist()}
+        last = max([int(r["probe"].rsplit(":", 1)[1]) for r in before.values()] or [0])
+        same = collections.Counter()
+        for r in rows:
+            o = before.get(key(r))
+            if o is None:
+                last += 1
+                r["probe"], r["since"] = f"pr:{ed}:{last:06d}", SINCE
+            else:
+                r["probe"], r["since"] = o["probe"], BEFORE
+                same["kept"] += 1
+                same["kept, in the default spread before and now"] += bool(o["default"] and r["default"])
+                same["kept, in the default spread before and not now"] += bool(o["default"] and not r["default"])
+                same["kept, in the default spread now and not before"] += bool(r["default"] and not o["default"])
+                same["kept, every column of the release before unchanged"] += all(
+                    o[c] == r.get(c) or (c == "moves" and list(o[c] or []) == list(r.get(c) or [])) for c in o if c not in ("edition",))
+        same["of the release before"], same["new"] = len(before), len(rows) - same["kept"]
+        same["of the release before, not kept"] = len(before) - same["kept"]
+        now = {key(r) for r in rows}
+        gone = collections.Counter(o["family"] for k, o in before.items() if k not in now)
+        rows.sort(key=lambda r: r["probe"])
         write(OUT / ed / "probes.parquet", rows, PROBES)
         fam = families()
         cat = []
@@ -836,9 +1085,26 @@ def build_changes(editions, read):
         n["probes whose unpointed text is the place's"] = sum(1 for r in rows if not r["plain_differs"])
         path = OUT / ed / "CHECKS.json"
         checks = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        fams = sorted({r["family"] for r in rows})
+        checks["ids"] = {**dict(same), "not kept, per family": dict(sorted(gone.items()))}
+        checks["default spread"] = {f: {"as the first sets chose": spread["before"][0][f], "of these with a homograph donor": spread["before"][1][f],
+                                        "homograph donors out": spread["out"][0][f],
+                                        "homograph donors last (this set)": spread["last"][0][f], "of these with a homograph donor ": spread["last"][1][f]}
+                                    for f in fams}
+        checks["donors"] = {f: {"probes": sum(1 for r in rows if r["family"] == f),
+                                "homograph": sum(1 for r in rows if r["family"] == f and r["homograph"]),
+                                "homograph as written": sum(1 for r in rows if r["family"] == f and r["homograph_pointed"]),
+                                "homograph in the Tanakh": sum(1 for r in rows if r["family"] == f and r["homograph_tanakh"]),
+                                "default, homograph in the Tanakh": sum(1 for r in rows if r["family"] == f and r["default"] and r["homograph_tanakh"]),
+                                "another form of the same word": sum(1 for r in rows if r["family"] == f and r["donor_forms"]),
+                                "the Tanakh reads the form otherwise": sum(1 for r in rows if r["family"] == f and "differs" in (r["donor_tanakh"], r["place_tanakh"])),
+                                "default": sum(1 for r in rows if r["family"] == f and r["default"]),
+                                "default, homograph": sum(1 for r in rows if r["family"] == f and r["default"] and r["homograph"])}
+                            for f in fams}
         checks["changes"] = {"counts": dict(sorted(n.items())),
                              "per change": {c["change"]: [c["probes"], c["sure_probes"], c["default_probes"], c["read_as_meant"]] for c in cat}}
         path.write_text(json.dumps(checks, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(ed, json.dumps({k: checks[k] for k in ("ids", "default spread", "donors")}, ensure_ascii=False, indent=1))
         print(ed, json.dumps(checks["changes"]["counts"], ensure_ascii=False, indent=1))
 
 
@@ -885,7 +1151,9 @@ def show(ids, form):
 # ---------------------------------------------------------------- commands
 def build_pairs(editions):
     from macula.build_text_ids import NUMBER
-    pin = {"analysis": "hebrew-nt-analysis v0.8 tables (words, features, tree)", "scheme": "clause scheme 0.3",
+    pin = {"analysis": f"hebrew-nt-analysis {PD.PIN['version']} (words, features, tree, speech, scheme tables)", "analysis_revision": PD.PIN["revision"],
+           "scheme": "clause scheme " + tomllib.loads((PD.PINNED / "clause-scheme.toml").read_text(encoding="utf-8"))["version"],
+           "frame_labels": "hebrew-verb-frame-labels v0.1 (the frame label of a made change of stem)",
            "books": {b: n for b, n in NUMBER.items() if 40 <= n <= 66}, "sha256": {}}
     for ed in editions:
         E = Edition(ed)
@@ -900,8 +1168,7 @@ def build_pairs(editions):
         both = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         both["pairs"] = checks
         path.write_text(json.dumps(both, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        from macula import hebrew_nt_clauses as N
-        pin["sha256"][ed] = {"words.parquet": hashlib.sha256((N.ANALYSIS / ed / "words.parquet").read_bytes()).hexdigest()}
+        pin["sha256"][ed] = {"words.parquet": hashlib.sha256(PD.pinned(ed, "words.parquet").read_bytes()).hexdigest()}
         print(ed, json.dumps(checks, ensure_ascii=False, indent=1))
     (OUT / "PIN.json").write_text(json.dumps(pin, indent=1) + "\n", encoding="utf-8")
 

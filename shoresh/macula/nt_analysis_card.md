@@ -106,6 +106,7 @@ each pronoun, pronoun suffix and finite verb has its referent (an id shared alon
 | New in v0.4 | `stem` in `features.parquet` (its other columns unchanged, value for value); `speech.parquet`, `entities.parquet` per edition |
 | New in v0.5 | `referents.parquet` per edition; every other file unchanged |
 | New in v0.6 | `speech.parquet` from the mended addressees layer (bcv-commons/addressees v0.2); `referents.parquet` rebuilt on it; every other file unchanged |
+| New in v0.12 | **Mends of the speech tables.** `speech.parquet` follows the Greek clause layout v0.9 and bcv-commons/addressees v0.5: the seven letters of Revelation 2-3 are quotations of their own inside the speech of 1:17-3:22 (level 2; their speaker the one who dictates, their hearer the angel of each church); Paul's defence, Acts 22:3-21, is one speech again (22:13 stood in no quotation, and what Paul answers in 22:19 was Ananias's); a segment whose words divide between a quotation and one inside it has a row (John 19:21 in `heb_mod`). 331 rows of `heb_scg` and 324 of `heb_mod` change (Revelation 1-3 and Acts 22, but for three rows) and 12 are new in each; `referents.parquet` (145 and 129 rows) and the scheme's `added` table (@ADDED_SCG@ and @ADDED_MOD@ rows) are rebuilt on it. Every other file unchanged, `words.parquet` byte for byte |
 | New in v0.11 | **Frame labels** (`frame_role`, with `frame_role_basis` and `frame_role_p`) on subjects, objects and unsaid subjects in `scheme/constituents.parquet` and `scheme/added.parquet`, looked up in the Tanakh's own labels and left empty where the Tanakh does not settle one; scheme file version 0.4 (the frame label has a basis). Every other file and column unchanged |
 | New in v0.10 | **Speech inside speech.** The Greek speaker layer had one level only, so a parable's people, a cited psalm and an angel whose words Paul reports carried the outer quotation, its speaker and its hearers. `speech.parquet` now takes the quotations inside quotations of the Greek clause layout v0.8 and their hearers from bcv-commons/addressees v0.4 (new columns `quote_level`, `quote_around`; `quote`, `speaker`, `addressee` and the addressee's number change on the segments inside them, and the layer's number on many others, since the Greek "you" now counts pronouns too); `referents.parquet` and the scheme's `added` table are rebuilt on it; `scheme/clause_join.parquet` has the same rows in a fixed order. Every other file unchanged, `words.parquet` byte for byte |
 | New in v0.9 | The **clause scheme**: `<edition>/scheme/` (clauses, their constituents, unsaid subjects, order statements), `clause-scheme.toml`, `validate_scheme.py`. `speech.parquet`: one quotation mended (Acts 2:14-36 is said to the crowd, bcv-commons/addressees v0.3); `referents.parquet` rebuilt on it. Every other file unchanged, `words.parquet` byte for byte |
@@ -363,8 +364,31 @@ the targets), 90.7% at 0.7-0.9, 83.1% below. On the New Testament, where a part 
 entity, the two agree in 79.0% (`heb_scg`) and 77.0% (`heb_mod`); 83.9% and 83.0% at a probability of 0.9 or more. About 70% of the
 targets end with an entity id (v0.5: 64%); the rest have a chain id.
 
+**v0.12: the letters of Revelation 2-3, Paul's defence, divided segments.** The Greek clause layout v0.9 nests the seven
+letters (Τάδε λέγει with its subject opens the words of the one it names, to the letter's end) and joins two speeches the
+speaker data had cut in two (Acts 22:3-21, where it leaves 22:13 out; Revelation 1:17-3:22, where it leaves 2:28 out); its card
+gives the rules and the review rows. Here the segments of the letters take the letter as their quotation (`quote_level` 2,
+`quote_around` the speech of 1:17-3:22), the dictating speaker as `speaker` and the letter's hearer, the angel named in the
+command to write, with the number singular (bcv-commons/addressees v0.5): segments in a quotation inside another are now 1,380
+in `heb_scg` and 1,358 in `heb_mod`. The clause tables this step reads were built before the join, so a clause they have under
+the old quotation takes the joined one and its speaker, and the clauses of the words between the two parts, which they have in
+no quotation, take it too (12 new rows in each edition, Acts 22:12-13 and Revelation 2:28). In Acts 22:14-21 the lines Paul
+speaks himself (ὁ δὲ εἶπεν, κἀγὼ εἶπον and what he answers) carried Ananias as their speaker and now carry Paul. A segment
+whose words divide between a quotation and one inside it had no row where the narration beside them had more words than
+either: it now belongs to the innermost quotation whose words, with those inside it, are more than the narration's
+(`speech_share` counts them together). That is one segment, John 19:21 in `heb_mod`, and none in `heb_scg`. **The layer's number
+against the Hebrew form:** 181 of 3,479 segments of `heb_scg` and 179 of 3,357 of `heb_mod` go against (v0.10: 180 of 3,477 and
+178 of 3,355). The one more in each is Acts 22:13: a word of Ananias's command is carried from a clause of Paul's own account in the
+clause tables (וּרְאֵה from the next sentence in `heb_scg`; שׁוּב from the sentence around in `heb_mod`, where the segment's two
+words are one for each quotation and the outer one is taken), so the segment stands in Paul's speech to the crowd. The letter to
+Thyatira is singular by its hearer and turns to "the rest in Thyatira" in the plural (Revelation 2:23-25), the text's own
+change of number. `referents.parquet` is rebuilt on the table: 145 referents of `heb_scg` and 129 of `heb_mod` change, all but
+17 and 12 of them in Revelation 2-3 ("you" in a letter is its angel, where the ranker chose before), the rest in Acts 22 and
+Revelation 1. In the scheme's `added` table @ADDED_SCG@ rows of `heb_scg` and @ADDED_MOD@ of `heb_mod` change (`who` and its
+basis). Nothing here was read by a person.
+
 The two editions check each other (`editions_agree`): where both have an entity on parts tied to the same Greek word, `linked`
-rows agree in 99.8%, `speech` rows in 91-92% (v0.10; 93-94% before), `model` rows in 73%. A `model` row whose `editions_agree` is false is the first to doubt.
+rows agree in 99.8%, `speech` rows in 92-93% (v0.12: 93.0% of 373 parts and 91.9% of 381; v0.10 91-92%, 93-94% before), `model` rows in 73%. A `model` row whose `editions_agree` is false is the first to doubt.
 
 ## The clause scheme (v0.9, frame labels in v0.11; `scheme/`)
 

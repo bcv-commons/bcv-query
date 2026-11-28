@@ -410,6 +410,7 @@ def predict(model, bat, verses: list[dict], device, batch: int = 32) -> list[dic
 
 
 LEMMA_TOPK = 30
+CANDIDATES = False      # export --candidates: each part of the <BOOK>.jsonl keeps the lemma head's LEMMA_TOPK lemmas (the tables are the same)
 WEAK = set("אהוינ")
 
 
@@ -451,6 +452,8 @@ def parts_of(text: str, tmpl_logits, ids: dict[str, int], vocab: dict, top: dict
             lem = unpointed(piece) or piece
         out.append({"text": piece, "class": vocab[f"class{i}"][ids[f"class{i}"]], "role": vocab[f"role{i}"][ids[f"role{i}"]],
                     "lemma": lem, "strong": vocab["strong_of"].get(lem, ""), "lexeme": lexeme_of().get(lem, "")})
+        if CANDIDATES and top:                      # the lemma head's best lemmas in its own order, for macula.mend_word_table
+            out[-1]["cands"] = [vocab[f"lemma{i}"][k] for k in top[f"lemma{i}"]]
     if out:
         out[0]["p_split"] = p_split
     return out
@@ -807,6 +810,8 @@ def main() -> None:
     e.add_argument("--books", default="")
     e.add_argument("--model", default=str(OUT / "model-dictabert.pt"))
     e.add_argument("--out", default="", help="folder to write to (default data/clause-tagger/export/<edition>)")
+    e.add_argument("--candidates", action="store_true", help="keep each part's best lemmas of the lemma head in the <BOOK>.jsonl lines "
+                   "(words.parquet and clauses.parquet come out the same; write to another folder with --out)")
     a = ap.parse_args()
     if a.cmd == "prep":
         prep()
@@ -815,6 +820,10 @@ def main() -> None:
     elif a.cmd == "score":
         score(Path(a.model), a.split, a.lookup)
     elif a.cmd == "export":
+        if a.candidates:
+            if not a.out:
+                raise SystemExit("--candidates writes other <BOOK>.jsonl lines than the published ones: name a folder with --out")
+            globals()["CANDIDATES"] = True
         export(Path(a.model), Path(a.helloao), a.edition, [b for b in a.books.split(",") if b], Path(a.out) if a.out else None)
     else:
         tag(Path(a.model), Path(a.file))

@@ -2,6 +2,8 @@
 # the reason says how. field speaker: the speech's label (who it is: sets speaker_id; the label stays internal, in English).
 # field name: the word ids naming the speaker, people separated by "," (two or more: a group); "-": the inquit found names no one.
 # field addressee (read by shoresh/macula/build_addressees.py): the word ids that name the hearer in the text; "-": no hearer named.
+# field continues (read by shoresh/macula/build_nt_clause_layout.py, load_quotations): the id of the quotation before it, of the same speaker, which it
+# continues: the speaker data cut one speech in two and left the words between them to the narrator; they are joined, those words included.
 word_start	field	value	reason	source
 40001023001	speaker	God	τὸ ῥηθὲν ὑπὸ Κυρίου διὰ τοῦ προφήτου: the Lord speaks, through the prophet	agent:claude-opus-5-5:nt-characters-v1
 40001023019	speaker	narrator-MAT	ὅ ἐστιν μεθερμηνευόμενον: the narrator translates Ἐμμανουήλ	agent:claude-opus-5-5:nt-characters-v1
@@ -87,7 +89,7 @@ word_start	field	value	reason	source
 44021014007	name	-	ἡσυχάσαμεν εἰπόντες: "we"; the names found belong to another clause	agent:claude-opus-5-5:nt-characters-v1
 44021037022	speaker	commander of Roman troops in Jerusalem	ὁ δὲ ἔφη: the commander answers Paul	agent:claude-opus-5-5:nt-characters-v1
 44021038001	name	-	the commander's question goes on; Paul is the one addressed	agent:claude-opus-5-5:nt-characters-v1
-44022014001	speaker	Ananias of Damascus	ὁ δὲ εἶπεν: Ananias, in Paul's account	agent:claude-opus-5-5:nt-characters-v1
+44022014001	continues	44022003001	Ἀνανίας δέ τις … ἐλθὼν πρὸς ἐμὲ καὶ ἐπιστὰς εἶπέν μοι … κἀγὼ αὐτῇ τῇ ὥρᾳ ἀνέβλεψα εἰς αὐτόν. ὁ δὲ εἶπεν: 22:13 (μοι, ἐμέ, κἀγώ) and ὁ δὲ εἶπεν are Paul's own account, one speech from 22:3 to 22:21; the speaker data leaves 22:13 out. Ananias's words (22:14-16) are a quotation inside it. Replaces the row that gave the whole of 22:14-21 to Ananias (nt-characters-v1), by which κἀγὼ εἶπον (22:19) became his	agent:claude-fable-5-2:speech-gaps-2026-11-28
 44023011010	name	-	ἐπιστὰς αὐτῷ ὁ Κύριος εἶπεν; νύξ is not a speaker	agent:claude-opus-5-5:nt-characters-v1
 44026025004	name	44026025003	ὁ δὲ Παῦλος Οὐ μαίνομαι φησίν	agent:claude-opus-5-5:nt-characters-v1
 45002024001	name	-	καθὼς γέγραπται: scripture; ἄνθρωπος is not the speaker	agent:claude-opus-5-5:nt-characters-v1
@@ -137,3 +139,18 @@ word_start	field	value	reason	source
 42018041001	addressee	42018035009	ἐπηρώτησεν αὐτόν Τί σοι θέλεις ποιήσω: Jesus asks the blind man of 18:35 (σοι, θέλεις singular); the pronoun was linked to a group	agent:claude-fable-5-2:inner-speech-2026-11-28
 42018042006	addressee	42018035009	εἶπεν αὐτῷ Ἀνάβλεψον· ἡ πίστις σου σέσωκέν σε: said to the blind man of 18:35; the pronoun was linked to a group	agent:claude-fable-5-2:inner-speech-2026-11-28
 42007040008	addressee	42007040008	εἶπεν πρὸς αὐτόν Σίμων, ἔχω σοί τι εἰπεῖν: said to Simon, one man; the pronoun was linked to the Pharisees as a group	agent:claude-fable-5-2:inner-speech-2026-11-28
+66002029001	continues	66001017020	ὡς κἀγὼ εἴληφα παρὰ τοῦ πατρός μου, καὶ δώσω αὐτῷ τὸν ἀστέρα τὸν πρωϊνόν: 2:28 goes on from 2:26-27 (δώσω αὐτῷ ἐξουσίαν … ὡς κἀγὼ εἴληφα), the same speaker inside the letter to Thyatira; the speaker data leaves 2:28 out	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002002001	name	66001005003	Τάδε λέγει ὁ κρατῶν τοὺς ἑπτὰ ἀστέρας ἐν τῇ δεξιᾷ αὐτοῦ, ὁ περιπατῶν ἐν μέσῳ τῶν ἑπτὰ λυχνιῶν: the one seen in 1:13 (ἐν μέσῳ τῶν λυχνιῶν) and 1:16 (ἔχων ἐν τῇ δεξιᾷ χειρὶ αὐτοῦ ἀστέρας ἑπτά), who speaks from 1:17 and dictates the letter; he names himself by a description, and the rule took a word of it for a name	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002009001	name	66001005003	Τάδε λέγει ὁ πρῶτος καὶ ὁ ἔσχατος, ὃς ἐγένετο νεκρὸς καὶ ἔζησεν: 1:17-18 ἐγώ εἰμι ὁ πρῶτος καὶ ὁ ἔσχατος … καὶ ἐγενόμην νεκρός, the speaker who dictates	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002013001	name	66001005003	Τάδε λέγει ὁ ἔχων τὴν ῥομφαίαν τὴν δίστομον τὴν ὀξεῖαν: 1:16 ἐκ τοῦ στόματος αὐτοῦ ῥομφαία δίστομος ὀξεῖα, the speaker who dictates	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002019001	name	66001005003	Τάδε λέγει ὁ υἱὸς τοῦ θεοῦ, ὁ ἔχων τοὺς ὀφθαλμοὺς αὐτοῦ ὡς φλόγα πυρός, καὶ οἱ πόδες αὐτοῦ ὅμοιοι χαλκολιβάνῳ: 1:14-15 οἱ ὀφθαλμοὶ αὐτοῦ ὡς φλὸξ πυρός, καὶ οἱ πόδες αὐτοῦ ὅμοιοι χαλκολιβάνῳ, the speaker who dictates	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66003001022	name	66001005003	Τάδε λέγει ὁ ἔχων τὰ ἑπτὰ πνεύματα τοῦ θεοῦ καὶ τοὺς ἑπτὰ ἀστέρας: 1:16 ἀστέρας ἑπτά, the speaker who dictates	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66003008001	name	66001005003	Τάδε λέγει ὁ ἅγιος, ὁ ἀληθινός, ὁ ἔχων τὴν κλεῖν Δαυίδ: 1:18 ἔχω τὰς κλεῖς, the speaker who dictates (γράψον is his own command)	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66003015001	name	66001005003	Τάδε λέγει ὁ ἀμήν, ὁ μάρτυς ὁ πιστὸς καὶ ἀληθινός: 1:5 Ἰησοῦ Χριστοῦ, ὁ μάρτυς ὁ πιστός, the speaker who dictates	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002002001	addressee	66002001002	τῷ ἀγγέλῳ τῆς ἐν Ἐφέσῳ ἐκκλησίας γράψον: the letter is written to him (Οἶδα … σου); the formula Τάδε λέγει names no hearer, the command to write before it does	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002009001	addressee	66002008003	τῷ ἀγγέλῳ τῆς ἐν Σμύρνῃ ἐκκλησίας γράψον: the letter is written to him (Οἶδα … σου); the formula Τάδε λέγει names no hearer, the command to write before it does	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002013001	addressee	66002012003	τῷ ἀγγέλῳ τῆς ἐν Περγάμῳ ἐκκλησίας γράψον: the letter is written to him (Οἶδα … σου); the formula Τάδε λέγει names no hearer, the command to write before it does	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66002019001	addressee	66002018003	τῷ ἀγγέλῳ τῆς ἐν Θυατείροις ἐκκλησίας γράψον: the letter is written to him (Οἶδα … σου); the formula Τάδε λέγει names no hearer, the command to write before it does	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66003001022	addressee	66003001003	τῷ ἀγγέλῳ τῆς ἐν Σάρδεσιν ἐκκλησίας γράψον: the letter is written to him (Οἶδα … σου); the formula Τάδε λέγει names no hearer, the command to write before it does	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66003008001	addressee	66003007003	τῷ ἀγγέλῳ τῆς ἐν Φιλαδελφίᾳ ἐκκλησίας γράψον: the letter is written to him (Οἶδα … σου); the formula Τάδε λέγει names no hearer, the command to write before it does	agent:claude-fable-5-2:speech-gaps-2026-11-28
+66003015001	addressee	66003014003	τῷ ἀγγέλῳ τῆς ἐν Λαοδικίᾳ ἐκκλησίας γράψον: the letter is written to him (Οἶδα … σου); the formula Τάδε λέγει names no hearer, the command to write before it does	agent:claude-fable-5-2:speech-gaps-2026-11-28

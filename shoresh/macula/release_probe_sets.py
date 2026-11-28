@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from macula import hebrew_nt_clauses as N
+from macula import probe_diff as PD
 from macula import probe_labels as PL
 from macula import probe_relatives as PR
 from macula import probe_sets as PS
@@ -30,7 +30,7 @@ from macula import release_guard  # refuses TBTA and private inputs
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SCHEMA = 1
-VERSION = "v0.2"
+VERSION = "v0.3"
 REPO = "bcv-commons/hebrew-nt-probe-sets"
 LABELS = ("kinds", "frames", "we", "we_without", "plural_size", "relatives")      # the Greek side (`*_source`) stays here
 
@@ -64,8 +64,26 @@ def main() -> int:
             shutil.copyfile(PS.OUT / ed / f, a.out / ed / f)
         for f in LABELS:
             shutil.copyfile(PL.OUT / ed / f"{f}.parquet", a.out / ed / "labels" / f"{f}.parquet")
-        probes = pq.read_table(a.out / ed / "probes.parquet", columns=["default", "read_ok", "clause_above"]).to_pylist()
-        counts[ed] = {"pairs": pq.read_metadata(a.out / ed / "pairs.parquet").num_rows, "probes": len(probes),
+        probes = pq.read_table(a.out / ed / "probes.parquet", columns=["family", "default", "read_ok", "clause_above", "since", "homograph",
+                                                                       "homograph_pointed", "donor_tanakh", "place_tanakh"]).to_pylist()
+        fam = PS.families()
+        null = [r for r in probes if fam[r["family"]].get("null")]
+        probes = [r for r in probes if not fam[r["family"]].get("null")]      # the null changes are counted apart
+        checks = json.loads((a.out / ed / "CHECKS.json").read_text(encoding="utf-8"))
+        per = lambda rs: {f: [sum(1 for r in rs if r["family"] == f), sum(1 for r in rs if r["family"] == f and r["default"]),  # noqa: E731
+                              sum(1 for r in rs if r["family"] == f and r["homograph"]),
+                              sum(1 for r in rs if r["family"] == f and r["default"] and r["homograph"]),
+                              sum(1 for r in rs if r["family"] == f and r["default"] and r["read_ok"] is not None),
+                              sum(1 for r in rs if r["family"] == f and r["default"] and r["read_ok"])]
+                          for f in sorted({r["family"] for r in rs})}
+        counts[ed] = {"families": per(probes), "null_families": per(null), "null": len(null), "null_default": sum(1 for r in null if r["default"]),
+                      "kept": sum(1 for r in probes if r["since"] != VERSION), "before": checks["ids"]["of the release before"],
+                      "kept_unchanged": checks["ids"].get("kept, every column of the release before unchanged", 0),
+                      "homograph": sum(1 for r in probes if r["homograph"]), "homograph_default": sum(1 for r in probes if r["default"] and r["homograph"]),
+                      "homograph_pointed": sum(1 for r in probes if r["homograph_pointed"]),
+                      "tanakh_differs": sum(1 for r in probes if "differs" in (r["donor_tanakh"], r["place_tanakh"])),
+                      "spread": checks["default spread"],
+                      "pairs": pq.read_metadata(a.out / ed / "pairs.parquet").num_rows, "probes": len(probes),
                       "changes": pq.read_metadata(a.out / ed / "changes.parquet").num_rows,
                       "clauses": pq.read_metadata(a.out / ed / "clauses.parquet").num_rows,
                       "default": sum(1 for r in probes if r["default"]),
@@ -78,7 +96,7 @@ def main() -> int:
     shutil.copyfile(HERE / "probe_dimensions.toml", a.out / "probe_dimensions.toml")
     shutil.copyfile(HERE / "probe_resolve.py", a.out / "resolve.py")
     for ed in eds:                                                   # the package against the text, by its own resolver
-        r = subprocess.run([sys.executable, "-I", str(a.out / "resolve.py"), str(N.ANALYSIS / ed / "words.parquet"), str(a.out / ed), "--check"],
+        r = subprocess.run([sys.executable, "-I", str(a.out / "resolve.py"), str(PD.pinned(ed, "words.parquet")), str(a.out / ed), "--check"],
                            capture_output=True, text=True)
         if r.returncode:
             raise SystemExit(f"{ed}: the package does not resolve against the word table: {r.stdout}{r.stderr}")

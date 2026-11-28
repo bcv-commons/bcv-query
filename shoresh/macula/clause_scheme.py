@@ -295,13 +295,15 @@ def marks_by_rule(tree, own, rows):
 
 # ---------------------------------------------------------------- the Tanakh
 
-def tanakh():
-    """the Tanakh's parts per sentence, its clauses and its constituent table"""
-    words = pq.read_table(K1 / "hbo" / "words.parquet", columns=["t", "id", "book", "chapter", "verse", "w", "text", "sentence",
+def tanakh(ed="hbo"):
+    """the Tanakh's parts per sentence, its clauses and its constituent table; `ed` is the Tanakh build's folder:
+    `hbo`, the Hebrew, or `arc`, the Aramaic (its two words of Genesis 31:47 sit in a Hebrew clause, which is not
+    among the clauses returned for `arc`)"""
+    words = pq.read_table(K1 / ed / "words.parquet", columns=["t", "id", "book", "chapter", "verse", "w", "text", "sentence",
                                                                  "clause"]).to_pylist()
     wd = {w["t"]: w for w in words}
     sent = collections.defaultdict(list)
-    for p in pq.read_table(K1 / "hbo" / "pieces.parquet", columns=["t", "n", "kind", "class", "lexeme", "head_t",
+    for p in pq.read_table(K1 / ed / "pieces.parquet", columns=["t", "n", "kind", "class", "lexeme", "head_t",
                                                                    "head_n", "rel", "marks"]).to_pylist():
         w = wd.get(p["t"])
         if w is None:
@@ -310,35 +312,38 @@ def tanakh():
             {"key": (p["t"], p["n"]), "word": p["t"], "head": (p["head_t"], p["head_n"]) if p["head_t"] else None,
              "rel": p["rel"] or "", "cls": p["class"] or "", "kind": p["kind"], "lexeme": p["lexeme"] or "",
              "clause": w["clause"] or "", "vtype": json.loads(p["marks"] or "{}").get("type", "")})
-    clauses = {c["clause"]: c for c in pq.read_table(K1 / "hbo" / "clauses.parquet").to_pylist()}
+    clauses = {c["clause"]: c for c in pq.read_table(K1 / ed / "clauses.parquet").to_pylist()}
     for parts in sent.values():
         for p in parts:
             p["depth"] = clauses[p["clause"]]["depth"] if p["clause"] in clauses else 0
     cons = collections.defaultdict(list)
-    for c in pq.read_table(K1 / "hbo" / "constituents.parquet").to_pylist():
+    for c in pq.read_table(K1 / ed / "constituents.parquet").to_pylist():
         cons[c["clause"]].append(c)
     return wd, sent, clauses, cons
 
 
-def layout_clauses(wd):
+def layout_clauses(wd, languages=("hbo",)):
     """the Tanakh's clauses as the clause layout cuts them, the cut the New Testament tagger learned: per verse the
     segments (runs of words), joined into clauses by the layout's clause key. A segment holds the words of one k1
     clause, and often the conjunction or relative word that k1 counts to the clause around it.
     Returns {(book, chapter, verse): [segment]}; a segment is a dict seg, clause (the layout's key), parent, depth,
-    kind, rule, words (k1 word numbers `t`)."""
+    kind, rule, words (k1 word numbers `t`). With more than one language (`hbo`, `arc`: `wd` then holds the words
+    of both) a segment also names its `language`, the layout's own."""
     LAYOUT = HERE / "data" / "clause-layout" / "clauses"
     t_of = {w["id"][1:]: w["t"] for w in wd.values()}
     out = collections.defaultdict(list)
     for f in sorted(LAYOUT.glob("*/*.jsonl")):
         for line in f.open():
             r = json.loads(line)
-            if r["language"] != "hbo":
+            if r["language"] not in languages:
                 continue
             ts = sorted({t_of[k[:11]] for k in r["words"] if k[:11] in t_of})
             if ts:
                 out[(r["book"], r["chapter"], r["verse"])].append(
                     {"seg": r["seg"], "clause": r["clause_key"], "parent": r["parent_key"], "depth": r["depth"],
                      "kind": r["kind"] or "", "rule": r["rule"] or "", "words": ts})
+                if len(languages) > 1:
+                    out[(r["book"], r["chapter"], r["verse"])][-1]["language"] = r["language"]
     for segs in out.values():
         segs.sort(key=lambda s: s["words"][0])
     return out
@@ -929,14 +934,31 @@ def scheme_e2e(plain, tree="scheme"):
 
 # ---------------------------------------------------------------- the scheme file and the Tanakh in its shape
 SCHEME_VERSION = "0.4"
+SCHEME_ARAMAIC = "0.5"            # from this version on the Tanakh's tables hold its Aramaic too (edition `arc`)
 SCHEME_MARKS = ("kind", "force", "polarity", "mood", "time", "time_abs", "aspect", "relation", "voice", "negator",
                 "connective", "line_kind", "fronted", "subject_form", "transitivity", "neg_scope", "subject_switch")
 LEXEME_MARKS = {"negator": "string", "connective": "list"}           # lexeme keys, no closed value set
 CONTENT = {"noun", "verb", "adj", "pron", "num"}                     # a stem of these classes is more than an opening word
+# what the Aramaic clauses and constituents do not take from the Tanakh build, since the rule behind the value was
+# written for Hebrew: time and aspect read the Hebrew verb system (time-aspect's rules, the main line being wayyiqtol),
+# and a preposition phrase's role learned from Hebrew prepositions (argument-roles' bases `hebrew_domain`, `hebrew_prep`)
+ARAMAIC_NOT_TAKEN = ("time", "time_abs", "aspect", "line_kind")
+ARAMAIC_ROLE_BASES = ("frame", "lxx_")          # a semantic role is kept on the verb's own frame or the Septuagint's rendering
 
 
-def scheme_tables():
-    """the scheme's tables and columns; value sets are named `<table>.<column>` and filled from categories.toml"""
+def _version(v):
+    return tuple(int(x) for x in v.split("."))
+
+
+def with_aramaic(version=None):
+    return _version(version or SCHEME_VERSION) >= _version(SCHEME_ARAMAIC)
+
+
+def scheme_tables(version=None):
+    """the scheme's tables and columns; value sets are named `<table>.<column>` and filled from categories.toml.
+    From version 0.5 on (the Tanakh's Aramaic in its tables): `source_groups` is there for `arc` as well, and an order
+    statement's key is its `id`, since one folder then holds the statements of two languages (`orders:<n>` the
+    Hebrew ones as before, `orders:arc:<n>` the Aramaic ones); the columns are the same in every version"""
     S, I, L = "string", "int", "list"
     marks = collections.OrderedDict()
     for k in SCHEME_MARKS:
@@ -1008,6 +1030,9 @@ def scheme_tables():
         for col in t["key"]:                                         # roles of an unsaid mention, of which one may wait
             if col not in ("role", "frame_role"):
                 t["columns"][col]["required"] = True
+    if with_aramaic(version):
+        tables["source_groups"]["editions"] = ["hbo", "arc"]
+        tables["orders"]["key"] = ["id"]
     return tables
 
 
@@ -1023,12 +1048,15 @@ def _toml(v):
     return "[" + ", ".join(_toml(x) for x in v) + "]"
 
 
-def scheme_file():
+def scheme_file(out=None, version=None):
     """clause-scheme.toml from the tables above and the Tanakh build's categories.toml (codes, and the Hebrew terms
-    where a category is named by terms)"""
+    where a category is named by terms); from version 0.5 on a code only the Aramaic has is added to its set.
+    `out` is the folder written to (the scheme's own by default), `version` the scheme version written"""
     import tomllib
+    version = version or SCHEME_VERSION
     cats = tomllib.loads((K1 / "hbo" / "categories.toml").read_text())
-    tables = scheme_tables()
+    more = tomllib.loads((K1 / "arc" / "categories.toml").read_text()) if with_aramaic(version) else {}
+    tables = scheme_tables(version)
     FROM = {"added.frame_role": ("added", "role")}                   # the frame labels k1 holds in `added.role`
     OWN = {"added.role": ["s", "o", "poss"],                         # the grammatical role of an unsaid mention
            "source_groups.kind": ["group", "opener", "inside"],     # what a source clause outside the scheme is
@@ -1045,12 +1073,14 @@ def scheme_file():
                 continue
             tn, cn = FROM.get(name, name.split("."))
             vals = cats[tn][cn]["values"]
+            vals = vals + [v for v in more.get(tn, {}).get(cn, {}).get("values", [])
+                           if v["code"] not in {x["code"] for x in vals}]
             src = cats[tn][cn].get("source", "")
             if any("term" in v for v in vals):
                 sets[name] = {"source": src, "terms": [{"code": v["code"], "term": v["term"]} for v in vals]}
             else:
                 sets[name] = {"source": src, "codes": [v["code"] for v in vals] + MORE.get(name, [])}
-    out = ["# clause-scheme.toml: the clause level of the Tanakh and of the Hebrew New Testaments in one form.",
+    text = ["# clause-scheme.toml: the clause level of the Tanakh and of the Hebrew New Testaments in one form.",
            "# Written by macula/clause_scheme.py scheme-file from its table list and the Tanakh build's categories.toml.",
            "# A column with `basis = true` has `<column>_basis` (one of `bases`) and `<column>_p` (0..1 or empty) beside it.",
            "# Kinds: key (a row id), word (a word id of the edition), part (word id, a dot, the part's number),",
@@ -1065,40 +1095,46 @@ def scheme_file():
            "# `inside` (a clause of the source that the scheme does not cut out: `in_clauses` is the clause around it).",
            "# `holds` lists the nearest scheme clauses beneath it, in text order; `parent` is the source's own parent.",
            "# A table with `editions` is there for those editions only.",
-           "", f'scheme = "clause-scheme"', f'version = "{SCHEME_VERSION}"',
+           *(["#",
+              "# The Tanakh's tables hold two editions: `hbo`, its Hebrew, and `arc`, its Aramaic (Daniel 2:4-7:28,",
+              "# Ezra 4:8-6:18 and 7:12-26, Jeremiah 10:11). A clause's id says which (`cl:hbo:`, `cl:arc:`), and so does",
+              "# an order statement's (`orders:<n>` Hebrew, `orders:arc:<n>` Aramaic): the order statements of two",
+              "# languages stand in one table there, so a statement's key is its id."] if with_aramaic(version) else []),
+           "", f'scheme = "clause-scheme"', f'version = "{version}"',
            'bases = ["given", "derived", "linked", "model"]', ""]
     for name, t in tables.items():
-        out.append(f"[tables.{name}]")
+        text.append(f"[tables.{name}]")
         for k in ("file", "key", "ordered", "editions"):
             if k in t:
-                out.append(f"{k} = {_toml(t[k])}")
-        out.append("")
-        out.append(f"[tables.{name}.columns]")
+                text.append(f"{k} = {_toml(t[k])}")
+        text.append("")
+        text.append(f"[tables.{name}.columns]")
         for col, c in t["columns"].items():
-            out.append(f"{col} = {_toml(c)}")
-        out.append("")
+            text.append(f"{col} = {_toml(c)}")
+        text.append("")
     for a, b in (("segments.clause", "clauses.clause"), ("constituents.clause", "clauses.clause"),
                  ("added.clause", "clauses.clause"), ("clauses.parent", "clauses.clause"),
                  ("source_groups.holds", "clauses.clause"), ("source_groups.in_clauses", "clauses.clause"),
                  ("clause_join.clause", "clauses.clause"),
                  ("source_groups.parent", ["clauses.source_clause", "source_groups.source_clause"])):
-        out += ["[[joins]]", f'from = "{a}"', f"to = {_toml(b)}", ""]
-    out += ["# no source clause is both a clause of the scheme and a row of source_groups",
+        text += ["[[joins]]", f'from = "{a}"', f"to = {_toml(b)}", ""]
+    text += ["# no source clause is both a clause of the scheme and a row of source_groups",
             "[[disjoint]]", 'a = "source_groups.source_clause"', 'b = "clauses.source_clause"', ""]
     for name, v in sets.items():
-        out.append(f'[values."{name}"]')
+        text.append(f'[values."{name}"]')
         if v.get("source"):
-            out.append(f"source = {_toml(v['source'])}")
+            text.append(f"source = {_toml(v['source'])}")
         if "codes" in v:
-            out.append(f"codes = {_toml(v['codes'])}")
+            text.append(f"codes = {_toml(v['codes'])}")
         else:
-            out.append("terms = [")
-            out += [f"  {_toml(x)}," for x in v["terms"]]
-            out.append("]")
-        out.append("")
-    SCHEME_OUT.mkdir(parents=True, exist_ok=True)
-    (SCHEME_OUT / "clause-scheme.toml").write_text("\n".join(out))
-    print(f"[clause_scheme] {SCHEME_OUT / 'clause-scheme.toml'}: {len(tables)} tables, {len(sets)} value sets")
+            text.append("terms = [")
+            text += [f"  {_toml(x)}," for x in v["terms"]]
+            text.append("]")
+        text.append("")
+    folder = Path(out) if out else SCHEME_OUT
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "clause-scheme.toml").write_text("\n".join(text))
+    print(f"[clause_scheme] {folder / 'clause-scheme.toml'}: version {version}, {len(tables)} tables, {len(sets)} value sets")
 
 
 def write_scheme_table(folder, name, rows):
@@ -1117,37 +1153,83 @@ def write_scheme_table(folder, name, rows):
     return len(rows)
 
 
-def tanakh_export():
-    """the Tanakh in the scheme's shape: the clause layout's cut (the New Testament's), the values of k1/hbo, and
-    `source_groups`, the bridge to MACULA's own clauses (every clause of k1/hbo is a scheme clause's source or a row
-    there; the account is written to ACCOUNT.json and the export stops if it does not close)"""
+def aramaic_role_rules(ids):
+    """argument-roles' rule behind the role of each Aramaic constituent: {the eleven digits of a word: [(rule, the
+    row's words, whether the word is the row's head)]}, read from the dataset's own table (the Tanakh build keeps
+    only `derived` or `linked`). `ids` are the Aramaic words' digits"""
+    import csv
+    csv.field_size_limit(10 ** 8)
+    out = collections.defaultdict(list)
+    with (HERE / "data" / "arg-roles" / "roles.tsv").open(newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            if r["corpus"] != "hbo" or r["head"][:11] not in ids or not r["role_basis"]:
+                continue
+            ws = frozenset(w[:11] for w in r["words"].split())
+            for w in ws | {r["head"][:11]}:
+                out[w].append((r["role_basis"], ws, w == r["head"][:11]))
+    return out
+
+
+def tanakh_export(out=None, version=None):
+    """the Tanakh in the scheme's shape: the clause layout's cut (the New Testament's), the values of the Tanakh build,
+    and `source_groups`, the bridge to MACULA's own clauses (every clause of the Tanakh build is a scheme clause's
+    source or a row there; the account is written to ACCOUNT.json and the export stops if it does not close).
+
+    Up to scheme version 0.4 the Hebrew alone (k1/hbo). From 0.5 on the Aramaic with it (k1/arc: Daniel 2:4-7:28,
+    Ezra 4:8-6:18 and 7:12-26, Jeremiah 10:11, two words of Genesis 31:47), in the same tables: a clause the layout
+    calls Aramaic has the edition `arc` and the id `cl:arc:…`, an Aramaic order statement the id `orders:arc:<n>`,
+    and a Hebrew row is what it was, but for the clause of Genesis 31:47 that holds the two Aramaic words. An
+    Aramaic clause takes no time, aspect or line kind and an Aramaic preposition phrase no role learned from Hebrew
+    prepositions (ARAMAIC_NOT_TAKEN, ARAMAIC_ROLE_BASES): those rules were written for Hebrew.
+    `out` is the folder written to (default: the scheme's `tanakh`)."""
     import tomllib
-    cats = tomllib.loads((K1 / "hbo" / "categories.toml").read_text())
-    basis_of = lambda t, c: cats.get(t, {}).get(c, {}).get("basis", "given")
+    eds = ("hbo", "arc") if with_aramaic(version) else ("hbo",)
+    cats = {ed: tomllib.loads((K1 / ed / "categories.toml").read_text()) for ed in eds}
+    basis_of = lambda ed, t, c: cats[ed].get(t, {}).get(c, {}).get("basis", "given")
     n = collections.Counter()
     wd, sent, clauses, cons = tanakh()
+    ed_of_word, ed_of_source = dict.fromkeys(wd, "hbo"), dict.fromkeys(clauses, "hbo")
+    for ed in eds[1:]:
+        wd2, sent2, clauses2, cons2 = tanakh(ed)
+        if set(wd2) & set(wd) or set(clauses2) & set(clauses):
+            raise SystemExit(f"{ed}: a word number or a clause id that the Hebrew has too")
+        wd.update(wd2)
+        clauses.update(clauses2)
+        cons.update(cons2)
+        ed_of_word.update(dict.fromkeys(wd2, ed))
+        ed_of_source.update(dict.fromkeys(clauses2, ed))
+        for k, parts in sent2.items():
+            for p in parts:                                          # a word of this language in a clause of the other
+                p["depth"] = clauses[p["clause"]]["depth"] if p["clause"] in clauses else 0
+            sent[k].extend(parts)
     of_word = collections.defaultdict(list)
     for parts in sent.values():
         for p in parts:
             of_word[p["word"]].append(p)
-    lay = layout_clauses(wd)
+    lay = layout_clauses(wd, eds)
     cid_of_seg, id_of_key, out_c, out_s, by_k1 = {}, {}, [], [], collections.defaultdict(list)
     groups = []
     for vk, segs in lay.items():
         for first, group in join_segments(segs):
-            cid = f"cl:hbo:{vk[0]}.{vk[1]}.{vk[2]}.{first['seg']}"
+            ed = first.get("language", "hbo")
+            if any(s.get("language", "hbo") != ed for s in group):
+                raise SystemExit(f"a clause with segments of two languages: {vk} {first['seg']}")
+            cid = f"cl:{ed}:{vk[0]}.{vk[1]}.{vk[2]}.{first['seg']}"
             id_of_key[(vk[0], first["clause"])] = cid
-            groups.append((vk, first, group, cid))
+            groups.append((vk, first, group, cid, ed))
     word_clause = {}
-    for vk, first, group, cid in groups:
+    for vk, first, group, cid, ed in groups:
         ts = [t for s in group for t in s["words"]]
         for t in ts:
+            n["words in two scheme clauses"] += t in word_clause
             word_clause[t] = cid
+            n[f"words in a clause of the other language ({ed_of_word[t]} in {ed})"] += ed_of_word[t] != ed
         k1 = k1_clause_of(ts, wd, of_word)
         c = clauses.get(k1)
+        n[f"clauses standing for a source clause of the other language ({ed})"] += bool(c) and ed_of_source[k1] != ed
         m = json.loads(c["marks"] or "{}") if c else {}
         by_k1[k1].append((cid, set(ts)))
-        row = {"clause": cid, "edition": "hbo", "book": vk[0], "chapter": vk[1], "verse": vk[2], "segments": len(group),
+        row = {"clause": cid, "edition": ed, "book": vk[0], "chapter": vk[1], "verse": vk[2], "segments": len(group),
                "parent": id_of_key.get((vk[0], first["parent"])), "depth": first["depth"], "rule": first["rule"] or None,
                "pattern": (c["pattern"] or None) if c else None,
                "pred": wd[c["pred"]]["id"] if c and c["pred"] in wd else None,
@@ -1156,15 +1238,18 @@ def tanakh_export():
             if row[k]:
                 row[k + "_basis"] = "given"
         if row["pattern"]:
-            row["pattern_basis"] = basis_of("clauses", "pattern")
+            row["pattern_basis"] = basis_of(ed, "clauses", "pattern")
         if row["pred_kind"]:
-            row["pred_kind_basis"] = basis_of("clauses", "pred_kind")
+            row["pred_kind_basis"] = basis_of(ed, "clauses", "pred_kind")
         for k in SCHEME_MARKS:
             v = m.get(k)
             if v is None or v == [] or v == "":
                 continue
+            if ed == "arc" and k in ARAMAIC_NOT_TAKEN:
+                n[f"Aramaic clauses: {k} not taken"] += 1
+                continue
             row[k] = [str(x) for x in v] if LEXEME_MARKS.get(k) == "list" else str(v)
-            row[k + "_basis"] = basis_of("clauses", k)
+            row[k + "_basis"] = basis_of(ed, "clauses", k)
         out_c.append(row)
         seen = {}
         for s in group:
@@ -1177,6 +1262,8 @@ def tanakh_export():
                 r["continues_basis"] = "given"
             seen["last"] = s["seg"]
             out_s.append(r)
+    digits = lambda t: wd[t]["id"][1:]
+    rules = aramaic_role_rules({digits(t) for t, ed in ed_of_word.items() if ed == "arc"}) if "arc" in eds else {}
     out_k = []
     for k1, rows in cons.items():
         homes = by_k1.get(k1)
@@ -1188,42 +1275,59 @@ def tanakh_export():
             home = next((cid for cid, ts in homes if r["head"] in ts), homes[0][0])
             per[home].append(r)
         for cid, rs in per.items():
+            ed = cid.split(":")[1]
             for i, r in enumerate(sorted(rs, key=lambda r: (r["ord"]))):
                 if r["head"] not in wd or r["first"] not in wd or r["last"] not in wd:
                     n["constituents with a word outside the table"] += 1
                     continue
-                o = {"clause": cid, "ord": i + 1, "role": r["role"], "role_basis": basis_of("constituents", "role"),
+                o = {"clause": cid, "ord": i + 1, "role": r["role"], "role_basis": basis_of(ed, "constituents", "role"),
                      "head": wd[r["head"]]["id"], "first": wd[r["first"]]["id"], "last": wd[r["last"]]["id"],
                      "class": r["class"] or None, "prep": r["prep"] or None, "frame_role": r["frame_role"] or None,
                      "sem_role": r["sem_role"] or None, "sem_role_basis": r["sem_role_basis"] or None,
                      "ref_status": r["ref_status"] or None, "ref_form": r["ref_form"] or None}
+                if ed == "arc" and o["sem_role"]:                    # kept on the verb's frame or the Septuagint's rendering
+                    span = {digits(t) for t in range(r["first"], r["last"] + 1) if t in wd} | {digits(r["head"])}
+                    found = rules.get(digits(r["head"]), [])
+                    by = {b for b, ws, head in found if head} or {b for b, ws, head in found if ws <= span}
+                    if not by or not all(b.startswith(ARAMAIC_ROLE_BASES) for b in by):
+                        n[f"Aramaic constituents: sem_role not taken ({', '.join(sorted(by)) or 'no rule found'})"] += 1
+                        o["sem_role"] = o["sem_role_basis"] = None
+                    else:
+                        n["Aramaic constituents: sem_role taken"] += 1
                 if o["ref_status"]:
-                    o["ref_status_basis"] = basis_of("constituents", "ref_status")
+                    o["ref_status_basis"] = basis_of(ed, "constituents", "ref_status")
                 if o["frame_role"]:
                     o["frame_role_basis"] = "given"                  # MACULA's own label
                 out_k.append(o)
     out_a = []
-    IN_VERB = next(v["term"] for v in cats["added"]["kind"]["values"] if v["code"] == "in_verb")
-    POSS = next(v["term"] for v in cats["added"]["kind"]["values"] if v["code"] == "possessor")
-    aramaic = {r["t"]: r["id"] for r in pq.read_table(K1 / "arc" / "words.parquet", columns=["t", "id"]).to_pylist()}
+    aramaic = {} if "arc" in eds else {r["t"]: r["id"] for r in pq.read_table(K1 / "arc" / "words.parquet",
+                                                                              columns=["t", "id"]).to_pylist()}
     part_id = lambda x: f"{wd[int(x.split('.')[0])]['id'] if int(x.split('.')[0]) in wd else aramaic[int(x.split('.')[0])]}.{x.split('.')[1]}"
-    for r in pq.read_table(K1 / "hbo" / "added.parquet").to_pylist():
-        if r["verb"] not in wd:
-            n["added rows with a verb outside the table"] += 1
-            continue
-        ant = " ".join(part_id(x) for x in (r["antecedent"] or "").split()) or None     # an Aramaic word (Genesis 31:47, Ezra 7) is not in this table
-        n["antecedents that are an Aramaic word"] += sum(int(x.split(".")[0]) not in wd for x in (r["antecedent"] or "").split())
-        o = {"clause": word_clause.get(r["verb"]), "verb": wd[r["verb"]]["id"],
-             "role": "s" if r["kind"] == IN_VERB else "poss" if r["kind"] == POSS else None,
-             "frame_role": r["role"] if r["role"] != "poss" else None, "kind": r["kind"], "where": r["where"] or None,
-             "form": r["form"] or None, "person": r["person"] or None, "number": r["number"] or None,
-             "gender": r["gender"] or None, "antecedent": ant, "who": r["who"] or None, "who_reason": r["who_reason"] or None}
-        if o["who"]:
-            o["who_basis"] = "derived"
-        if o["frame_role"]:
-            o["frame_role_basis"] = "given"
-        n["added rows whose grammatical role waits"] += o["role"] is None
-        out_a.append(o)
+    for ed in eds:
+        IN_VERB = next(v["term"] for v in cats[ed]["added"]["kind"]["values"] if v["code"] == "in_verb")
+        POSS = next(v["term"] for v in cats[ed]["added"]["kind"]["values"] if v["code"] == "possessor")
+        for r in pq.read_table(K1 / ed / "added.parquet").to_pylist():
+            if r["verb"] not in wd:
+                n["added rows with a verb outside the table"] += 1
+                continue
+            ant = " ".join(part_id(x) for x in (r["antecedent"] or "").split()) or None
+            # an antecedent may be a word of the other language (Genesis 31:47, Ezra 7); without the Aramaic in the
+            # tables it is named by its word id all the same
+            n["antecedents that are an Aramaic word"] += sum(
+                ed_of_word.get(int(x.split(".")[0]), "arc") == "arc" for x in (r["antecedent"] or "").split()) if ed == "hbo" else 0
+            n["Aramaic antecedents that are a Hebrew word"] += sum(
+                ed_of_word.get(int(x.split(".")[0])) == "hbo" for x in (r["antecedent"] or "").split()) if ed == "arc" else 0
+            o = {"clause": word_clause.get(r["verb"]), "verb": wd[r["verb"]]["id"],
+                 "role": "s" if r["kind"] == IN_VERB else "poss" if r["kind"] == POSS else None,
+                 "frame_role": r["role"] if r["role"] != "poss" else None, "kind": r["kind"], "where": r["where"] or None,
+                 "form": r["form"] or None, "person": r["person"] or None, "number": r["number"] or None,
+                 "gender": r["gender"] or None, "antecedent": ant, "who": r["who"] or None, "who_reason": r["who_reason"] or None}
+            if o["who"]:
+                o["who_basis"] = "derived"
+            if o["frame_role"]:
+                o["frame_role_basis"] = "given"
+            n["added rows whose grammatical role waits"] += o["role"] is None
+            out_a.append(o)
     # the bridge to MACULA's own clauses: every clause of the Tanakh build is a scheme clause's source, or a row here
     first_t = {cid: min(ts) for homes in by_k1.values() for cid, ts in homes}
     is_source = {k1: [cid for cid, _ in homes] for k1, homes in by_k1.items() if k1}
@@ -1270,23 +1374,51 @@ def tanakh_export():
             g["book"] = book_of.get(p_) or (by_g[p_]["book"] if p_ in by_g else None) or (
                 is_source[p_][0].split(":")[2].split(".")[0] if p_ in is_source else None)
             x = by_g.get(p_)
-    account = {"source clauses": len(clauses), "a scheme clause's source": len(is_source), "in source_groups": len(out_g),
-               "scheme clauses": len(out_c), "scheme clauses without a source clause": sum(1 for r in out_c if not r["source_clause"]),
-               "source clauses that two or more scheme clauses stand for": sum(1 for v in is_source.values() if len(v) > 1),
-               "words": len(wd), "words in a scheme clause": len(word_clause),
-               "words in no scheme clause": len(wd) - len(word_clause),
-               "words the source puts in no clause": sum(1 for w in wd.values() if not w["clause"])}
-    if account["source clauses"] != account["a scheme clause's source"] + account["in source_groups"]:
-        raise SystemExit(f"the account of source clauses does not close: {account}")
-    out_o = [{**{k: r[k] for k in ("id", "rel", "head_class", "dep_class", "before", "after", "count", "against")},
-              "places": [wd[int(t)]["id"] for t in (r["places"] or "").split() if int(t) in wd] or None}
-             for r in pq.read_table(K1 / "hbo" / "orders.parquet").to_pylist()]
-    folder = SCHEME_OUT / "tanakh"
+
+    def account_of(ed=None):
+        """the account of the whole, or of one language: its source clauses, its scheme clauses and its words"""
+        mine = lambda e: ed is None or e == ed
+        a = {"source clauses": sum(mine(e) for e in ed_of_source.values()),
+             "a scheme clause's source": sum(mine(ed_of_source[k]) for k in is_source),
+             "in source_groups": sum(mine(ed_of_source[g["source_clause"]]) for g in out_g),
+             "scheme clauses": sum(mine(r["edition"]) for r in out_c),
+             "scheme clauses without a source clause": sum(1 for r in out_c if mine(r["edition"]) and not r["source_clause"]),
+             "source clauses that two or more scheme clauses stand for": sum(
+                 1 for k, v in is_source.items() if mine(ed_of_source[k]) and len(v) > 1),
+             "words": sum(mine(e) for e in ed_of_word.values()),
+             "words in a scheme clause": sum(mine(ed_of_word[t]) for t in word_clause),
+             "words in no scheme clause": sum(mine(e) for t, e in ed_of_word.items() if t not in word_clause),
+             "words the source puts in no clause": sum(1 for t, w in wd.items() if mine(ed_of_word[t]) and not w["clause"])}
+        if a["source clauses"] != a["a scheme clause's source"] + a["in source_groups"]:
+            raise SystemExit(f"the account of source clauses does not close ({ed or 'all'}): {a}")
+        return a
+
+    account = account_of()
+    if len(eds) > 1:
+        account["editions"] = {ed: account_of(ed) for ed in eds}
+        for ed in eds:
+            account["editions"][ed]["words in a scheme clause of the other language"] = sum(
+                1 for t, cid in word_clause.items() if ed_of_word[t] == ed and cid.split(":")[1] != ed)
+        if account["words in no scheme clause"] or n["words in two scheme clauses"]:
+            raise SystemExit(f"a word in no clause or in two: {account}")
+        account["not taken for the Aramaic"] = {k: v for k, v in sorted(n.items()) if k.startswith("Aramaic c")}
+        account["not in the tables as such"] = {k: n[k] for k in (
+            "segments with a gap", "constituents of a clause the layout does not hold",
+            "added rows whose grammatical role waits")}
+    out_o = []
+    for ed in eds:
+        for r in pq.read_table(K1 / ed / "orders.parquet").to_pylist():
+            o = {**{k: r[k] for k in ("id", "rel", "head_class", "dep_class", "before", "after", "count", "against")},
+                 "places": [wd[int(t)]["id"] for t in (r["places"] or "").split() if int(t) in wd] or None}
+            if ed != "hbo":                                          # the Hebrew statements keep `orders:<n>`
+                o["id"] = o["id"].replace("orders:", f"orders:{ed}:", 1)
+            out_o.append(o)
+    folder = Path(out) if out else SCHEME_OUT / "tanakh"
     for name, rows in (("clauses", out_c), ("segments", out_s), ("constituents", out_k), ("added", out_a),
                        ("source_groups", out_g), ("orders", out_o)):
         n[name] = write_scheme_table(folder, name, rows)
     (folder / "ACCOUNT.json").write_text(json.dumps(account, ensure_ascii=False, indent=1) + "\n")
-    print(json.dumps(n, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in n.items() if v}, ensure_ascii=False))
     print(json.dumps(account, ensure_ascii=False))
 
 
@@ -1301,8 +1433,11 @@ def main():
     p = sub.add_parser("tanakh-marks")
     p.add_argument("--cut", choices=("k1", "layout"), default="layout")
     sub.add_parser("scheme-prep")
-    sub.add_parser("scheme-file")
-    sub.add_parser("tanakh-export")
+    for name in ("scheme-file", "tanakh-export"):
+        p = sub.add_parser(name)
+        p.add_argument("--out", type=Path, help="the folder written to (default: the scheme's own, and its `tanakh`)")
+        p.add_argument("--version", help=f"the scheme version built (default {SCHEME_VERSION}; from {SCHEME_ARAMAIC} on "
+                                         "with the Tanakh's Aramaic)")
     for name in ("scheme-train", "scheme-score", "scheme-eval", "scheme-e2e"):
         p = sub.add_parser(name)
         p.add_argument("--unpointed", action="store_true")
@@ -1320,9 +1455,9 @@ def main():
     elif a.cmd == "scheme-prep":
         scheme_prep()
     elif a.cmd == "scheme-file":
-        scheme_file()
+        scheme_file(a.out, a.version)
     elif a.cmd == "tanakh-export":
-        tanakh_export()
+        tanakh_export(a.out, a.version)
     elif a.cmd == "scheme-train":
         layers().train(a.epochs, a.batch, a.seed, a.unpointed)
     elif a.cmd == "scheme-e2e":

@@ -27,10 +27,21 @@ The rule (`find`). A candidate is a quotation when
   - it hangs on the verb, is direct in form, and most translations nest its opening (STRONG).
   Its basis is `text+translations`. It ends where the translations stop nesting (a speech of several sentences runs on past the
   verb's own sentence; one the translations close earlier ends there), at the end of the quotation around it at the latest.
+  An end they give on the first or second word of a sentence the quotation did not start in is the alignments' slip: the
+  quotation then ends with the sentence before (`Text.trim`).
 Outside these, a stretch of three words or more that most translations nest (LONE at its start) is a quotation too, basis
 `translations`, when a verb of saying stands in the eight words before it in its sentence (the tree gives what is said as a
 phrase, not a clause: ὁ δὲ εἶπεν · Ἑκατὸν κόρους σίτου; a citation after γέγραπται), or when it opens where a clause opens (a
 citation after καὶ πάλιν, a cry with no verb of saying). A stretch that opens inside a clause with no such verb is left. The same is done inside each quotation found, so a quotation in a quotation in a quotation is level 3.
+
+The messenger formula (`formulas`; basis `formula`). Τάδε λέγει with its subject (Τάδε λέγει ὁ κρατῶν τοὺς ἑπτὰ ἀστέρας …; Τάδε
+λέγει τὸ Πνεῦμα τὸ Ἅγιον) opens the words of the one it names, as כֹּה אָמַר does in the Hebrew layer: from the first word
+after the subject to the end of the quotation around it, or, where the formula comes again there, to the last word before the
+sentence that leads to the next one (the formula's own sentence, or the sentence before it when that is a command to say or to
+write: Καὶ τῷ ἀγγέλῳ τῆς ἐν Σμύρνῃ ἐκκλησίας γράψον). The formula line itself stays with the quotation around it. It is the
+text's own mark, so it needs no vote: the seven letters of Revelation 2-3 the translations split four to four, and the tree
+gives the formula a sentence of its own with nothing hanging on it. Where the tree and the translations have nested the words
+already (Acts 21:11, the only other place of the formula in the New Testament), that quotation is kept as it is.
 
     inner, counts = greek_inner_speech.find(quotes, con)   # per book number: the new quotations (id = first word id, start, end,
                                                            #   level, parent, top, verb, basis, form; `speaker` empty)
@@ -99,6 +110,9 @@ class Text:
             if r["parent"] is not None:
                 self.kids[r["parent"]].append(i)
         self.votes, self.vote_sha = votes(self.keys)
+        self.sentence: dict = collections.defaultdict(list)         # sentence -> its words in the order of the text
+        for k in self.keys:
+            self.sentence[self.words[k]["sent"]].append(k)
         self.local: dict[str, dict[str, int]] = {}
         self.clause_start = set()                                   # the first word of each clause, in the order of the text
         for i, r in self.node.items():
@@ -126,6 +140,28 @@ class Text:
                 last = got.get(k, last)
                 if last is not None:
                     self.local[k][t] = last
+
+    def lead(self, k: str, after: str) -> str:
+        """the first word of the sentence that leads to the formula at k: its own sentence, or the sentence before it when that
+        one is a command to say or to write (a verb of saying in the imperative); not before `after`"""
+        first = self.sentence[self.words[k]["sent"]][0]
+        i = bisect.bisect_left(self.keys, first) - 1
+        if i >= 0 and self.keys[i] > after:
+            before = self.sentence[self.words[self.keys[i]]["sent"]]
+            if before[0] > after and any(self.words[x]["lemma"] in SAYING and self.words[x]["mood"] == "imperative" for x in before):
+                first = before[0]
+        return max(first, after)
+
+    def trim(self, start: str, end: str) -> str:
+        """an end the translations give on the first or second word of a sentence the quotation did not start in is the
+        alignments' slip (… αὐτοῦ. Ἐγένετο δέ | μοι ὑποστρέψαντι …; … ἡμᾶς. καὶ | οἱ δὲ …): the quotation ends with the sentence
+        before"""
+        s = self.sentence[self.words[end]["sent"]]
+        at = s.index(end)
+        if self.words[start]["sent"] == self.words[end]["sent"] or at > 1 or at + 1 >= len(s):
+            return end
+        before = self.keys[bisect.bisect_left(self.keys, s[0]) - 1]
+        return before if before > start else end
 
     def between(self, a: str, b: str) -> list[str]:
         return self.keys[bisect.bisect_left(self.keys, a):bisect.bisect_right(self.keys, b)]
@@ -271,6 +307,37 @@ class Text:
         return end, n
 
 
+def formulas(T: Text, q: dict) -> list[dict]:
+    """the messenger formula inside the quotation q (see the module's text): the quotations it opens, without level and parent"""
+    ws = T.between(q["start"], q["end"])
+    hits = []
+    for a, b in zip(ws, ws[1:]):
+        wa, wb = T.words[a], T.words[b]
+        if wa["lemma"] != "ὅδε" or wb["lemma"] != "λέγω" or wb["class"] != "verb" or wb["person"] != "third" or wb["cl"] is None:
+            continue
+        subj, stack = [], list(T.kids[wb["cl"]])
+        while stack:                                                # the subject phrase of the formula's clause
+            n = stack.pop()
+            if T.node[n]["role"] == "s":
+                subj.append(n)
+            elif T.node[n]["cls"] is None and T.node[n]["role"] is None:
+                stack += T.kids[n]
+        if not subj:
+            continue
+        i = bisect.bisect_right(T.keys, max([b] + [T.span(n)[-1] for n in subj]))
+        if i < len(T.keys) and T.keys[i] < q["end"]:
+            hits.append((a, b, T.keys[i]))
+    out = []
+    for x, (a, b, start) in enumerate(hits):
+        end = q["end"]
+        if x + 1 < len(hits):
+            end = T.keys[bisect.bisect_left(T.keys, T.lead(hits[x + 1][0], start)) - 1]
+        if end > start:
+            out.append({"id": start, "start": start, "end": end, "speaker": "", "verb": b, "basis": "formula", "form": "τάδε λέγει",
+                        "kind": "formula"})
+    return out
+
+
 def saying(T: Text, k: str) -> bool:
     w = T.words[k]
     return w["class"] == "verb" and w["lemma"] in SAYING and not (w["person"] == "first" and w["tense"] not in PAST)
@@ -315,8 +382,11 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection, T: Text | None 
         if level >= MAX_LEVEL:
             return
         found: list[dict] = []
+        forms = formulas(T, q)
         for c in sorted(candidates(T, q, base), key=lambda c: (c["start"], -c["words"])):
             if found and c["start"] <= found[-1]["end"]:          # inside a quotation found here: looked at one level further in
+                continue
+            if any(f["start"] < c["start"] <= f["end"] for f in forms):     # inside the words a formula opens: the same
                 continue
             basis, bar = accept(c)
             if not basis:
@@ -327,10 +397,18 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection, T: Text | None 
                 if last is not None:
                     rest = [T.nested(k, c["here"]) for k in T.between(last, c["end"])[1:]]
                     end = last if last > c["end"] or any(v is not None for v in rest) else c["end"]
+                    n["ends on the first words of a sentence, by the translations: moved back to the sentence before"] += T.trim(c["start"], end) != end
+                    end = T.trim(c["start"], end)
             n["ends before its clause does, by the translations"] += end < c["end"]
             n["runs on past its clause, by the translations"] += end > c["end"]
             found.append({"id": c["start"], "start": c["start"], "end": end, "speaker": "", "level": level + 1, "parent": q["id"],
                           "top": top["id"], "verb": c["verb"], "basis": basis, "form": c["form"], "kind": c["kind"]})
+        for f in forms:                                             # the messenger formula, where nothing has nested its words yet
+            if any(c["start"] <= f["start"] <= c["end"] for c in found):
+                n["formulas whose words the tree and the translations nest already"] += 1
+                continue
+            found.append(dict(f, level=level + 1, parent=q["id"], top=top["id"]))
+        found.sort(key=lambda f: f["start"])
         taken = [(f["start"], f["end"]) for f in found]
         run: list[str] = []
         here: dict[str, int] = {}
@@ -349,7 +427,8 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection, T: Text | None 
                 verb = T.verb_before(run[0], q["start"], taken)
                 first = T.opens_clause(run[0], verb or q["start"], taken) or (run[0] if verb else None)
                 if first is not None:
-                    found.append({"id": first, "start": first, "end": run[-1], "speaker": "", "level": level + 1, "parent": q["id"],
+                    n["ends on the first words of a sentence, by the translations: moved back to the sentence before"] += T.trim(first, run[-1]) != run[-1]
+                    found.append({"id": first, "start": first, "end": T.trim(first, run[-1]), "speaker": "", "level": level + 1, "parent": q["id"],
                                   "top": top["id"], "verb": verb, "basis": "translations", "form": "",
                                   "kind": "after a verb of saying" if verb else "a clause"})
                 else:

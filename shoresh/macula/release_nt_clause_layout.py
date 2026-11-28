@@ -146,7 +146,8 @@ def main() -> None:
     fields.update({"@OUTER@": f"{lv.get('1', 0):,}", "@INNER@": f"{sum(v for k, v in lv.items() if k != '1'):,}",
                    "@INNER_L2@": f"{lv.get('2', 0):,}", "@INNER_DEEPER@": f"{sum(v for k, v in lv.items() if int(k) > 2):,}",
                    "@INNER_TEXT@": f"{bs.get('text+translations', 0) + bs.get('text', 0):,}", "@INNER_TRANS@": f"{bs.get('translations', 0):,}",
-                   "@INNER_LINES@": f"{len(inner):,}", "@INNER_NAMED@": f"{len(named):,}",
+                   "@INNER_LINES@": f"{len(inner):,}", "@INNER_NAMED@": f"{len(named):,}", "@INNER_FORMULA@": f"{bs.get('formula', 0):,}",
+                   "@TRIMMED@": str(build["inner_quotations"].get("ends on the first words of a sentence, by the translations: moved back to the sentence before", 0)),
                    "@VOTES_COMMIT@": build["inner_quotation_votes"]["source"].split()[-1][:12],
                    "@VOTERS@": str(len(build["inner_quotation_votes"]["translations"]))})
     card = CARD.read_text(encoding="utf-8")

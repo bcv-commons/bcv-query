@@ -10,7 +10,8 @@ rest: raw differences that no dimension explains. A pair differs in one thing wh
   cd shoresh && .venv/bin/python -I macula/probe_diff.py show <clause> <clause>
 
 Records are built from the clause scheme's tables (macula/clause_scheme.py): the Tanakh's (class Tanakh) and the
-Hebrew New Testaments' (class NT, on hebrew-nt-analysis's words, features and tree; its values in the Tanakh's codes).
+Hebrew New Testaments' (class NT, on the published hebrew-nt-analysis named in PIN: its words, features, tree and
+scheme tables; its values in the Tanakh's codes).
 """
 from __future__ import annotations
 
@@ -29,10 +30,22 @@ import pyarrow.parquet as pq
 from macula.clause_scheme import FINITE, K1, NEGATORS, SCHEME_OUT, part_kinds, strong
 
 HERE = Path(__file__).resolve().parent
+# the published tables of hebrew-nt-analysis the probe code reads the New Testament from: a local copy of the release
+# (its files as its SHA256SUMS names them), never a working folder, so a set says exactly what it was built on
+PIN = {"dataset": "bcv-commons/hebrew-nt-analysis", "version": "v0.11", "revision": "ca732e3b25c6d915e549ccb6daa6e70aae3d94e7"}
+PINNED = HERE / "data" / "releases-2026-11-28" / f"hebrew-nt-analysis-{PIN['version']}"
 FEATURES = ("lexeme", "type", "stem", "person", "number", "gender", "state")
 PNG = ("person", "number", "gender")
 BEARER = {"s": "subject", "o": "object", "o2": "object2", "io": "object2", "pp": "pp", "adv": "adv", "p": "predicate",
           "v": "verb"}
+
+
+def pinned(ed, name):
+    """a table of the pinned release: words, features, pieces, clauses, speech, referents, or `scheme/<table>`"""
+    path = PINNED / ed / name
+    if not path.exists():
+        raise SystemExit(f"{path}: not there; download {PIN['dataset']} at {PIN['revision']} ({PIN['version']}) into {PINNED}")
+    return path
 
 
 def dimensions():
@@ -48,17 +61,23 @@ def dimensions():
 
 # ---------------------------------------------------------------- records
 class Tanakh:
-    """the Tanakh's clauses as records, from the scheme's tables and the word parts of k1/hbo"""
+    """the Tanakh's Hebrew clauses as records, from the scheme's tables and the word parts of k1/hbo. The Aramaic
+    clauses the tables may hold (edition `arc`) are left out: their words are not in k1/hbo. A Hebrew clause with a
+    word that is not there (`cl:hbo:GEN.31.47.205`, its object two Aramaic words) is read without that word and
+    without the constituent it heads or bounds."""
 
     def __init__(self, folder=None):
         folder = folder or SCHEME_OUT / "tanakh"
-        self.clauses = {c["clause"]: c for c in pq.read_table(folder / "clauses.parquet").to_pylist()}
+        hebrew = lambda cid: not cid.startswith("cl:arc:")           # noqa: E731
+        self.clauses = {c["clause"]: c for c in pq.read_table(folder / "clauses.parquet").to_pylist() if hebrew(c["clause"])}
         self.segs = collections.defaultdict(list)
         for s in pq.read_table(folder / "segments.parquet").to_pylist():
-            self.segs[s["clause"]].append(s)
+            if hebrew(s["clause"]):
+                self.segs[s["clause"]].append(s)
         self.cons = collections.defaultdict(list)
         for c in pq.read_table(folder / "constituents.parquet").to_pylist():
-            self.cons[c["clause"]].append(c)
+            if hebrew(c["clause"]):
+                self.cons[c["clause"]].append(c)
         words = pq.read_table(K1 / "hbo" / "words.parquet", columns=["t", "id", "book", "chapter", "verse", "w"]).to_pylist()
         self.t_of = {w["id"]: w["t"] for w in words}
         self.at = {(w["book"], w["chapter"], w["verse"], w["w"]): w["t"] for w in words}
@@ -74,7 +93,7 @@ class Tanakh:
             ts += [self.at[(s["book"], s["chapter"], s["verse"], w)] for w in range(s["first_w"], s["last_w"] + 1)
                    if (s["book"], s["chapter"], s["verse"], w) in self.at]
         cons = [(BEARER.get(k["role"], k["role"]), self.t_of[k["head"]], self.t_of[k["first"]], self.t_of[k["last"]])
-                for k in self.cons[cid]]
+                for k in self.cons[cid] if k["head"] in self.t_of and k["first"] in self.t_of and k["last"] in self.t_of]
         pred = self.t_of.get(c["pred"])
         slots, pos = [], {}
         for t in ts:
@@ -163,7 +182,7 @@ class NT:
     def __init__(self, ed, folder=None):
         from macula import hebrew_nt_clauses as N
         self.ed = ed
-        folder = folder or SCHEME_OUT / "nt" / ed
+        folder = folder or pinned(ed, "scheme")
         self.clauses = {c["clause"]: c for c in pq.read_table(folder / "clauses.parquet").to_pylist()}
         self.segs = collections.defaultdict(list)
         for s in pq.read_table(folder / "segments.parquet").to_pylist():
@@ -177,12 +196,12 @@ class NT:
             if t and p["class"] != "verb":
                 kinds[(p["class"], strong(p["lexeme"]))][t] += 1
         key = lambda r: (r["book"], r["chapter"], r["verse"], r["i"], r["part"])  # noqa: E731
-        feat = {key(r): r for r in pq.read_table(N.FEATURES / ed / "features.parquet").to_pylist()}
-        tree = {key(r): r for r in pq.read_table(N.LAYERS / ed / "pieces.parquet",
+        feat = {key(r): r for r in pq.read_table(pinned(ed, "features.parquet")).to_pylist()}
+        tree = {key(r): r for r in pq.read_table(pinned(ed, "pieces.parquet"),
                                                  columns=["book", "chapter", "verse", "i", "part", "head_i", "head_part",
                                                           "rel"]).to_pylist()}
         by_word = collections.OrderedDict()
-        for r in pq.read_table(N.ANALYSIS / ed / "words.parquet").to_pylist():
+        for r in pq.read_table(pinned(ed, "words.parquet")).to_pylist():
             if r["class"] != "verse-number" and (r["text"] or r["class"] == "art"):   # an article may be written in the preposition
                 by_word.setdefault((r["book"], r["chapter"], r["verse"], r["i"]), []).append(r)
         self.at, self.t_of, self.word, self.parts = {}, {}, {}, {}

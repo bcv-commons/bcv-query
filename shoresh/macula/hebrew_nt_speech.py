@@ -23,6 +23,14 @@ own speaker's character where it has one (else empty: the speaker is not the out
 from that quotation's own row of the addressees layer. `quote_level` says how deep (1: a quotation of the speaker data),
 `quote_around` the quotation around it.
 
+From v0.12 two things more are taken from the layout. (1) A quotation the layout has joined to the one before it (a review
+row of field `continues`: the speaker data had cut one speech in two, Acts 22:3-21, Revelation 1:17-3:22) is known to k1 under
+its old id and with the old speaker; its clauses take the joined quotation and its speaker, and so do the clauses of the
+words between the two parts, which k1 has in no quotation. (2) A segment whose words divide between a quotation and one
+inside it had no row where neither had more words than the narration beside them (John 19:21, the inquit of the chief
+priests' own words inside what they say to Pilate). Such a segment belongs to the quotation whose words, with those of the
+quotations inside it, are more than the narration's: the innermost such one (`speech_share` then counts them together).
+
 The addressee's number:
   - `addressee_number_form`: the Hebrew segment's own second-person verbs and pronouns (hebrew-nt-analysis
     `features.parquet`), `singular` or `plural` where they all agree, `mixed` where not, empty where there are none;
@@ -68,34 +76,80 @@ def ent_key(acai: str, kind: str) -> str:
     return f"{kind}:e{hashlib.sha1(acai.encode('utf-8')).hexdigest()[:10]}"
 
 
-def inner_quotations(layout: Path, k1: Path) -> tuple[dict[str, str], dict[str, dict]]:
+def inner_quotations(layout: Path, k1: Path) -> tuple[dict[str, str], dict[str, dict], dict[str, str], dict[str, dict], dict[str, str]]:
     """Greek k1 clause -> the quotation inside another that most of its words stand in (the Greek layout); and per such
-    quotation its level, the quotation around it and its speaker's character id."""
-    word_q, info = {}, {}
+    quotation its level, the quotation around it and its speaker's character id. Then, for the quotations the layout has
+    joined: Greek k1 clause -> the quotation of the speaker data (level 1) most of its words stand in or under, each such
+    quotation's speaker's character id, and Greek word -> the level-1 quotation it stands in or under."""
+    word_q, info, word_top, tops, around = {}, {}, {}, {}, {}
+    rows = []
     for f in sorted((layout / "clauses").glob("*/*.jsonl")):
         with open(f, encoding="utf-8") as fh:
             for line in fh:
                 r = json.loads(line)
+                if not r["quotation"]:
+                    continue
+                rows.append(r)
+                around[r["quotation"]] = r.get("quotation_parent")
                 if (r.get("quotation_level") or 0) > 1:
                     for w in r["words"]:
                         word_q[w] = r["quotation"]
                     info[r["quotation"]] = {"level": r["quotation_level"], "around": r["quotation_parent"], "speaker_id": r["speaker_id"] or ""}
-    per = collections.defaultdict(list)
+                else:
+                    tops[r["quotation"]] = {"speaker_id": r["speaker_id"] or ""}
+    top = lambda q: top(around[q]) if around.get(q) else q   # noqa: E731
+    for r in rows:
+        for w in r["words"]:
+            word_top[w] = top(r["quotation"])
+    per, per_top = collections.defaultdict(list), collections.defaultdict(list)
     for w in pq.read_table(k1 / "grc" / "words.parquet", columns=["id", "clause"]).to_pylist():
         if w["clause"]:
             per[w["clause"]].append(word_q.get(w["id"].lstrip("n")))
-    out = {}
+            per_top[w["clause"]].append(word_top.get(w["id"].lstrip("n")))
+    out, out_top = {}, {}
     for c, qs in per.items():
         v, n = collections.Counter(qs).most_common(1)[0]
         if v is not None and n * 2 > len(qs):
             out[c] = v
-    return out, info
+        v, n = collections.Counter(per_top[c]).most_common(1)[0]
+        if v is not None and n * 2 > len(qs):
+            out_top[c] = v
+    return out, info, out_top, tops, word_top
+
+
+def with_inner(vals: list, around) -> tuple[str | None, float | None]:
+    """for a segment where no quotation has the most words: the innermost quotation whose words, with those of the quotations
+    inside it, are more than the narration's, and that share; (None, None) where there is none"""
+    known = [v for v in vals if v is not None]
+    own = collections.Counter(known)
+    fold: collections.Counter = collections.Counter()
+    for v, n in own.items():
+        seen: set = set()
+        while v and v not in seen:
+            fold[v] += n
+            seen.add(v)
+            v = around(v)
+
+    def chain(q: str) -> list[str]:                                 # q and the quotations around it, innermost first
+        out = [q]
+        while around(out[-1]) and around(out[-1]) not in out:
+            out.append(around(out[-1]))
+        return out
+    tops = [q for q in fold if len(chain(q)) == 1]
+    if not tops:
+        return None, None
+    top = max(tops, key=lambda q: (fold[q], q))
+    if fold[top] <= own[""]:
+        return None, None
+    best = max((q for q in fold if chain(q)[-1] == top and fold[q] > own[""]), key=lambda q: (len(chain(q)), fold[q], q))
+    return best, round(fold[best] / len(known), 3)
 
 
 def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entities: Path, out: Path, layout: Path | None = None) -> None:
     build = {"k1": str(k1.name), "addressees": str(addressees.name), "layout": str(layout.name) if layout else None, "editions": {}}
-    inner, inner_info = inner_quotations(layout, k1) if layout else ({}, {})
+    inner, inner_info, top_clause, tops, word_top = inner_quotations(layout, k1) if layout else ({}, {}, {}, {}, {})
     top = lambda q: top(inner_info[q]["around"]) if q in inner_info else q   # noqa: E731
+    around = lambda v: ("q:" + inner_info[v[2:]]["around"]) if v and v[2:] in inner_info else None   # noqa: E731
     char_ent = {}
     if layout:
         with open(acai_entities.parent / "characters.tsv", encoding="utf-8") as fh:
@@ -110,6 +164,19 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
         clauses = {c["clause"]: c for c in pq.read_table(k1 / ed / "clauses.parquet",
                    columns=["clause", *FIELDS, "speech_basis", "from_clause", *(f + "_model" for f in FIELDS)]).to_pylist()}
         n = collections.Counter()
+        joined = {}                                                 # a k1 quotation the layout has joined to the one before it
+        for c in clauses.values():
+            q = (c["quote"] or "")[2:]
+            if layout and q and q not in tops and q not in inner_info and q in word_top:
+                joined[q] = word_top[q]
+        grown = set(joined.values())
+        for c in clauses.values():
+            q, t = (c["quote"] or "")[2:], top_clause.get(c["from_clause"] or "")
+            if q in joined or (not q and t in grown):
+                n["clauses_of_a_joined_quotation" if q else "clauses_between_the_parts_of_a_joined_quotation"] += 1
+                t = joined.get(q, t)
+                e = char_ent.get(tops[t]["speaker_id"], "")
+                c["quote"], c["speaker"], c["speech_basis"] = "q:" + t, (code(e) if e else None), "linked"
         for c in clauses.values():                                  # speech inside speech: the layout's quotation, not k1's
             q = inner.get(c["from_clause"] or "")
             if q is None or not c["quote"]:
@@ -134,10 +201,18 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
             ws = [(s["book"], s["chapter"], s["verse"], i) for i in range(s["first_i"], s["last_i"] + 1)]
             cs = [per_word.get(w) for w in ws]
             row = {k: s[k] for k in ("book", "chapter", "verse", "seg")}
+            together = False
             for f in FIELDS:
                 row[f], sh = majority([None if c is None else (c[f] or "") for c in cs])
                 if f == "quote":
                     row["speech_share"] = sh
+                    if not row[f] and layout:                       # divided between a quotation and one inside it
+                        row[f], both = with_inner([None if c is None else (c[f] or "") for c in cs], around)
+                        if row[f]:
+                            row["speech_share"], together = both, True
+                            n["segments_by_a_quotation_and_those_inside_it_together"] += 1
+                elif together and f == "speaker":                   # the speaker of that quotation's own words in the segment
+                    row[f], _ = majority([(c[f] or "") for c in cs if c is not None and c["quote"] == row["quote"]])
                 row[f + "_model"], _ = majority([None if c is None or c[f + "_model"] is None else c[f + "_model"] for c in cs])
             if not row["quote"] and not row["quote_model"]:
                 continue

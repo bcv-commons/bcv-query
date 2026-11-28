@@ -18,8 +18,9 @@ kinds        one row per noun or verb part that stands for a Greek word with a U
              in four of five places where one is known, at least five). The table holds Hebrew-side values only;
              where a kind came from (the Greek word's id, its domain and class, the link's basis) stands in
              `kinds_source`, a table for this side's checking, not for a drafter.
-frames       one row per clause: `frame` quotation | letter | none; speakers and hearers as entity ids, the hearers'
-             kind and number, `basis` (the speech layer's, or `opening` for a letter: letter_frames.toml).
+frames       one row per clause: `frame` quotation | letter | none; the quotation with its level (1, or 2 and 3 for a
+             quotation inside a quotation) and the quotation around it; speakers and hearers as entity ids, the
+             hearers' kind and number, `basis` (the speech layer's, or `opening` for a letter: letter_frames.toml).
 plural_size  one row per plural pronoun, suffix or verb whose number of referents the text states: `size` 2 | 3 |
              more; `basis` numeral_own (the numeral in the same word, שְׁנֵיהֶם), numeral (in one phrase with the
              antecedent), names (the antecedent is one of several names joined by וְ, and nothing more is joined to
@@ -50,10 +51,10 @@ import pyarrow.parquet as pq
 
 from macula import clause_scheme as CS
 from macula import hebrew_nt_clauses as N
+from macula import probe_diff as PD
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
-SPEECH = DATA / "hebrew-nt-speech" / "2026-11-28"
 WE = DATA / "we-layer" / "words.tsv"
 OUT = DATA / "probe-labels"
 EDITIONS = ("heb_scg", "heb_mod")
@@ -81,7 +82,7 @@ def rows(path, columns=None):
 
 def write(path, table, cols):
     path.parent.mkdir(parents=True, exist_ok=True)
-    types = {"chapter": pa.int64(), "verse": pa.int64(), "i": pa.int64(), "part": pa.int64(), "n_i": pa.int64(),
+    types = {"chapter": pa.int64(), "verse": pa.int64(), "i": pa.int64(), "part": pa.int64(), "n_i": pa.int64(), "quote_level": pa.int32(),
              "n_e": pa.int64(), "agree": pa.float64()}
     pq.write_table(pa.table({c: pa.array([r.get(c) for r in table], type=types.get(c, pa.string())) for c in cols}), path)
 
@@ -91,13 +92,13 @@ class Edition:
 
     def __init__(self, ed):
         self.ed = ed
-        self.words = [w for w in rows(N.ANALYSIS / ed / "words.parquet") if w["class"] != "verse-number"]
+        self.words = [w for w in rows(PD.pinned(ed, "words.parquet")) if w["class"] != "verse-number"]
         key = lambda r: (r["book"], r["chapter"], r["verse"], r["i"], r["part"])  # noqa: E731
         self.key = key
-        self.feat = {key(r): r for r in rows(N.FEATURES / ed / "features.parquet")}
-        self.piece = {key(r): r for r in rows(N.LAYERS / ed / "pieces.parquet")}
-        self.ref = {key(r): r for r in rows(N.REFERENTS / ed / "referents.parquet")}
-        self.speech = {(r["book"], r["chapter"], r["verse"], r["seg"]): r for r in rows(SPEECH / ed / "speech.parquet")}
+        self.feat = {key(r): r for r in rows(PD.pinned(ed, "features.parquet"))}
+        self.piece = {key(r): r for r in rows(PD.pinned(ed, "pieces.parquet"))}
+        self.ref = {key(r): r for r in rows(PD.pinned(ed, "referents.parquet"))}
+        self.speech = {(r["book"], r["chapter"], r["verse"], r["seg"]): r for r in rows(PD.pinned(ed, "speech.parquet"))}
         self.by_word = collections.defaultdict(list)
         self.by_verse = collections.defaultdict(list)
         for w in self.words:
@@ -210,7 +211,7 @@ def letter_frames(G):
 
 def frames(E, G, n):
     letters = letter_frames(G)
-    S = CS.SCHEME_OUT / "nt" / E.ed
+    S = PD.pinned(E.ed, "scheme")
     first_seg = {}
     for r in rows(S / "segments.parquet"):
         first_seg.setdefault(r["clause"], r)
@@ -218,10 +219,11 @@ def frames(E, G, n):
     for c in rows(S / "clauses.parquet", ["clause", "book", "chapter", "verse"]):
         sg = first_seg[c["clause"]]
         sp = E.speech.get((c["book"], c["chapter"], c["verse"], sg["seg"]))
-        r = {"clause": c["clause"], "frame": "none", "quote": None, "speakers": None, "hearers": None,
-             "hearer_kind": None, "hearer_number": None, "basis": None}
+        r = {"clause": c["clause"], "frame": "none", "quote": None, "quote_level": None, "quote_around": None, "speakers": None,
+             "hearers": None, "hearer_kind": None, "hearer_number": None, "basis": None}
         if sp and sp["quote"]:
-            r.update(frame="quotation", quote=sp["quote"], speakers=sp["speaker"] or None, hearers=sp["addressee"] or None,
+            r.update(frame="quotation", quote=sp["quote"], quote_level=sp["quote_level"], quote_around=sp["quote_around"] or None,
+                     speakers=sp["speaker"] or None, hearers=sp["addressee"] or None,
                      hearer_kind=ENTITY_KIND.get((sp["addressee"] or "").split(":")[0]),
                      hearer_number=sp["addressee_number"] or None, basis=sp["speech_basis"] or None)
         elif c["book"] in letters:
@@ -381,8 +383,8 @@ def build(editions):
         for name, fn, cols in (
                 ("kinds", lambda n: kinds(E, G, n), ["book", "chapter", "verse", "i", "part", "class", "kind", "kind_basis",
                                                      "entity_kind"]),
-                ("frames", lambda n: frames(E, G, n), ["clause", "frame", "quote", "speakers", "hearers", "hearer_kind",
-                                                       "hearer_number", "basis"]),
+                ("frames", lambda n: frames(E, G, n), ["clause", "frame", "quote", "quote_level", "quote_around", "speakers", "hearers",
+                                                       "hearer_kind", "hearer_number", "basis"]),
                 ("plural_size", lambda n: plural_size(E, n), ["book", "chapter", "verse", "i", "part", "class", "size",
                                                               "basis", "referent"]),
                 ("we", lambda n: we(E, G, n), ["book", "chapter", "verse", "i", "part", "value", "alternative", "basis",

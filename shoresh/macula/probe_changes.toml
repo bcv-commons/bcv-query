@@ -23,8 +23,21 @@
 # place's own beginning: the conjunction is part of the form (the probe's column `with` says so).
 # The families `rel_*` are made on a relative unit (labels: relatives.parquet): the place is the clause above followed
 # by the relative clause (the probe's column `clause_above`), the noun alone in its constituent, both clauses short.
-# What is left out on purpose: a change of stem (a made niphal or hiphil often asks for another clause; the real
-# pairs carry it), object noun against suffix, questions, and anything that needs a form the edition never writes.
+#   per_change the default spread's rows per change, where not 30
+#   pairs      (how form) the only pairs of values the feature moves between
+# The families `null_*` change nothing a target should show: they are the floor of noise to read the others against,
+# and are counted apart. `null_spelling`: the same word in the edition's other spelling (the same parts, lexemes and
+# form; the letters differ in `ו` and `י` only; both words read by the Tanakh as the table reads them). `null_order`:
+# two constituents after the verb change places, only where the edition writes that very verb with both orders of
+# constituents of those kinds (role, preposition, pronoun or not). `move_subject` is no null change: it moves the
+# subject across the verb, which the scheme reads as another pattern and at times a fronted subject, and which a
+# target with a fixed subject place answers by not moving; `null_order` leaves subject and verb where they are.
+# `stem_voice` changes the verb's stem between an active stem and its passive (qal and niphal, piel and pual, hiphil
+# and hophal) with a real word of the same verb, person, number and gender, only in a clause with no object: the
+# subject's frame label under the new stem is looked up (hebrew-verb-frame-labels) and stands beside the probe.
+# What is left out on purpose: any other change of stem (a made hiphil asks for an object, a made qal of a hiphil
+# leaves one over; the real pairs carry it), a synonym as a null change (no Hebrew source here says of two words
+# that they are one), object noun against suffix, questions, and anything that needs a form the edition never writes.
 
 [family.subject_person]
 dimension = "subject_person"
@@ -59,6 +72,7 @@ feature = "gender"
 values = ["m", "f"]
 place = { subject_form = ["zero"] }
 needs = ["finite"]
+per_change = 90
 moves = [1, 2]
 
 [family.subject_noun_number]
@@ -238,3 +252,29 @@ dimension = "relative_clause"
 how = "unit"
 read = false
 moves = [14]
+
+[family.stem_voice]
+dimension = "stem"
+how = "form"
+slot = "verb"
+part = "stem"
+feature = "stem"
+values = ["qal", "niphal", "piel", "pual", "hiphil", "hophal"]
+pairs = [["qal", "niphal"], ["piel", "pual"], ["hiphil", "hophal"]]
+free = ["state"]
+needs = ["no_object"]
+may = ["voice", "transitivity", "time", "time_abs", "aspect", "mood", "kind", "pred_kind", "pattern", "subject_form"]
+moves = [8]
+
+[family.null_spelling]
+dimension = "none"
+how = "null_spelling"
+null = true
+moves = []
+
+[family.null_order]
+dimension = "none"
+how = "null_order"
+null = true
+may = ["pattern"]
+moves = []

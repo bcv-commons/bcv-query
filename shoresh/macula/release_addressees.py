@@ -27,7 +27,7 @@ from macula.release_reference_status import code, sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.4"
+VERSION = "v0.5"
 REPO = "bcv-commons/addressees"
 ENTITY_COLS = {"speaker", "addressee", "second_person", "member_of_plural"}
 INTS = {"spoke", "addressed", "father", "mother", "partners", "children"}
@@ -74,6 +74,7 @@ def main() -> int:
                           "agree": f"{sum(r['agree'] == '1' for r in sub) / max(1, sum(r['agree'] != '' for r in sub)):.2f}",
                           "relation": sum(bool(r["relation"]) for r in sub),
                           "number": sum(bool(r["number"]) for r in sub), "member_dropped": sum(bool(r["member_of_plural"]) for r in sub),
+                          "hearer": sum(bool(r["addressee"]) for r in sub),
                           "inner": sum(bool(r["around"]) for r in sub), "inner_hearer": sum(bool(r["around"] and r["basis"]) for r in sub),
                           "inner_speaker": sum(bool(r["around"] and r["speaker"]) for r in sub),
                           "inner_number": sum(bool(r["around"] and r["number"]) for r in sub)}
@@ -134,15 +135,46 @@ person to a crowd. This dataset gives each quotation of the Hebrew Bible ({h['qu
 | `level`, `around` | v0.4: 1 for a quotation in the narrative, 2 and deeper for one inside another, and the `quote` of the quotation it stands in (empty at level 1). A quotation's second-person words are its own: those of a quotation inside it are not counted with it |
 | `relation` | `parent_to_child`, `child_to_parent`, `spouse`, `sibling` (from ACAI's kinship), `divine_to_human`, `human_to_divine`, `to_group`, or empty |
 
+## Changes in v0.5 (2026-11-28)
+
+**The inquit of a quotation that opens with an inquit (Hebrew Bible).** A quotation's first clause is often the inquit of the
+quotation inside it: וְאָמַרְתָּ אֵלָיו · כֹּה אָמַר יְהוָה · שַׁלַּח אֶת עַמִּי. Until v0.4 such a quotation took its own first clause for its
+inquit, so כֹּה תֹאמַר אֶל יוֹאָב (2 Samuel 11:25) was said to Joab and not to the messenger David speaks to, and the quotation
+inside had no inquit at all. Each quotation now takes the inquit before it (v0.4 did this for the Greek). 141 Hebrew rows
+change: 83 gain a hearer, 30 get another one, 7 keep theirs (another basis, word or number) and 21 lose one; {h['hearer']:,} of {h['quotations']:,}
+Hebrew quotations have a hearer now (2,506 before). Thirty of the 141 were read against the Hebrew by the builder's author, a
+language model, not by a person: 12 that gain a hearer (11 right; Jeremiah 29:31 takes Shemaiah, of whom the oracle speaks,
+אֶל meaning "about" there, a fault of the inquit rule itself), 9 with another hearer (8 right, 2 Kings 22:15 gets one man of
+the delegation in place of "the man" they are sent to), 2 that keep theirs, and 7 that lose one: three wrong hearers are
+gone (Moses as the hearer of what he is to tell Pharaoh, by the reply rule, Exodus 7:26, 8:16; Shemaiah again, Jeremiah 29:31),
+two hearer words moved to the quotation inside where they belong (2 Samuel 23:3, Daniel 3:4), and two right hearers are lost
+(Genesis 44:16, where "my lord" inside the speech named him; Hosea 2:25). Of the 21 losses in all, 10 were hearers by the reply rule where the
+quotation around now names a hearer by its inquit (three of them read: two wrong, one right).
+What a messenger formula opens (שַׁלַּח אֶת עַמִּי after כֹּה אָמַר יְהוָה) still has no hearer of its own: the hearer is on the
+formula's quotation around it.
+
+**Greek: the seven letters and Paul's defence.** The Greek clause layout (v0.9) nests the seven letters of Revelation 2-3
+(Τάδε λέγει … opens each) and joins two speeches the speaker data had cut in two (Acts 22:3-21, Revelation 1:17-3:22). Here
+the letters are seven rows of their own (`level` 2), their speaker the one who dictates and their hearer the angel named in
+the command to write (τῷ ἀγγέλῳ τῆς ἐν Ἐφέσῳ ἐκκλησίας γράψον; `basis` `review`, seven rows naming the word); the speech
+around them (Revelation 1:17-3:22) now has John as its hearer by its own "you". In Acts 22, Ananias's words in 22:13 are a row
+of their own, and what Paul answers the Lord in 22:19 is Paul's (it was Ananias's). The Greek rows are {g['quotations']:,}
+(2,040 in v0.4), {g['inner']:,} of them inside another quotation.
+
+**Measured** as in v0.4, against the second-person forms of two Hebrew New Testaments: 181 of 3,479 and 179 of 3,357 segments
+go against this layer's number (v0.4: 180 of 3,477 and 178 of 3,355). The one more in each is Acts 22:13, a word of Ananias's
+command that the Hebrew editions' clause tables carry from a clause of Paul's own account. The letter to Thyatira is singular by its hearer
+and turns to "the rest in Thyatira" in the plural (2:23-25): the text's own change of number.
+
 ## Changes in v0.4 (2026-11-28)
 
 **Speech inside speech in the Greek New Testament.** The Greek speaker layer had one level only: a parable's people, a cited
 psalm, an angel whose words Paul reports were all words of the outer speaker, said to the outer hearers. The Greek clause
 layout (v0.8) now finds the quotations inside a quotation, from the Greek text with the translations' quotation depth as the
-second witness (its card says how). Here each is a row of its own ({g['inner']:,} rows, `level` 2 or 3, `around` the quotation
-it stands in), with its own speaker's entity where the layout names a character for it ({g['inner_speaker']:,}; the layout
+second witness (its card says how). Here each is a row of its own (330 rows, `level` 2 or 3, `around` the quotation
+it stands in), with its own speaker's entity where the layout names a character for it (49; the layout
 gives the speaker's Greek words for more), and its own hearer where its inquit or its second-person words show one
-({g['inner_hearer']:,}; a number for {g['inner_number']:,}). A cited scripture mostly has neither. The outer quotation's row no
+(147; a number for 202). A cited scripture mostly has neither. The outer quotation's row no
 longer counts the inner one's words: Peter's speech in Acts 2:14-36 is plural by its own words now, and the review row of v0.3
 is kept only because it names the hearers. In the Hebrew Bible, where the speaker layer always had levels, no row changes;
 `level` and `around` are filled there too.
@@ -150,7 +182,7 @@ is kept only because it names the hearers. In the Hebrew Bible, where the speake
 **The Greek "you" counts pronouns.** The second-person rule counted verbs alone in Greek, since the word table gives a pronoun
 no person: σου, ὑμῖν, ὑμᾶς were not seen. They are counted now (the pronoun σύ / ὑμεῖς, with its number). More Greek
 quotations get a number and a hearer from their own words, and where the inquit and the second-person words both name an
-entity they agree in {g['agree']} of the cases.
+entity they agree in 0.98 of the cases.
 
 **Measured** against the second-person forms of two Hebrew New Testaments (bcv-commons/hebrew-nt-analysis; a form is the
 edition's own, so it is a witness, not a key): the segments whose form goes against this layer's number fell from 308 of 3,181
