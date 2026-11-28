@@ -365,7 +365,9 @@ Tanakh. Nothing is made from the Tanakh: it only says of a donor whether its let
 Null changes. `null_spelling`: the word is replaced by the same word in the edition's other spelling: the same
 parts, lexemes and form in the word table, the letters differing in `ו` and `י` only and not at the word's end, both
 written forms read by the Tanakh as the table reads them; a verb only where its stem is known, a noun with a suffix
-only where the count of `י` is the same (the letter may be the plural's). `null_order`: two constituents that follow
+only where the count of `י` is the same, a noun not where the longer spelling has `וֹת` (the letter may be the
+plural's), a verb not where it has a `י` more (the letter may be the stem's). A null change is in the default spread
+only where the made word's letters are no other word's and no other form's in the edition. `null_order`: two constituents that follow
 each other after the verb (object, a constituent with a preposition, an adverbial; each of one or two words) change
 places, only where the edition writes that very verb with both orders of constituents of those kinds (role,
 preposition, pronoun or not); `אִישׁ` (each one) and `עוֹד` are not moved. `move_subject` is no null change: it moves
@@ -378,7 +380,14 @@ bcv-commons/hebrew-nt-analysis: read by a tagger and a layer model trained on th
 `dicta-il/dictabert`), not by hand. The read-back uses the same layer model. **No value here has been checked by
 hand.** No BHSA, no TBTA and no translation was read.
 
-READING
+A reading of samples by the building agent, of the families new in this version (30 default rows per family and
+edition, 180 rows; one reader, no second check): all 60 changes of spelling are the same word in its other spelling;
+all 60 changes of order are a grammatical clause with the two constituents the other way round; all 60 changes of
+stem are a grammatical clause in the other voice, 4 of them with hardly another sense (`הָיְתָה` and `נִהְיְתָה`). The
+layer model, reading the changed verse back, gives the respelled word another place in its tree or reads a clause
+mark differently in {c['heb_scg']['null_families']['null_spelling']['read'] - c['heb_scg']['null_families']['null_spelling']['read_as_meant']} of {c['heb_scg']['null_families']['null_spelling']['read']} (`heb_scg`) and
+{c['heb_mod']['null_families']['null_spelling']['read'] - c['heb_mod']['null_families']['null_spelling']['read_as_meant']} of {c['heb_mod']['null_families']['null_spelling']['read']} (`heb_mod`) default changes of spelling: the read-back has a floor of noise of
+its own.
 
 ## Limits
 

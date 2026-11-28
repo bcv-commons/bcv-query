@@ -772,7 +772,7 @@ def probes_of(E, n):
                                 more.append(j)
                         if ps[k]["cls"] == "verb" and any(long[j] == "י" for j in more):
                             continue                                 # `יִוָּשַׁע`, `יוֹשִׁיעַ`: the letter may be the stem's
-                        if ps[k]["cls"] != "verb" and any(long[j:j + 2] == "ות" for j in more):
+                        if ps[k]["cls"] in ("noun", "adj", "num") and any(long[j:j + 2] == "ות" for j in more):
                             continue                                 # `מַחֲשַׁבְתָּם`, `מַחְשְׁבוֹתָם`: the letter may be the plural's
                         fit += [d for d in ds if E.W.of(d)["donor_tanakh"] == "agrees"]
                     if not fit:

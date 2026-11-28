@@ -935,6 +935,7 @@ def scheme_e2e(plain, tree="scheme"):
 # ---------------------------------------------------------------- the scheme file and the Tanakh in its shape
 SCHEME_VERSION = "0.4"
 SCHEME_ARAMAIC = "0.5"            # from this version on the Tanakh's tables hold its Aramaic too (edition `arc`)
+SCHEME_ROLES = "0.6"              # from this version on `added.role` has a basis: the Tanakh's rows named elsewhere take a role
 SCHEME_MARKS = ("kind", "force", "polarity", "mood", "time", "time_abs", "aspect", "relation", "voice", "negator",
                 "connective", "line_kind", "fronted", "subject_form", "transitivity", "neg_scope", "subject_switch")
 LEXEME_MARKS = {"negator": "string", "connective": "list"}           # lexeme keys, no closed value set
@@ -954,11 +955,17 @@ def with_aramaic(version=None):
     return _version(version or SCHEME_VERSION) >= _version(SCHEME_ARAMAIC)
 
 
+def with_roles(version=None):
+    return _version(version or SCHEME_VERSION) >= _version(SCHEME_ROLES)
+
+
 def scheme_tables(version=None):
     """the scheme's tables and columns; value sets are named `<table>.<column>` and filled from categories.toml.
     From version 0.5 on (the Tanakh's Aramaic in its tables): `source_groups` is there for `arc` as well, and an order
     statement's key is its `id`, since one folder then holds the statements of two languages (`orders:<n>` the
-    Hebrew ones as before, `orders:arc:<n>` the Aramaic ones); the columns are the same in every version"""
+    Hebrew ones as before, `orders:arc:<n>` the Aramaic ones); the columns are the same up to 0.5.
+    From version 0.6 on `added.role` has a basis and a share beside it (`role_basis`, `role_p`): the role of an
+    argument named in another clause is no longer left empty on the Tanakh but worked out (macula/unsaid_arguments.py)"""
     S, I, L = "string", "int", "list"
     marks = collections.OrderedDict()
     for k in SCHEME_MARKS:
@@ -1033,6 +1040,8 @@ def scheme_tables(version=None):
     if with_aramaic(version):
         tables["source_groups"]["editions"] = ["hbo", "arc"]
         tables["orders"]["key"] = ["id"]
+    if with_roles(version):
+        tables["added"]["columns"]["role"]["basis"] = True
     return tables
 
 
@@ -1100,6 +1109,15 @@ def scheme_file(out=None, version=None):
               "# Ezra 4:8-6:18 and 7:12-26, Jeremiah 10:11). A clause's id says which (`cl:hbo:`, `cl:arc:`), and so does",
               "# an order statement's (`orders:<n>` Hebrew, `orders:arc:<n>` Aramaic): the order statements of two",
               "# languages stand in one table there, so a statement's key is its id."] if with_aramaic(version) else []),
+           *(["#",
+              "# The role of an unsaid mention (`added.role`) has a basis. The subject a verb carries in its ending is",
+              "# `s` (the Tanakh: `given`, MACULA names it; a New Testament: `derived`, a finite verb in a clause with no",
+              "# subject). An argument MACULA names in another clause, or leaves unnamed, has a frame label and takes",
+              "# `s` or `o` as `derived`: from the verb's own frame (the same argument said in part in the clause; or the",
+              "# verb has its subject under another label, so this one is an object; `role_p` empty), else from a count",
+              "# of the Tanakh's arguments whose role is known, by the verb's lexeme, stem, the label and the labels of",
+              "# its whole frame (`role_p` the share), and none where neither settles one. A possessor is `poss`, `derived`."]
+             if with_roles(version) else []),
            "", f'scheme = "clause-scheme"', f'version = "{version}"',
            'bases = ["given", "derived", "linked", "model"]', ""]
     for name, t in tables.items():
@@ -1137,10 +1155,11 @@ def scheme_file(out=None, version=None):
     print(f"[clause_scheme] {folder / 'clause-scheme.toml'}: version {version}, {len(tables)} tables, {len(sets)} value sets")
 
 
-def write_scheme_table(folder, name, rows):
-    """rows (dicts) as the scheme's table: every column of the scheme, `_basis` and `_p` beside a column with a basis"""
+def write_scheme_table(folder, name, rows, version=None):
+    """rows (dicts) as the scheme's table: every column of the scheme (of `version`, the current one by default),
+    `_basis` and `_p` beside a column with a basis"""
     import pyarrow as pa
-    t = scheme_tables()[name]
+    t = scheme_tables(version)[name]
     T = {"string": pa.string(), "int": pa.int64(), "list": pa.list_(pa.string())}
     fields = []
     for col, c in t["columns"].items():
@@ -1328,6 +1347,20 @@ def tanakh_export(out=None, version=None):
                 o["frame_role_basis"] = "given"
             n["added rows whose grammatical role waits"] += o["role"] is None
             out_a.append(o)
+    roles_given = collections.Counter()
+    if with_roles(version):                                          # the role of a row with a label and no role
+        from macula.build_frame_labels import verbs
+        from macula.unsaid_arguments import Roles, forms
+        R = Roles(out_c, out_k, out_a, verbs()[0], forms())
+        for o in out_a:
+            if o["role"] is not None:                                # the subject in the ending: MACULA's; a possessor: the rule's
+                o["role_basis"] = "given" if o["form"] == "ending" else "derived"
+                continue
+            o["role"], step, o["role_p"] = R.role(o["verb"], o["frame_role"])
+            roles_given[f"{o['clause'].split(':')[1] if o['clause'] else 'hbo'}: {step}: {o['role'] or 'no role'}"] += 1
+            if o["role"]:
+                o["role_basis"] = "derived"
+                n["added rows whose grammatical role waits"] -= 1
     # the bridge to MACULA's own clauses: every clause of the Tanakh build is a scheme clause's source, or a row here
     first_t = {cid: min(ts) for homes in by_k1.values() for cid, ts in homes}
     is_source = {k1: [cid for cid, _ in homes] for k1, homes in by_k1.items() if k1}
@@ -1405,6 +1438,8 @@ def tanakh_export(out=None, version=None):
         account["not in the tables as such"] = {k: n[k] for k in (
             "segments with a gap", "constituents of a clause the layout does not hold",
             "added rows whose grammatical role waits")}
+    if with_roles(version):
+        account["roles given to added rows"] = dict(sorted(roles_given.items()))
     out_o = []
     for ed in eds:
         for r in pq.read_table(K1 / ed / "orders.parquet").to_pylist():
@@ -1416,7 +1451,7 @@ def tanakh_export(out=None, version=None):
     folder = Path(out) if out else SCHEME_OUT / "tanakh"
     for name, rows in (("clauses", out_c), ("segments", out_s), ("constituents", out_k), ("added", out_a),
                        ("source_groups", out_g), ("orders", out_o)):
-        n[name] = write_scheme_table(folder, name, rows)
+        n[name] = write_scheme_table(folder, name, rows, version)
     (folder / "ACCOUNT.json").write_text(json.dumps(account, ensure_ascii=False, indent=1) + "\n")
     print(json.dumps({k: v for k, v in n.items() if v}, ensure_ascii=False))
     print(json.dumps(account, ensure_ascii=False))
@@ -1437,7 +1472,8 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("--out", type=Path, help="the folder written to (default: the scheme's own, and its `tanakh`)")
         p.add_argument("--version", help=f"the scheme version built (default {SCHEME_VERSION}; from {SCHEME_ARAMAIC} on "
-                                         "with the Tanakh's Aramaic)")
+                                         f"with the Tanakh's Aramaic, from {SCHEME_ROLES} on with the role of an "
+                                         "argument named in another clause)")
     for name in ("scheme-train", "scheme-score", "scheme-eval", "scheme-e2e"):
         p = sub.add_parser(name)
         p.add_argument("--unpointed", action="store_true")

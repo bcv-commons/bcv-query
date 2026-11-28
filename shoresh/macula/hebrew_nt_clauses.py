@@ -18,6 +18,11 @@ the rules of clause_scheme.py give the constituents and the marks `kind`, `patte
 The frame label (`frame_role`) of a subject, an object and an unsaid subject is looked up in the Tanakh's own labels
 (macula/build_frame_labels.py `Labeller`: the verb's lexeme where MACULA's own words give it, its stem from the features
 or, where they have none, from the model's sure readings in data/hebrew-nt-verb-stems-model; no settled row, no label).
+`added` holds the subject a finite verb carries in its ending and nothing else. An unsaid object and a possessor not
+mentioned are not made: read from the Hebrew alone (a verb that nearly always has an object, in a clause without one)
+an unsaid object is MACULA's in 21 to 45 of 100 on the Tanakh's test chapters and the object a relative clause leaves
+to its head in 61 to 82, both far under the unsaid subject's measure; the Tanakh's possessor rows are a list rule with
+a guessed owner, no yardstick (macula/unsaid_arguments.py has the measures).
 
 Written per edition into data/clause-scheme/nt/<edition>/: clauses, segments, constituents, added, orders,
 clause_join (.parquet, the scheme's columns), VALIDATION.json (validate_scheme.py) and BUILD.json (counts).
@@ -270,7 +275,7 @@ def build(ed, books, out):
                         continue
                     with_row.add(key[:4])
                     f, rf = feat.get(key, {}), refs.get(key)
-                    a = {"clause": c["id"], "verb": W(r["head"]), "role": "s", "frame_role": None, "kind": IN_VERB,
+                    a = {"clause": c["id"], "verb": W(r["head"]), "role": "s", "role_basis": "derived", "frame_role": None, "kind": IN_VERB,
                          "where": "none", "form": "ending", "person": PERSON.get(f.get("person")),
                          "number": NUMBER.get(f.get("number")), "gender": GENDER.get(f.get("gender")),
                          "antecedent": None, "who": None, "who_reason": None}

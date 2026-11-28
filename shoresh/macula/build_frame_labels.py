@@ -92,8 +92,8 @@ def places(src: Path = TANAKH, skip=frozenset()):
             unlabelled[role] += 1
             continue
         out.append((fold(c), *verb[c["pred"]], role, r["clause"] in has_o, r["frame_role"]))
-    for r in pq.read_table(src / "added.parquet", columns=["clause", "verb", "role", "frame_role"]).to_pylist():
-        if (r["role"] == "s" and r["verb"] in verb and r["clause"] in cl and r["frame_role"] in LABELS
+    for r in pq.read_table(src / "added.parquet", columns=["clause", "verb", "role", "frame_role", "form"]).to_pylist():
+        if (r["role"] == "s" and r["form"] == "ending" and r["verb"] in verb and r["clause"] in cl and r["frame_role"] in LABELS
                 and (cl[r["clause"]]["book"], cl[r["clause"]]["chapter"]) not in skip):
             out.append((fold(cl[r["clause"]]), *verb[r["verb"]], "s", r["clause"] in has_o, r["frame_role"]))
     return out, lemma, dict(unlabelled)
@@ -220,8 +220,9 @@ def as_read(plain: bool, out: Path = OUT) -> dict:
     for r in pq.read_table(TANAKH / "constituents.parquet", columns=["clause", "role", "head", "frame_role"]).to_pylist():
         if r["role"] in ("s", "o", "o2") and cl[r["clause"]]["pred"] in verb and (cl[r["clause"]]["book"], cl[r["clause"]]["chapter"]) in chapters:
             gold[r["head"]].append(("s" if r["role"] == "s" else "o", r["frame_role"] if r["frame_role"] in LABELS else None))
-    for r in pq.read_table(TANAKH / "added.parquet", columns=["clause", "verb", "role", "frame_role"]).to_pylist():
-        if r["role"] == "s" and r["verb"] in verb and r["clause"] in cl and (cl[r["clause"]]["book"], cl[r["clause"]]["chapter"]) in chapters:
+    for r in pq.read_table(TANAKH / "added.parquet", columns=["clause", "verb", "role", "frame_role", "form"]).to_pylist():
+        if (r["role"] == "s" and r["form"] == "ending" and r["verb"] in verb and r["clause"] in cl
+                and (cl[r["clause"]]["book"], cl[r["clause"]]["chapter"]) in chapters):
             unsaid[r["verb"]] = r["frame_role"] if r["frame_role"] in LABELS else None
     n = collections.Counter()
     for v in verses:
