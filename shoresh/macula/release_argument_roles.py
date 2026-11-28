@@ -25,11 +25,11 @@ import pyarrow.parquet as pq
 
 from macula import build_arg_roles as B
 from macula import release_guard  # refuses TBTA and private inputs
-from macula.release_clause_columns import LAYOUTS, layout_keys
+from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.4"
+VERSION = "v0.5"
 REPO = "bcv-commons/argument-roles"
 
 
@@ -50,6 +50,7 @@ def main() -> int:
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "shoresh/macula"], cwd=ROOT, text=True).strip()
     if dirty and not a.allow_dirty:
         raise SystemExit(f"uncommitted changes in shoresh/macula:\n{dirty}")
+    check_pins(a.allow_dirty)
     code = subprocess.check_output(["git", "log", "-1", "--format=%h"], cwd=ROOT, text=True).strip() + ("+uncommitted" if dirty else "")
     with contextlib.redirect_stdout(io.StringIO()):
         B.main()
@@ -82,7 +83,7 @@ def main() -> int:
     files = sorted(p for p in a.out.rglob("*") if p.is_file())
     meta = {"schema": SCHEMA, "version": VERSION, "built": datetime.date.today().isoformat(), "code": code, "licence": "CC BY-SA 4.0",
             "layouts": {n: {k: v for k, v in l.items() if k not in ("local", "glob")} for n, l in LAYOUTS.items()},
-            "inputs": {"clause-columns": "bcv-commons/clause-columns v1.0 (verb, voice)", "word-senses": "bcv-commons/word-senses v0.1",
+            "inputs": {"clause-columns": "bcv-commons/clause-columns v1.4 (verb, voice)", "word-senses": "bcv-commons/word-senses v0.1",
                        "lxx": "GLAUx Septuagint parses (CC BY-SA 4.0), spine-releases lxx-glaux-2026-10-10",
                        "macula": "MACULA Hebrew and Greek trees, frames, Septuagint alignment column (CC BY 4.0)"},
             "not_read": ["BHSA", "TBTA", "English text as evidence"], "counts": counts,
@@ -119,13 +120,20 @@ prepositions and voice.
 | config | layout (pinned) | constituents | with a role | preposition phrases with a role |
 |---|---|---|---|---|
 | `hebrew` | [{h['repo']}](https://huggingface.co/datasets/{h['repo']}) {h['version']} (`{h['revision'][:8]}`) | {hp['rows']:,} | {hp['with_role']:,} | {hp['prep_with_role']:,} of {hp['prep']:,} |
-| `greek-nt` | [{g['repo']}](https://huggingface.co/datasets/{g['repo']}) {g['version']} (`{g['revision'][:8]}`) | {gp['rows']:,} | {gp['with_role']:,} | {gp['prep_with_role']:,} of {gp['prep']:,} |
+| `greek-nt` | [{g['repo']}](https://huggingface.co/datasets/{g['repo']}) {g['version']} (`{g['revision'][:8] or 'revision to fill in'}`) | {gp['rows']:,} | {gp['with_role']:,} | {gp['prep_with_role']:,} of {gp['prep']:,} |
 
 Join a row to its clause by `clause_key`: the Hebrew layout's `clause_key`, the Greek layout's `first`, as in
 [bcv-commons/clause-columns](https://huggingface.co/datasets/bcv-commons/clause-columns).
 
 ## Changes
 
+- v0.5: keyed to greek-nt-clause-layout v0.9 (v0.1 to v0.4: v0.7). Greek only; Hebrew is identical. The Greek layout has 16
+  more lines: a short quotation inside a quotation that began in the middle of a line is a line of its own from v0.8 on (no key
+  is gone). 16 constituents move to the new line's key with the same words; on 10 of them `verb` and `voice` change, since the
+  new line has no verb or its own (7 lose the verb of the line they were cut from, 3 take the new line's). Three one-word
+  objects, the first word of the inner quotation read as the object of the verb of saying, are no constituent any more; one
+  object and one predicate are a word shorter; one row of a shortened line changes its `verb` and `voice` (48,186 -> 48,183
+  rows; clauses with a row 26,463 -> 26,472). Nothing else changes.
 - v0.4: MACULA Hebrew's Septuagint-form attribute swaps ξ and χ in every form (ἐχ for ἐξ, ἤρχατο for ἤρξατο; our text fault
   F0016). The form is now read with the two letters swapped back, so it is found in its GLAUx verse. Hebrew only: `prep_lxx`
   changes on 559 rows (rows with a `prep_lxx_lemma` go from 27,600 to 28,075) and `lxx_case` on 2,245. Through those,

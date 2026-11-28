@@ -15,9 +15,10 @@ packaged tables must pass validate_scheme.py, every word and part must be one of
 come from a model (the build keeps values that rest on the Septuagint's automatic parse apart, and the scheme does not take
 them).
 
-From v0.3 on the tables hold the Tanakh's Aramaic too (edition `arc`, scheme file 0.5 or later); tables without it are
-refused. An Aramaic clause must have no time, aspect or line kind (clause_scheme.ARAMAIC_NOT_TAKEN): the check is made here
-again on what is packaged.
+From v0.3 on the tables hold the Tanakh's Aramaic too (edition `arc`), the role of an argument named in another clause
+is worked out (`added.role` with its basis), and no row is a possessor not mentioned: scheme file 0.6 or later; tables of an
+earlier scheme, without the Aramaic or with a possessor row are refused. An Aramaic clause must have no time, aspect or
+line kind (clause_scheme.ARAMAIC_NOT_TAKEN): the check is made here again on what is packaged.
 """
 from __future__ import annotations
 
@@ -86,9 +87,10 @@ def main() -> int:
             CS.tanakh_export()
     scheme = tomllib.loads(SCHEME_FILE.read_text(encoding="utf-8"))
     editions = set(pq.read_table(SRC / "clauses.parquet", columns=["edition"]).column(0).to_pylist())
-    if not CS.with_aramaic(scheme["version"]) or editions != set(EDITIONS):
-        raise SystemExit(f"{VERSION} is the Tanakh with its Aramaic: {SRC} has the editions {sorted(editions)} under scheme "
-                         f"{scheme['version']} (build with clause_scheme.py tanakh-export from scheme {CS.SCHEME_ARAMAIC} on)")
+    if not CS.with_roles(scheme["version"]) or CS.with_possessors(scheme["version"]) or editions != set(EDITIONS):
+        raise SystemExit(f"{VERSION} is the Tanakh with its Aramaic, the roles of `added` worked out and no possessor rows: {SRC} "
+                         f"has the editions {sorted(editions)} under scheme {scheme['version']} (build with clause_scheme.py "
+                         f"tanakh-export from scheme {max(CS.SCHEME_ROLES, CS.SCHEME_NO_POSSESSORS)} on)")
     a.out.mkdir(parents=True, exist_ok=False)
     (a.out / "data").mkdir()
     shutil.copy(SCHEME_FILE, a.out / "clause-scheme.toml")
@@ -145,6 +147,15 @@ def main() -> int:
         model.update({r["clause"]: set(json.loads(r["marks_model"])) for r in t if r["marks_model"] and r["marks_model"] != "{}"})
     model_left = {"hbo": sum(1 for r in cl if r["edition"] == "hbo" and r["source_clause"] in model),
                   "arc_mood": sum(1 for r in cl if r["edition"] == "arc" and "mood" in model.get(r["source_clause"], ()))}
+    added = rows["added"].to_pylist()
+    if any(r["role"] == "poss" or r["who_reason"] == "guess" for r in added):
+        raise SystemExit("added: a possessor row; this version is to hold none")
+    if any(bool(r["role"]) != bool(r["role_basis"]) for r in added):
+        raise SystemExit("added: a role without a basis, or a basis without a role")
+    roles_n = {ed: {f"{role or 'none'}{':' + basis if basis else ''}": sum(
+        1 for r in added if r["clause"].split(":")[1] == ed and r["role"] == role and r["role_basis"] == basis)
+        for role, basis in (("s", "given"), ("s", "derived"), ("o", "derived"), (None, None))} for ed in EDITIONS}
+    roles_n["with a share"] = sum(1 for r in added if r["role_p"] is not None)
     cross = {"hbo": 0, "arc": 0}                                     # antecedents that are a word of the other language
     for r in rows["added"].to_pylist():
         ed = r["clause"].split(":")[1]
@@ -162,7 +173,8 @@ def main() -> int:
          "no_source": sum(1 for r in cl if not r["source_clause"]),
          "who": sum(1 for v in rows["added"].column("who").to_pylist() if v),
          "arc": arc, "arc_marks": arc_marks, "arc_cols": arc_cols, "model_left": model_left, "cross": cross,
-         "added_role": sum(1 for v in rows["added"].column("role").to_pylist() if v)}
+         "added_role": sum(1 for v in rows["added"].column("role").to_pylist() if v), "roles": roles_n,
+         "possessors_out": account["added rows left out, a possessor not mentioned"]}
     (a.out / "README.md").write_text(card(n, scheme["version"], pin), encoding="utf-8")
     files = sorted(x for x in a.out.rglob("*") if x.is_file())
     meta = {"version": VERSION, "repo": REPO, "built": datetime.date.today().isoformat(), "code": commit, "licence": "CC BY-SA 4.0",
@@ -185,6 +197,9 @@ def card(n: dict, scheme_version: str, pin: dict) -> str:
     role_left = {k.split("(")[1].rstrip(")"): v for k, v in left.items() if "sem_role not taken" in k}
     hebrew_rule = sum(v for k, v in role_left.items() if k.startswith("hebrew_"))
     row = lambda t, what: f"| `{t}` | {n[t]:,} | {n[t] - arc[t]:,} | {arc[t]:,} | {what} |"
+    rh, ra, out = n["roles"]["hbo"], n["roles"]["arc"], n["possessors_out"]
+    given = acc["roles given to added rows"]
+    step = lambda ed, *names: sum(v for k, v in given.items() if k.startswith(f"{ed}: ") and k.split(": ", 1)[1] in names)
     return f"""---
 license: cc-by-sa-4.0
 language: [hbo, arc]
@@ -227,12 +242,20 @@ No text is carried: words are ids of MACULA Hebrew. No English: meaning categori
 `clause-scheme.toml` is the whole definition: every table, column, kind of column, value set and join.
 `python validate_scheme.py clause-scheme.toml data` checks the tables against it (needs pyarrow only).
 
-**Changes in v0.3.** The Aramaic of the Tanakh is in the tables (see *The Aramaic*), as added rows: every row of v0.2 is here
-unchanged, value for value and in the same order, but for one. That one is the segment of `cl:hbo:GEN.31.47.205`, whose
-`last_w` is now 5 and not 3: the clause ends with the two Aramaic words of Genesis 31:47, its object, and that object is a
-new fourth row of the clause in `constituents`. The scheme file is version 0.5: `source_groups` is there for the edition
-`arc` too, the key of `orders` is its `id` (the statements of two languages stand in one table), and the frame labels of
-`added` take `A2`. The columns are those of v0.2.
+**Changes in v0.3.** Three things; the scheme file is version {scheme_version} (v0.2 had 0.4).
+
+1. **The Aramaic of the Tanakh is in the tables** (see *The Aramaic*), as added rows. In `clauses`, `segments`,
+   `constituents`, `orders` and `source_groups` every row of v0.2 is here unchanged, value for value and in the same order,
+   but for one: the segment of `cl:hbo:GEN.31.47.205`, whose `last_w` is now 5 and not 3. The clause ends with the two Aramaic
+   words of Genesis 31:47, its object, and that object is a new fourth row of the clause in `constituents`. In the scheme
+   file `source_groups` is there for the edition `arc` too, the key of `orders` is its `id` (the statements of two languages
+   stand in one table), and the frame labels of `added` take `A2`.
+2. **The role of an argument named in another clause is worked out** (see *The role of an unsaid argument*): `added.role`
+   is filled in {rh['s:derived'] + rh['o:derived']:,} Hebrew rows that v0.2 left empty, and has two new columns beside it,
+   `role_basis` and `role_p`. No other value of a v0.2 row of `added` changes.
+3. **The possessor rows are taken out**: {out['hbo']:,} rows of v0.2 (kind `בַּעַל שֶׁלֹּא נִזְכַּר`, role `poss`), and the
+   {out['arc']} the Aramaic would have had. See *What is not here*. The values only they had are no longer in the scheme
+   file's value sets: that kind, the role `poss`, and the `who_reason` `guess`.
 
 ## Ids
 
@@ -268,7 +291,8 @@ closes, for the whole and for each language, and is in `ACCOUNT.json`: every MAC
 
 Every value that is not a key has its basis beside it in `<column>_basis`: `given` (MACULA's own), `derived` (by a rule of
 ours from MACULA and our layers) or, for some semantic roles, `linked` (read through the Septuagint's rendering of the
-phrase). `<column>_p` is empty throughout (it holds a tagger's probability on the New Testament).
+phrase). `<column>_p` is empty (it holds a tagger's probability on the New Testament), but for `added.role_p`, which is a
+share counted on the Tanakh (see *The role of an unsaid argument*).
 
 - **`clauses`**: `edition` (`hbo` or `arc`); `parent`, `depth` (MACULA's tree); `rule` (MACULA's clause rule) and `pattern` (the
   roles in order, where the rule is a list of roles); `pred`, the predicate's word, and `pred_kind` (`v`, `p` a nominal
@@ -278,11 +302,37 @@ phrase). `<column>_p` is empty throughout (it holds a tagger's probability on th
   `A2`; `frame_role_basis` is `given` wherever there is one), `sem_role` (a Hebrew term, from bcv-commons/argument-roles),
   `ref_status` and `ref_form` (first mention or mentioned before, and by a noun, a pronoun or a suffix, from
   bcv-commons/reference-status).
-- **`added`**: a verb's argument that its clause does not say: `verb`, `role` (`s` where the grammatical role is known:
-  {n['added_role']:,} rows), `frame_role`, `kind` (inside the verb's form, or said in another clause), `where`, `form`,
-  `person`, `number`, `gender`, `antecedent` (the part that names it), `who` ({n['who']:,} rows) with `who_reason`.
+- **`added`**: a verb's argument that its clause does not say: `verb`, `role` (`s` or `o`: {n['added_role']:,} rows, with
+  `role_basis` and `role_p`), `frame_role`, `kind` (inside the verb's form, said in another clause, or said nowhere), `where`,
+  `form`, `person`, `number`, `gender`, `antecedent` (the part that names it), `who` ({n['who']:,} rows) with `who_reason`.
 - **`orders`**: for each relation of MACULA's tree between two word classes, how often the dependent stands before and after its
   head, how many places go against the commoner order, and up to three places. Counted for each language by itself.
+
+## The role of an unsaid argument
+
+MACULA gives every row of `added` a frame label (`frame_role`: `A0`, `A1`, `AA`, `A2`), and names the subject a verb carries
+in its ending as a subject: those rows are `role` = `s`, basis `given` ({rh['s:given']:,} Hebrew, {ra['s:given']:,} Aramaic).
+The other rows are arguments MACULA names in another clause or leaves unnamed: mostly the subject of an infinitive or a
+participle, the object a relative clause leaves to its head, and the object of a verb said once for two verbs. For them
+MACULA gives the label and not the grammatical role. The role is worked out, basis `derived`, in this order:
+
+1. **From the verb's own frame** (`role_p` empty). The same argument is said in part in the clause, so the row has that
+   constituent's role ({step('hbo', 'same argument: s', 'same argument: o'):,} rows); or the verb has its subject under another
+   label, so this argument is an object ({step('hbo', 'subject known: o'):,} Hebrew rows, {step('arc', 'subject known: o'):,} Aramaic).
+2. **From a count of the Tanakh's own arguments whose role is known** (`role_p` is the share): by the verb's lexeme, its stem,
+   the label and the labels of its whole frame, a passive participle counted apart, where at least five places agree in 90
+   of 100 ({step('hbo', 'verb: s', 'verb: o'):,} rows); else by the stem with the label and the frame, where at least a hundred
+   places agree in 97 of 100 ({step('hbo', 'stem: s', 'stem: o'):,} rows). The count is of Hebrew verbs, so an Aramaic row takes
+   no role from it.
+3. **None** where neither settles one: {rh['none']:,} Hebrew rows and {ra['none']:,} Aramaic rows have a frame label and no role.
+
+So {rh['s:derived']:,} Hebrew rows are `s` and {rh['o:derived']:,} are `o` by derivation, and {ra['o:derived']:,} Aramaic rows are `o`.
+
+**How right.** Step 2 was measured on the arguments whose role MACULA does give, each tenth of the Tanakh's chapters read
+with a count made from the other nine: of 85,354 arguments 98.8% are settled, and 99.97% of the settled ones have MACULA's
+role. Where steps 1 and 2 both speak (2,556 rows) they agree in all but one. Of 30 rows read against the Hebrew by a
+model, 27 had the right role, 1 was doubtful and 2 had been left empty where `s` would have been right; no person has checked
+them.
 
 ## The Aramaic
 
@@ -352,9 +402,18 @@ were read from.
   not clauses here. Their constituents and those of `group` and `opener` rows, {held['constituents of a clause the layout does not hold']:,}
   in all, are not in `constituents`.
 - {held['segments with a gap']:,} segments are not one run of words (`first_w`, `last_w` give the outer words).
-- {held['added rows whose grammatical role waits']:,} rows of `added` are an argument said in another clause that has a frame
-  label and no grammatical `role` yet.
-- Unsaid objects and possessors as such are not made.
+- {held['added rows whose grammatical role waits']:,} rows of `added` have a frame label and no grammatical `role`: neither
+  the verb's frame nor the count settles one ({rh['none']:,} Hebrew, {ra['none']:,} Aramaic; the count is of Hebrew verbs).
+- **No possessor rows.** v0.2 had {out['hbo']:,} rows for a possessor not mentioned ("he lifted the hand": whose). They were
+  not MACULA's: a list rule of ours made one for each of 36 body-part and kin nouns standing without a suffix and not in
+  construct, and took the clause's subject as the owner, marked as a guess. There is no yardstick to measure such rows by,
+  and of 30 read against the Hebrew by a model about 6 were a real possessor not mentioned with the right owner; the others
+  were fixed adverbs (`לְפָנִים`, `מִבֶּטֶן`), `נֶפֶשׁ` for a person, or an owner said another way. They are left out until
+  there is a rule that can be measured.
+- **An unsaid object as such is not marked.** MACULA marks an argument it names elsewhere, whatever the reason: of the rows
+  with `role` = `o`, most are the object a relative clause leaves to its head or the object of an infinitive or a
+  participle, and under a thousand are the object of a finite verb that the clause simply does not say. `where`, `kind` and
+  the clause's own `rule` tell them apart only in part.
 - A preposition before an infinitive or before `אֲשֶׁר` counts as a fronted `pp` (`fronted`), as in clause-columns.
 - The rules behind the derived layers were measured on their own cards; nothing here was checked by a person clause by clause.
 

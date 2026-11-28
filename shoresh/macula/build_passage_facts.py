@@ -306,11 +306,24 @@ def hebrew_quotes(bk: Book, segs: list[dict], spans: list[dict]) -> list[dict]:
 
 
 def greek_quotes(bk: Book, segs: list[dict], spans: list[dict]) -> list[dict]:
-    """Clear's spans of the book, nested by containment, with the Greek layout's speaker columns."""
+    """Clear's spans of the book, nested by containment, with the Greek layout's speaker columns.
+    The layout joins a span to the one before it where a review row says so (nt_review.tsv, field `continues`: Acts 22:14-21,
+    Revelation 2:29-3:22), and then no line has the later span's first word as its quotation: that span takes the speaker of
+    the speech it continues. Only those: a span that merely stands in a line of another speech takes no speaker from it (a
+    dialogue turn without a verb of saying, Acts 9:5, is such a line, and the speaker there is the other one)."""
+    from macula import greek_speakers
     by_q: dict[str, dict] = {}
     for s in segs:
         if s.get("quotation") and s["quotation"] not in by_q and (s.get("speaker") or s.get("speaker_id")):
             by_q[s["quotation"]] = s
+    continues = {later: earlier for (later, field), earlier in greek_speakers.review().items() if field == "continues"}
+
+    def joined(first: str) -> dict:
+        seen = set()
+        while first in continues and first not in seen:
+            seen.add(first)
+            first = continues[first]
+        return by_q.get(first, {}) if seen else {}
     rows = sorted((r for r in spans if r["word_start"][1:3] == bk.num and r["word_start"][0] == "n"),
                   key=lambda r: (bk.pos.get(r["word_start"][1:], -1), -bk.pos.get(r["word_end"][1:], -1)))
     out, stack = [], []
@@ -322,7 +335,7 @@ def greek_quotes(bk: Book, segs: list[dict], spans: list[dict]) -> list[dict]:
         while stack and bk.pos[stack[-1]["last"]] < a:
             stack.pop()
         parent = stack[-1] if stack and bk.pos[stack[-1]["last"]] >= b else None
-        s = by_q.get(first, {})
+        s = by_q.get(first) or joined(first)
         q = {"src_id": "n" + first, "level": parent["level"] + 1 if parent else 1, "parent_src": parent["src_id"] if parent else None,
              "first": first, "last": last, "type": r["quote_type"], "found": r["speaker_basis"], "speaker": s.get("speaker"),
              "speaker_ref": s.get("speaker_ref") or [], "named_by": s.get("speaker_basis") or None, "speaker_id": s.get("speaker_id"),

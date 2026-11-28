@@ -31,6 +31,11 @@ No model, no English: lexeme and stem are MACULA's, labels MACULA's, roles the c
 macula/data/clause-scheme/tanakh (the tables of bcv-commons/tanakh-clause-scheme), macula-spine.db and lowfat-hbo.db
 (a verb's form). Writes macula/data/unsaid-arguments/{account,objects,as-read-<text>,roles}.json.
 
+The figures there were taken on the tables of scheme 0.4 (2026-11-28: the waiting rows still waiting, the possessor
+rows still in). From scheme 0.6 on the tables in place have the roles filled and no possessor row, so `account` and
+`roles` then count what is left; `--src` with a folder of 0.4 tables gives the figures of before. The cross-check of
+`roles` is the same either way: what counts as known is a constituent's role and the subject in the ending.
+
     cd shoresh && .venv/bin/python3 -m macula.unsaid_arguments account|objects|roles
     cd shoresh && .venv/bin/python3 -m macula.unsaid_arguments as-read [--unpointed]
 """

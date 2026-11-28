@@ -32,7 +32,7 @@ from macula import build_noun_relations as R
 from macula import build_time_aspect as T
 from macula import build_clause_extras as X
 from macula import release_guard  # refuses TBTA and private inputs
-from macula.release_clause_columns import LAYOUTS, layout_keys
+from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v0.1"
@@ -72,6 +72,14 @@ makes, for translations that must choose "then", "but", "because", "now" or noth
 | `line` | the clause-columns `line` (main / background / setting / speech / non-narrative) |
 
 {counts}
+
+## Changes
+
+- v0.2: keyed to greek-nt-clause-layout v0.9 (v0.1: v0.7). Greek only; Hebrew is identical. The Greek layout has 16 more lines: a short quotation inside a quotation that began in the middle of a
+  line is a line of its own from v0.8 on (no key is gone):
+  29,682 -> 29,698 rows. The layout's speech columns changed (speech inside speech, the seven letters of Revelation 2-3, Paul's
+  speech in Acts 22), and with them its `relation`: 373 lines change, 332 of them to `speech` (the line that opens a
+  quotation; 230 were complement, 74 asyndetic). `link` follows on 134 lines (77 from asyndetic to content), `line` on 7.
 
 ## Measured use
 
@@ -179,6 +187,16 @@ present indicative in narration as a historical present). Where the rule alone d
 
 ## Changes
 
+- v0.3: built on bcv-commons/clause-columns v1.4 and keyed to greek-nt-clause-layout v0.9 (v0.1 and v0.2: v0.7). Two things
+  reach this table through clause-columns. (1) Hebrew: MACULA Hebrew's Septuagint-form attribute swaps ξ and χ in every form
+  (our text fault F0016; mended in clause-columns v1.3). Read with the two letters swapped back, the Septuagint's form is found
+  on 5,674 more clauses and lost on 11 (`lxx` set on 43,334 before, 48,997 now), and 162 change their value. Where the
+  Septuagint's form decides (yiqtol and qatal in speech and prophecy), `time` changes on 478 Hebrew clauses and `aspect` on
+  71; `agree` is set on 4,357 more clauses (agreeing on 0.92 of the comparable clauses, as before). (2) Greek: the Greek layout has 16 more lines: a short quotation inside a quotation that began in the middle of a
+  line is a line of its own from v0.8 on (no key is gone):
+  29,682 -> 29,698 rows. `band` changes on 7 lines that are now inside a quotation, and `time` on 157, of which 154 are lines
+  whose relation in the layout changed (133 to speech, the line that opens a quotation): no complement clause any more, the
+  line takes absolute time (76 from simultaneous to present, 42 from anterior to past, 37 from posterior to future).
 - v0.2: built on bcv-commons/clause-columns v1.1, whose Septuagint parse is looked up in the right verse where the Septuagint numbers
   verses its own way (the Psalms, Jeremiah, Daniel 3-4). `lxx` changes on 82 Hebrew clauses, `time` on 23.
 
@@ -222,6 +240,15 @@ Small clause values, by rule: every clause of the bcv-commons clause layouts ({n
 
 Degree words (intensifier, comparative, superlative) are built too but not part of this release.
 
+## Changes
+
+- v0.2: built on bcv-commons/clause-columns v1.4 and time-aspect v0.3, keyed to greek-nt-clause-layout v0.9 (v0.1: v0.7).
+  Hebrew: `mood` changes on 159 clauses (155 from declarative to irrealis, 4 back), where the Septuagint's verb form, now found
+  for more clauses (text fault F0016, see time-aspect v0.3), reads a yiqtol as modal. Greek: the Greek layout has 16 more lines: a short quotation inside a quotation that began in the middle of a
+  line is a line of its own from v0.8 on (no key is gone):
+  29,682 -> 29,698 rows; `mood` changes on 7 lines (4 whose relation in the layout is no longer conditional, 3 shortened
+  lines whose command is now in the new line), `polarity` on 1 of the shortened lines.
+
 ## Measured use
 
 As features of a Swahili verb-slot builder (with the argument roles, time / aspect and connectives) in a rule-based drafting engine:
@@ -235,11 +262,11 @@ CC BY-SA 4.0. Built from MACULA Hebrew and Greek (CC BY 4.0), bcv-commons/clause
 """
 
 LAYERS = {
-    "time-aspect": {"repo": "bcv-commons/time-aspect", "version": "v0.2", "build": T, "file": "clauses.tsv", "card": TA_CARD, "keyed": True,
+    "time-aspect": {"repo": "bcv-commons/time-aspect", "version": "v0.3", "build": T, "file": "clauses.tsv", "card": TA_CARD, "keyed": True,
                     "count_col": "time"},
-    "clause-extras": {"repo": "bcv-commons/clause-extras", "build": X, "file": "clauses.tsv", "card": EX_CARD, "keyed": True,
+    "clause-extras": {"repo": "bcv-commons/clause-extras", "version": "v0.2", "build": X, "file": "clauses.tsv", "card": EX_CARD, "keyed": True,
                       "count_col": "mood"},
-    "connectives": {"repo": "bcv-commons/clause-connectives", "build": C, "file": "clauses.tsv", "card": CONN_CARD, "keyed": True,
+    "connectives": {"repo": "bcv-commons/clause-connectives", "version": "v0.2", "build": C, "file": "clauses.tsv", "card": CONN_CARD, "keyed": True,
                     "count_col": "link"},
     "noun-relations": {"repo": "bcv-commons/noun-relations", "build": R, "file": "pairs.tsv", "card": NR_CARD, "keyed": False,
                        "count_col": "relation"},
@@ -257,6 +284,7 @@ def main() -> int:
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "shoresh/macula"], cwd=ROOT, text=True).strip()
     if dirty and not a.allow_dirty:
         raise SystemExit(f"uncommitted changes in shoresh/macula:\n{dirty}")
+    check_pins(a.allow_dirty)
     commit = subprocess.check_output(["git", "log", "-1", "--format=%h"], cwd=ROOT, text=True).strip() + ("+uncommitted" if dirty else "")
     with contextlib.redirect_stdout(io.StringIO()):
         L["build"].main()

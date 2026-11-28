@@ -60,6 +60,7 @@ FEATURES = DATA / "hebrew-nt-features" / "2026-11-26c"
 REFERENTS = DATA / "hebrew-nt-referents" / "2026-11-28c"       # on the speech table with quotations inside quotations
 K1 = CS.K1
 OUT = CS.SCHEME_OUT / "nt"
+SCHEME_FILE = [CS.SCHEME_OUT / "clause-scheme.toml"]      # the scheme file read and validated against (--scheme-file)
 OLD_MARKS = ("force", "polarity", "mood", "time", "time_abs", "aspect", "relation", "voice", "negator", "connective")
 MODEL_MARKS = ("transitivity", "line_kind", "subject_switch")       # the scheme model's; the others of the new by rule
 PERSON = {"first": "1", "second": "2", "third": "3"}
@@ -149,7 +150,9 @@ def build(ed, books, out):
     CS.clauses_of_verse(L, model, bat, device, verses, trees=trees)
     del model
     LEX = lexeme_keys()
-    scheme = tomllib.loads((CS.SCHEME_OUT / "clause-scheme.toml").read_text())
+    scheme = tomllib.loads(SCHEME_FILE[0].read_text())
+    if scheme["version"] != CS.SCHEME_VERSION:
+        raise SystemExit(f"{SCHEME_FILE[0]} is scheme {scheme['version']}, the tables written are {CS.SCHEME_VERSION}")
     CLASSES = set(scheme["values"]["constituents.class"]["codes"])
     cats = tomllib.loads((K1 / "hbo" / "categories.toml").read_text())
     IN_VERB = next(v["term"] for v in cats["added"]["kind"]["values"] if v["code"] == "in_verb")
@@ -338,7 +341,7 @@ def build(ed, books, out):
                        ("orders", out_o), ("clause_join", out_j)):
         n[name] = CS.write_scheme_table(folder, name, rows)
     from macula.validate_scheme import validate
-    res = validate(CS.SCHEME_OUT / "clause-scheme.toml", folder)
+    res = validate(SCHEME_FILE[0], folder)
     (folder / "VALIDATION.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n")
     filled = {k: sum(1 for r in out_c if r.get(k)) for k in CS.SCHEME_MARKS + ("pattern", "pred", "parent")}
     info = {"edition": ed, "books": books, "scheme": CS.SCHEME_VERSION, "model": "unpointed" if plain else "pointed",
@@ -510,9 +513,12 @@ def main():
     ap.add_argument("--skip", default="", help="read: books left out of the sheet")
     ap.add_argument("--editions", default="heb_scg,heb_mod")
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--scheme-file", type=Path, help="build: the scheme file read (default: the one in data/clause-scheme)")
     ap.add_argument("--every", type=int, default=40)
     ap.add_argument("--dest", type=Path)
     a = ap.parse_args()
+    if a.scheme_file:
+        SCHEME_FILE[0] = a.scheme_file
     books = a.books.split(",")
     if books == ["all"]:
         books = list(dict.fromkeys(pq.read_table(ANALYSIS / "heb_scg" / "words.parquet", columns=["book"]).column(0).to_pylist()))

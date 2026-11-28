@@ -24,11 +24,11 @@ import pyarrow.parquet as pq
 
 from macula import build_reference_status as B
 from macula import release_guard  # refuses TBTA and private inputs
-from macula.release_clause_columns import LAYOUTS, layout_keys
+from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.2"
+VERSION = "v0.3"
 REPO = "bcv-commons/reference-status"
 
 
@@ -56,6 +56,7 @@ def main() -> int:
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "shoresh/macula"], cwd=ROOT, text=True).strip()
     if dirty and not a.allow_dirty:
         raise SystemExit(f"uncommitted changes in shoresh/macula:\n{dirty}")
+    check_pins(a.allow_dirty)
     commit = subprocess.check_output(["git", "log", "-1", "--format=%h"], cwd=ROOT, text=True).strip() + ("+uncommitted" if dirty else "")
     with contextlib.redirect_stdout(io.StringIO()):
         B.main()
@@ -118,6 +119,10 @@ already knows them. This dataset gives every noun-phrase head of the Hebrew Bibl
 
 ## Changes
 
+- v0.3: keyed to greek-nt-clause-layout v0.9 (v0.1 and v0.2: v0.7). Greek only; Hebrew is identical. The Greek layout has 16
+  more lines: a short quotation inside a quotation that began in the middle of a line is a line of its own from v0.8 on (no key
+  is gone). 14 phrases move to the new line's `clause_key`; `distance`, which counts clauses back to the last mention, changes
+  on 107 phrases after a new line (one clause more), and `status` on 1. Referents are the same.
 - v0.2: referents keep ACAI's full entity ids. v0.1 folded an id into its alias's main entity, so that, for one, Saul the king
   (ACAI Saul.2) took Paul's code (ACAI lists Saul as one of Paul's names). A reference chain ending on a word with no lemma gave
   an empty `lemma:`; those 454 Hebrew pronoun phrases are now `unresolved`. Against v0.1, referents change on 5,165 Hebrew and

@@ -62,4 +62,8 @@ research's clause layers and bcv-commons' layouts; the choices are model output.
 
 ## Versions
 
+- v0.2: follows greek-nt-clause-layout v0.9 and clause-columns v1.4; no new model run, the answers are those of v0.1. Greek:
+  `ref` changes on 165 rows (the layout's segment numbers after a line it has cut in two), and one answer has another
+  `clause_key`: the layout cut John 15:25 after ὅτι, so the clause the model was asked about, Ἐμίσησάν με δωρεάν, is the line
+  43015025013 (v0.1: 43015025012). Hebrew is the same file as in v0.1.
 - v0.1: first release (research's run of 2026-11-03).

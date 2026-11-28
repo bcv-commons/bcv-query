@@ -86,6 +86,17 @@ shape. It goes up only when a field is renamed, dropped or changes meaning; a ne
 never renumbered. Anchors (`first`, `last`, `pieces`, `lines`, `at`, `after`) are a first version and may follow a link-type
 specification later; that would be a schema change, listed here.
 
+- v0.3.5: the Greek New Testament built on greek-nt-clause-layout v0.9 (before: v0.7.1); the Tanakh's facts are the same as in
+  v0.3.4. The layout cuts 16 lines where a speech inside a speech begins in the middle of a line, and it joins two speeches
+  the speaker data had cut in two. In the facts: 7 `force` facts that lay on a line now cut are 10 facts on the new lines
+  (Matthew 7:4, 7:22, 24:26, John 19:21, Acts 22:7, 22:13, 26:14); the `quote` of Acts 22:14-21 has Paul as its speaker, whose
+  speech of 22:3-21 it continues (v0.3.4: Ananias, whose words in 22:14-16 are a speech inside Paul's); the `quote` of
+  Revelation 2:29-3:22 keeps its speaker and names him by the joined speech's word; the `quote` of Luke 4:12 has no speaker in
+  this version (the layout gives the line with Εἴρηται to no speech; to be mended there); one more `fm.tx.refrain` (Luke
+  16:6-30, a speaking formula that now ends its line three times). 18,144 -> 18,148 facts in the New Testament. A fact's `id`
+  is its place in the book's file in one version: in Matthew, Luke, John and Acts the facts after a new one have another `id`
+  than in v0.3.4. The speeches inside speeches that the layout finds (its `quotation_level` 2 and 3) are not `quote` facts
+  here: the Greek `quote` facts are still the speaker data's spans.
 - v0.3.4: `quote` facts add `speaker_number`, `speaker_gender`, `speaker_name_number`, `speaker_name_gender` (asked by
   bible-song-builder): MACULA's number (`s`, `p`, `d`) and gender (`m`, `f`, `n`, `c`) of the head word of `speaker_ref` /
   `speaker_name_ref`, null where MACULA gives none (Hebrew proper names). Grammar, not meaning: אֱלֹהִים is plural and names

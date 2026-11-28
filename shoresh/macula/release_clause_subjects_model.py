@@ -1,7 +1,12 @@
 """Package make-tanakh-research's packet 34 (Jev-chosen subject participants of clauses without one) as the dataset
 bcv-commons/clause-subjects-model (plan step K4, the user's decision 4, 2026-11-17). Nothing is uploaded.
 
-    python -m macula.release_clause_subjects_model --tag v0.1 --out DIR [--packet macula/data/handover/p34] [--allow-dirty]
+    python -m macula.release_clause_subjects_model --tag v0.1 --out DIR --macula-hbo TSV [--packet macula/data/handover/p34] [--allow-dirty]
+    python -m macula.release_clause_subjects_model --tag v0.2 --out DIR --carry V0.1_DIR      (a release that follows a new Greek layout)
+
+With --carry the Hebrew file of that earlier release is copied as it is and no MACULA table is read; the Greek rows are made again
+from the packet on the clause-columns table now in macula/data (their `ref`, and the key of an answer whose clause the layout has
+moved to another line: MOVED).
 
 The packet (git-ignored, MANIFEST.sha256 checked here) holds research's answers keyed by the clause's first MACULA word id, which is
 the clause key of bcv-commons/clause-columns (Hebrew: the Hebrew layout's clause_key; Greek: the segment's first word). Its code
@@ -32,6 +37,10 @@ ROOT = HERE.parents[1]
 CARD = HERE / "clause_subjects_model_card.md"
 COLUMNS = HERE / "data" / "clause-columns"
 BAR = 0.7
+# Greek answers whose clause is another line since the model read it: old key -> new key. greek-nt-clause-layout v0.8 made the speech
+# inside a speech a line of its own; of the lines cut for it only John 15:25 was asked with its verb in the part cut off (ὅτι |
+# Ἐμίσησάν με δωρεάν): the answer is about the clause with the verb. Checked at packaging: the old line has no verb any more.
+MOVED = {"43015025012": "43015025013"}
 
 
 def sha(p: Path) -> str:
@@ -43,7 +52,8 @@ def main() -> None:
     ap.add_argument("--tag", required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--packet", type=Path, default=HERE / "data" / "handover" / "p34")
-    ap.add_argument("--macula-hbo", required=True, help="MACULA Hebrew TSV (for Strong's number -> lemma)")
+    ap.add_argument("--macula-hbo", help="MACULA Hebrew TSV (for Strong's number -> lemma)")
+    ap.add_argument("--carry", type=Path, help="an earlier release of this dataset: its Hebrew file is copied as it is")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
     import pyarrow as pa
@@ -57,19 +67,39 @@ def main() -> None:
         h, n = line.split("  ", 1)
         if sha(a.packet / n) != h:
             raise SystemExit(f"packet file changed: {n}")
+    if bool(a.carry) == bool(a.macula_hbo):
+        raise SystemExit("give --macula-hbo (the whole dataset from the packet) or --carry (the Hebrew file of an earlier release)")
     lemma_of = collections.defaultdict(collections.Counter)
-    with open(a.macula_hbo, encoding="utf-8") as f:
-        for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
-            s = (r.get("strongnumberx") or "").strip()
-            if s and r.get("lemma"):
-                lemma_of[s.lstrip("0")][r["lemma"]] += 1
+    if a.macula_hbo:
+        with open(a.macula_hbo, encoding="utf-8") as f:
+            for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
+                s = (r.get("strongnumberx") or "").strip()
+                if s and r.get("lemma"):
+                    lemma_of[s.lstrip("0")][r["lemma"]] += 1
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; use a new folder")
     (a.out / "data").mkdir(parents=True)
     stats = {}
     for side, name, lang in (("ot", "hebrew", "hbo"), ("nt", "greek-nt", "grc")):
+        if a.carry and side == "ot":
+            import shutil
+            shutil.copyfile(a.carry / "data" / "hebrew.parquet", a.out / "data" / "hebrew.parquet")
+            rows = pq.read_table(a.out / "data" / "hebrew.parquet").to_pylist()
+            stats[side] = {"asked": len(rows), "named": sum(1 for r in rows if r["participant"]), "usable": sum(r["usable"] for r in rows),
+                           "none": sum(1 for r in rows if r["choice"] == "none"),
+                           "by_number": sum(1 for r in rows if r["participant_strong"]),
+                           "unmapped": sum(1 for r in rows if r["choice"] != "none" and not r["participant"])}
+            continue
         ans = json.load(open(a.packet / "data" / f"clause_part_jev_{side}.json", encoding="utf-8"))
-        ref = {r["clause_key"]: r["ref"] for r in pq.read_table(COLUMNS / f"{name}.parquet", columns=["clause_key", "ref"]).to_pylist()}
+        cc = pq.read_table(COLUMNS / f"{name}.parquet", columns=["clause_key", "ref", "verb"]).to_pylist()
+        ref = {r["clause_key"]: r["ref"] for r in cc}
+        if side == "nt":
+            verb = {r["clause_key"]: r["verb"] for r in cc}
+            for old, new in MOVED.items():
+                if old in ans:
+                    if verb.get(old) or not verb.get(new) or new in ans:
+                        raise SystemExit(f"MOVED {old} -> {new}: the old line still has a verb, or the new one has none or an answer")
+                    ans[new] = ans.pop(old)
         missing = [k for k in ans if k not in ref]
         if missing:
             raise SystemExit(f"{side}: {len(missing)} keys not in clause-columns, e.g. {missing[:3]}")

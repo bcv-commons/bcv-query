@@ -933,9 +933,13 @@ def scheme_e2e(plain, tree="scheme"):
 
 
 # ---------------------------------------------------------------- the scheme file and the Tanakh in its shape
-SCHEME_VERSION = "0.4"
+SCHEME_VERSION = "0.6"
 SCHEME_ARAMAIC = "0.5"            # from this version on the Tanakh's tables hold its Aramaic too (edition `arc`)
 SCHEME_ROLES = "0.6"              # from this version on `added.role` has a basis: the Tanakh's rows named elsewhere take a role
+SCHEME_NO_POSSESSORS = "0.6"      # from this version on no table holds a possessor not mentioned (the Tanakh's rows were a
+                                  # list rule with a guessed owner, macula/build_implicit_args.py; user's decision 2026-11-28)
+# the values only a possessor row had; from SCHEME_NO_POSSESSORS on they are in no value set
+POSSESSOR_VALUES = {"added.role": {"poss"}, "added.frame_role": {"poss"}, "added.kind": {"possessor"}, "added.who_reason": {"guess"}}
 SCHEME_MARKS = ("kind", "force", "polarity", "mood", "time", "time_abs", "aspect", "relation", "voice", "negator",
                 "connective", "line_kind", "fronted", "subject_form", "transitivity", "neg_scope", "subject_switch")
 LEXEME_MARKS = {"negator": "string", "connective": "list"}           # lexeme keys, no closed value set
@@ -959,13 +963,18 @@ def with_roles(version=None):
     return _version(version or SCHEME_VERSION) >= _version(SCHEME_ROLES)
 
 
+def with_possessors(version=None):
+    return _version(version or SCHEME_VERSION) < _version(SCHEME_NO_POSSESSORS)
+
+
 def scheme_tables(version=None):
     """the scheme's tables and columns; value sets are named `<table>.<column>` and filled from categories.toml.
     From version 0.5 on (the Tanakh's Aramaic in its tables): `source_groups` is there for `arc` as well, and an order
     statement's key is its `id`, since one folder then holds the statements of two languages (`orders:<n>` the
     Hebrew ones as before, `orders:arc:<n>` the Aramaic ones); the columns are the same up to 0.5.
     From version 0.6 on `added.role` has a basis and a share beside it (`role_basis`, `role_p`): the role of an
-    argument named in another clause is no longer left empty on the Tanakh but worked out (macula/unsaid_arguments.py)"""
+    argument named in another clause is no longer left empty on the Tanakh but worked out (macula/unsaid_arguments.py),
+    and no table holds a possessor not mentioned: the columns stay, the value sets lose what only such a row had"""
     S, I, L = "string", "int", "list"
     marks = collections.OrderedDict()
     for k in SCHEME_MARKS:
@@ -1067,7 +1076,8 @@ def scheme_file(out=None, version=None):
     more = tomllib.loads((K1 / "arc" / "categories.toml").read_text()) if with_aramaic(version) else {}
     tables = scheme_tables(version)
     FROM = {"added.frame_role": ("added", "role")}                   # the frame labels k1 holds in `added.role`
-    OWN = {"added.role": ["s", "o", "poss"],                         # the grammatical role of an unsaid mention
+    gone = {} if with_possessors(version) else POSSESSOR_VALUES      # what only a possessor row had
+    OWN = {"added.role": [c for c in ("s", "o", "poss") if c not in gone.get("added.role", ())],   # an unsaid mention's grammatical role
            "source_groups.kind": ["group", "opener", "inside"],     # what a source clause outside the scheme is
            "clause_join.kind": ["same", "split", "merged", "partial"]}
     MORE = {"added.who_reason": ["linked", "speech", "model", "model_new"]}   # a New Testament referent's basis
@@ -1084,6 +1094,7 @@ def scheme_file(out=None, version=None):
             vals = cats[tn][cn]["values"]
             vals = vals + [v for v in more.get(tn, {}).get(cn, {}).get("values", [])
                            if v["code"] not in {x["code"] for x in vals}]
+            vals = [v for v in vals if v["code"] not in gone.get(name, ())]
             src = cats[tn][cn].get("source", "")
             if any("term" in v for v in vals):
                 sets[name] = {"source": src, "terms": [{"code": v["code"], "term": v["term"]} for v in vals]}
@@ -1116,8 +1127,16 @@ def scheme_file(out=None, version=None):
               "# `s` or `o` as `derived`: from the verb's own frame (the same argument said in part in the clause; or the",
               "# verb has its subject under another label, so this one is an object; `role_p` empty), else from a count",
               "# of the Tanakh's arguments whose role is known, by the verb's lexeme, stem, the label and the labels of",
-              "# its whole frame (`role_p` the share), and none where neither settles one. A possessor is `poss`, `derived`."]
+              "# its whole frame (`role_p` the share), and none where neither settles one."
+              + (" A possessor is `poss`, `derived`." if with_possessors(version) else "")]
              if with_roles(version) else []),
+           *(["#",
+              "# A possessor not mentioned is in no table from this version on. The Tanakh's rows of that kind (1,165 in",
+              "# its Hebrew, 4 in its Aramaic) were made by a list rule (a body-part or kin noun without a suffix and not in",
+              "# construct, the clause's subject taken as the owner), not by MACULA, with no yardstick to measure them by;",
+              "# they are left out, and with them the values only they had: the kind, the role `poss`, the basis of `who`",
+              "# called `guess`. A New Testament never had such a row."]
+             if not with_possessors(version) else []),
            "", f'scheme = "clause-scheme"', f'version = "{version}"',
            'bases = ["given", "derived", "linked", "model"]', ""]
     for name, t in tables.items():
@@ -1200,6 +1219,9 @@ def tanakh_export(out=None, version=None):
     and a Hebrew row is what it was, but for the clause of Genesis 31:47 that holds the two Aramaic words. An
     Aramaic clause takes no time, aspect or line kind and an Aramaic preposition phrase no role learned from Hebrew
     prepositions (ARAMAIC_NOT_TAKEN, ARAMAIC_ROLE_BASES): those rules were written for Hebrew.
+    From 0.6 on a row of `added` with a frame label and no role takes one where the verb's frame or the Tanakh's count
+    settles it (macula/unsaid_arguments.py `Roles`), and the Tanakh build's possessor rows are left out (a list rule
+    with a guessed owner; counted in ACCOUNT.json).
     `out` is the folder written to (default: the scheme's `tanakh`)."""
     import tomllib
     eds = ("hbo", "arc") if with_aramaic(version) else ("hbo",)
@@ -1329,6 +1351,9 @@ def tanakh_export(out=None, version=None):
             if r["verb"] not in wd:
                 n["added rows with a verb outside the table"] += 1
                 continue
+            if r["kind"] == POSS and not with_possessors(version):     # a list rule's row with a guessed owner: left out
+                n[f"added rows left out, a possessor not mentioned ({ed})"] += 1
+                continue
             ant = " ".join(part_id(x) for x in (r["antecedent"] or "").split()) or None
             # an antecedent may be a word of the other language (Genesis 31:47, Ezra 7); without the Aramaic in the
             # tables it is named by its word id all the same
@@ -1438,6 +1463,8 @@ def tanakh_export(out=None, version=None):
         account["not in the tables as such"] = {k: n[k] for k in (
             "segments with a gap", "constituents of a clause the layout does not hold",
             "added rows whose grammatical role waits")}
+    if not with_possessors(version):
+        account["added rows left out, a possessor not mentioned"] = {ed: n[f"added rows left out, a possessor not mentioned ({ed})"] for ed in eds}
     if with_roles(version):
         account["roles given to added rows"] = dict(sorted(roles_given.items()))
     out_o = []

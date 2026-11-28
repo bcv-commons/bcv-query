@@ -3,8 +3,11 @@
 
     cd shoresh && .venv/bin/python3 -m macula.release_clause_columns --out DIR [--allow-dirty]
 
-Reads macula/data/clause-columns/ (run the builder with --check first: the contract check must join at 1.0 both ways) and the
-local copies of the two layouts' releases the table is keyed by. Nothing is uploaded. DIR gets data/hebrew.parquet,
+Reads macula/data/clause-columns/ (run the builder with --check first: the contract check must join every row of research's table;
+rows of ours that research's table lacks are lines the Greek layout has gained since) and the local copies of the two layouts'
+releases the table is keyed by. The Greek layout's copy is macula/data/releases-2026-11-28/greek-nt-clause-layout-<version>, or the
+folder named in the environment's GREEK_LAYOUT_RELEASE (a package of that version made elsewhere). A layout pinned with an empty
+revision is not published yet: the release is then refused unless --allow-dirty. Nothing is uploaded. DIR gets data/hebrew.parquet,
 data/greek-nt.parquet, checks.md (the contract check), README.md (the card), build.json and SHA256SUMS.
 """
 from __future__ import annotations
@@ -14,6 +17,7 @@ import datetime
 import glob
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -25,17 +29,27 @@ from macula import release_guard  # refuses TBTA and private inputs
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(__file__).resolve().parent / "data" / "clause-columns"
 SCHEMA = 1
-VERSION = "v1.3"
+VERSION = "v1.4"
 REPO = "bcv-commons/clause-columns"
 RESEARCH_REV = "8a132e44224c83cdaa92fadd93cf440c58552354"
 LAYOUTS = {
     "hebrew": {"repo": "bcv-commons/hebrew-clause-layout", "version": "v0.37.1", "revision": "32f89b719c0fc648320428c8492709c474c17ff2",
                "licence": "CC BY-SA 4.0", "key": "clause_key",
                "local": ROOT / "internal-docs/hebrew-clause-layout-release/v0.37.1/data", "glob": "clauses-*.parquet"},
-    "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": "v0.7", "revision": "9168fac3bd26d7d0e4e63e3a5905199c2182905a",
+    # v0.9 is prepared and not published: fill the revision in when it is (v1.0 to v1.3 were keyed to v0.7, 9168fac3)
+    "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": "v0.9", "revision": "",
                  "licence": "CC BY 4.0", "key": "first",
-                 "local": ROOT / "internal-docs/greek-nt-clause-layout-release/v0.7/data", "glob": "clauses.parquet"},
+                 "local": Path(os.environ.get("GREEK_LAYOUT_RELEASE")
+                               or ROOT / "shoresh/macula/data/releases-2026-11-28/greek-nt-clause-layout-v0.9") / "data",
+                 "glob": "clauses.parquet"},
 }
+
+
+def check_pins(allow_dirty: bool) -> None:
+    """a layout pinned without a revision is not published yet: no release on it, only a test package"""
+    unset = [f"{l['repo']} {l['version']}" for l in LAYOUTS.values() if not l["revision"]]
+    if unset and not allow_dirty:
+        raise SystemExit(f"no revision pinned for {', '.join(unset)}: publish the layout and fill LAYOUTS in first")
 
 
 def sha256(path: Path) -> str:
@@ -63,6 +77,7 @@ def main() -> int:
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "shoresh/macula"], cwd=ROOT, text=True).strip()
     if dirty and not a.allow_dirty:
         raise SystemExit(f"uncommitted changes in shoresh/macula:\n{dirty}")
+    check_pins(a.allow_dirty)
     code = subprocess.check_output(["git", "log", "-1", "--format=%h"], cwd=ROOT, text=True).strip() + ("+uncommitted" if dirty else "")
     build = json.loads((a.src / "build.json").read_text(encoding="utf-8"))
     checks = (a.src / "checks.md").read_text(encoding="utf-8")
@@ -172,12 +187,21 @@ verb's argument frame; subject and participant tracking; fronting and focus; and
 | config | layout (pinned) | clauses |
 |---|---|---|
 | `hebrew` | [{h['repo']}](https://huggingface.co/datasets/{h['repo']}) {h['version']} (`{h['revision'][:8]}`, {h['licence']}) | {counts['hebrew']['rows']:,} |
-| `greek-nt` | [{g['repo']}](https://huggingface.co/datasets/{g['repo']}) {g['version']} (`{g['revision'][:8]}`, {g['licence']}) | {counts['greek-nt']['rows']:,} |
+| `greek-nt` | [{g['repo']}](https://huggingface.co/datasets/{g['repo']}) {g['version']} (`{g['revision'][:8] or 'revision to fill in'}`, {g['licence']}) | {counts['greek-nt']['rows']:,} |
 
 Join a row to its layout by `clause_key` (Hebrew `clause_key`; Greek `first`). Every clause of the layout has exactly one row. The
 layouts' own columns (rule, relation, parent, depth and so on) are not copied here: read them from the layout.
 
 ## What changed from the previous version
+
+**v1.4:** keyed to greek-nt-clause-layout v0.9 (v1.0 to v1.3: v0.7). Greek only; Hebrew is the same file as in v1.3, byte for
+byte. The Greek layout has 16 more lines: a short quotation inside a quotation that began in the middle of a line is a line of
+its own from v0.8 on (29,682 -> 29,698 rows; no key is gone, and the 16 lines they were cut from keep their key and have fewer
+words). The layout's speech columns changed too (speech inside speech, the seven letters of Revelation 2-3, Paul's speech in
+Acts 22). Against v1.3: `ref` changes on 1,064 rows (the segment numbers after a new line, in 13 chapters), `speaker` on 977,
+`speech` and `line` on 7 (lines that are now inside a quotation); on 11 of the 16 shortened lines the columns read from the
+line's words change (the verb and its columns on 2, `undergoer` on 10). Research's table (8a132e44) has no row for the 16 new
+lines, so checks.md joins every row of research's and all but 16 of ours.
 
 **v1.3:** MACULA Hebrew's Septuagint-form attribute swaps ξ and χ in every form (ἤρχατο for ἤρξατο, ἐχ for ἐξ; our text fault
 F0016). The form is now read with the two letters swapped back, so it is found in its GLAUx verse. Hebrew `lxx_form` changes on

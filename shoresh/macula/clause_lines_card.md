@@ -72,6 +72,15 @@ their keys and the text-level hierarchy are those of the layout; only the cut is
 Pin a tag. `schema` in `build.json` goes up only when a field is renamed, dropped or changes meaning. A new layout release, or new
 releases of MAM or unfoldingWord, give a new tag.
 
+- v0.4 (Greek only; the Hebrew lines stay at v0.3): built on greek-nt-clause-layout v0.9 (v0.2 and v0.3: v0.7.1). Three new
+  fields from the layout, `quotation_level`, `quotation_parent` and `quotation_basis`: a speech inside a speech is a quotation
+  of its own (level 2 or 3, with the `quotation` of the speech around it), and a line inside one carries that inner speech in
+  `quotation` and its own speaker, where v0.3 gave the outer speech and its speaker. 16 inner speeches began in the middle of
+  a line: each is a line of its own now (29,799 -> 29,815 rows; no line's first word changed, the 16 lines they were cut from
+  end earlier). Against v0.3: `quotation` changes on 1,275 lines, the speaker fields on up to 1,222, `seg` on 1,064 (the
+  segment numbers after a new line, in 13 chapters), `relation` on 386, `force` on 7, and the clause columns (`person`,
+  `number`, `voice`, `neg`) on the shortened lines whose verb is now in the new line. The lines' cuts and domains are as in
+  v0.3, and the notes too, except on 2 shortened lines. `schema` stays 2 (fields added, none renamed or dropped).
 - v0.3: adds `speaker_number`, `speaker_gender`, `speaker_name_number`, `speaker_name_gender` (asked by bible-song-builder):
   MACULA's grammatical number (`s`, `p`, `d`) and gender (`m`, `f`, `n`, `c`) of the head word of `speaker_ref` /
   `speaker_name_ref`, the first noun, adjective or pronoun of the reference that MACULA gives a number; null where it gives

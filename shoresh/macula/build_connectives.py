@@ -22,7 +22,7 @@ One row per layout clause (keys as in bcv-commons/clause-columns):
               purpose, condition, time, result, relative, comparison
                             from the layout's relation (purpose / conditional / temporal / consequence / relative / comparison)
               asyndetic     no connective
-  relation    the layout's relation (Hebrew relation; Greek v0.7 relation), as is
+  relation    the layout's relation (Hebrew relation; Greek: the relation of the pinned release, release_clause_columns.LAYOUTS), as is
   line        clause-columns `line` (main / background / setting / speech / non-narrative)
 Output: macula/data/connectives/{clauses.tsv, checks.md, build.json} (git-ignored). Not read: BHSA, TBTA, English text.
 """
@@ -38,11 +38,13 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from macula.release_clause_columns import LAYOUTS      # the pinned Greek layout release: its relation and connective columns
+
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 OUT = DATA / "connectives"
 MSPINE = HERE / "macula-spine.db"
-GRC_V07 = HERE.parent.parent / "internal-docs/greek-nt-clause-layout-release/v0.7/data/clauses.parquet"
+GRC_RELEASE = LAYOUTS["greek-nt"]["local"] / "clauses.parquet"
 HBO_PARTICLES = {"וְ", "כִּי", "אֲשֶׁר", "אִם", "פֶּן", "לְמַעַן", "גַּם", "אַךְ", "רַק", "הִנֵּה", "עַתָּה", "אֲבָל", "אֶפֶס", "יַעַן",
                  "כֵּן", "אוֹ", "לוּ", "לוּלֵא", "בַּעֲבוּר", "טֶרֶם", "כַּאֲשֶׁר", "אָז", "שֶׁ", "דִּי", "הֵן"}
 GRC_CONJ = {"καί", "δέ", "γάρ", "οὖν", "ἀλλά", "ὅτι", "ἵνα", "εἰ", "ἐάν", "ὡς", "ὅτε", "ὅταν", "τέ", "μέν", "πλήν", "διότι", "ἐπεί",
@@ -66,9 +68,11 @@ def main() -> int:
         for r in pq.read_table(DATA / "clause-columns" / f"{name}.parquet", columns=["clause_key", "conj", "front", "line", "verb"]).to_pylist():
             cc[r["clause_key"]] = r
     grc_layout = {}
-    if GRC_V07.exists():
-        for r in pq.read_table(GRC_V07, columns=["first", "relation", "connective"]).to_pylist():
-            grc_layout[r["first"]] = (r["relation"] or "", list(r["connective"] or []))
+    if not GRC_RELEASE.exists():
+        raise SystemExit(f"{GRC_RELEASE} missing: the Greek layout's package of {LAYOUTS['greek-nt']['version']} "
+                         "(or name its folder in GREEK_LAYOUT_RELEASE)")
+    for r in pq.read_table(GRC_RELEASE, columns=["first", "relation", "connective"]).to_pylist():
+        grc_layout[r["first"]] = (r["relation"] or "", list(r["connective"] or []))
     rows, st = [], collections.Counter()
     for corpus, sub, field in (("hbo", "clause-layout", "clause_key"), ("grc", "nt-clause-layout", "first")):
         seen = set()
@@ -146,7 +150,7 @@ def main() -> int:
     (OUT / "checks.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     code = subprocess.run(["git", "log", "-1", "--format=%h"], cwd=HERE, capture_output=True, text=True).stdout.strip()
     (OUT / "build.json").write_text(json.dumps({"schema": 1, "built": datetime.date.today().isoformat(), "code": code,
-                                                "greek_layout": "v0.7 (relation, connective)",
+                                                "greek_layout": f"{LAYOUTS['greek-nt']['version']} (relation, connective)",
                                                 "not_read": ["BHSA", "TBTA", "English text"]}, indent=1) + "\n")
     print("\n".join(lines))
     return 0
