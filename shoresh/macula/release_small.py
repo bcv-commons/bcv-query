@@ -77,6 +77,10 @@ Clause keys: {pins}.
 
 ## Changes
 
+- v0.3: built on bcv-commons/clause-columns v1.5 and keyed to greek-nt-clause-layout v0.10, which has the same lines as v0.9.
+  Greek only; Hebrew is identical. The layout's speech columns changed (speeches joined over a verse the speaker data leaves out,
+  turns across ὁ δέ apart again, a line opened by function words now inside the quotation it opens): `relation` changes on 55
+  lines (17 from complement to speech, 6 from coordination to speech, 6 from speech to complement), `link` on 29, `line` on 56.
 - v0.2: keyed to greek-nt-clause-layout v0.9 (v0.1: v0.7). Greek only; Hebrew is identical. The Greek layout has 16 more lines: a short quotation inside a quotation that began in the middle of a
   line is a line of its own from v0.8 on (no key is gone):
   29,682 -> 29,698 rows. The layout's speech columns changed (speech inside speech, the seven letters of Revelation 2-3, Paul's
@@ -191,6 +195,10 @@ present indicative in narration as a historical present). Where the rule alone d
 
 ## Changes
 
+- v0.4: built on bcv-commons/clause-columns v1.5 and keyed to greek-nt-clause-layout v0.10, which has the same lines as
+  v0.9. Greek only; Hebrew is identical. With the layout's mended speech columns, `band` changes on 56 lines (52 now inside a
+  quotation) and `time` on 40, most of them lines whose relation became speech and that now take absolute time (22 from past to
+  present, 8 from simultaneous to present); 8 present indicatives lose the historical present (`basis`), being speech now.
 - v0.3: built on bcv-commons/clause-columns v1.4 and keyed to greek-nt-clause-layout v0.9 (v0.1 and v0.2: v0.7). Two things
   reach this table through clause-columns. (1) Hebrew: MACULA Hebrew's Septuagint-form attribute swaps ξ and χ in every form
   (our text fault F0016; mended in clause-columns v1.3). Read with the two letters swapped back, the Septuagint's form is found
@@ -268,11 +276,11 @@ CC BY-SA 4.0. Built from MACULA Hebrew and Greek (CC BY 4.0), bcv-commons/clause
 """
 
 LAYERS = {
-    "time-aspect": {"repo": "bcv-commons/time-aspect", "version": "v0.3", "build": T, "file": "clauses.tsv", "card": TA_CARD, "keyed": True,
+    "time-aspect": {"repo": "bcv-commons/time-aspect", "version": "v0.4", "build": T, "file": "clauses.tsv", "card": TA_CARD, "keyed": True,
                     "count_col": "time"},
     "clause-extras": {"repo": "bcv-commons/clause-extras", "version": "v0.2", "build": X, "file": "clauses.tsv", "card": EX_CARD, "keyed": True,
                       "count_col": "mood"},
-    "connectives": {"repo": "bcv-commons/clause-connectives", "version": "v0.2", "build": C, "file": "clauses.tsv", "card": CONN_CARD, "keyed": True,
+    "connectives": {"repo": "bcv-commons/clause-connectives", "version": "v0.3", "build": C, "file": "clauses.tsv", "card": CONN_CARD, "keyed": True,
                     "count_col": "link"},
     "noun-relations": {"repo": "bcv-commons/noun-relations", "build": R, "file": "pairs.tsv", "card": NR_CARD, "keyed": False,
                        "count_col": "relation"},

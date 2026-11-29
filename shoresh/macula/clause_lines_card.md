@@ -73,15 +73,18 @@ their keys and the text-level hierarchy are those of the layout; only the cut is
 Pin a tag. `schema` in `build.json` goes up only when a field is renamed, dropped or changes meaning or type. A new layout release, or new
 releases of MAM or unfoldingWord, give a new tag.
 
-- v0.5 (Greek only; the Hebrew lines stay at v0.3): the same layout, v0.9, now read from its published release (the pin
-  above), so every layout field is the release's own value. One field changes for that: `sentence` is the layout's, the key
-  of the sentence's first word (a string); to v0.4 it was a number of our own tree store, which is not in the layout and
-  changes between builds. `schema` is 3. `domain` follows bcv-commons/passage-facts v0.3.6, where a speech inside a speech
-  has its own introducing verb: 316 lines gain the domain of such a verb, and 2 lose a domain that was no speech verb's (Luke
-  1:74, 1 Peter 2:7: the verb before a later span of the speaker data, which is now part of the quotation before it). Every
-  other value, the rows and their keys are those of v0.4. `quotation`, `quotation_level` and `quotation_parent` name the same quotations as the `quote` facts of
-  passage-facts v0.3.6 (its `quote` is `n` and this `quotation`), line by line. `code` in `build.json` is the commit of
-  the whole repository (to v0.4: the last commit that touched this builder's own files).
+- v0.5 (Greek only; the Hebrew lines stay at v0.3): built on greek-nt-clause-layout v0.10 (v0.4: v0.9), read from its
+  published release (the pin above), so every layout field is the release's own value. The layout has the same lines as v0.9
+  (29,815 rows, the same keys); its speech layer has the mends of 2026-11-29 (speeches joined over a verse the speaker data
+  leaves out, turns across ὁ δέ apart again, a line opened by function words now inside the quotation it opens, written words
+  without a speaker, more speeches inside speeches): `quotation` changes on 229 lines, the speaker fields on up to 145,
+  `text_depth` on 134, `relation` on 55, `quotation_level` and `quotation_basis` on 63 and 64, `quotation_parent` on 26, `you`
+  on 1. `sentence` is the layout's, the key of the sentence's first word (a string); to v0.4 it was a number of our own tree
+  store, which is not in the layout and changes between builds. `schema` is 3. `domain` follows bcv-commons/passage-facts
+  v0.3.6, where a speech inside a speech has its own introducing verb: 319 lines gain the domain of such a verb, and 4 lose a
+  domain that was no speech verb's. `quotation`, `quotation_level` and `quotation_parent` name the same quotations as the
+  `quote` facts of passage-facts v0.3.6 (its `quote` is `n` and this `quotation`), line by line. `code` in `build.json` is the
+  commit of the whole repository (to v0.4: the last commit that touched this builder's own files).
 - v0.4 (Greek only; the Hebrew lines stay at v0.3): built on greek-nt-clause-layout v0.9 (v0.2 and v0.3: v0.7.1). Three new
   fields from the layout, `quotation_level`, `quotation_parent` and `quotation_basis`: a speech inside a speech is a quotation
   of its own (level 2 or 3, with the `quotation` of the speech around it), and a line inside one carries that inner speech in

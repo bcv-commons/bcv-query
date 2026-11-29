@@ -5,7 +5,7 @@
 
 Reads macula/data/clause-columns/ (run the builder with --check first: the contract check must join every row of research's table;
 rows of ours that research's table lacks are lines the Greek layout has gained since) and the local copies of the two layouts'
-releases the table is keyed by. The Greek layout's copy is macula/data/releases-2026-11-28/greek-nt-clause-layout-<version>, or the
+releases the table is keyed by. The Greek layout's copy is macula/data/<GREEK_LAYOUT_FOLDER>/greek-nt-clause-layout-<version>, or the
 folder named in the environment's GREEK_LAYOUT_RELEASE (a package of that version made elsewhere). A layout pinned with an empty
 revision is not published yet: the release is then refused unless --allow-dirty. LAYOUTS is the one pin of the layouts for every
 dataset keyed by their lines (clause-columns, argument-roles, clause-connectives, time-aspect, reference-status, clause-extras,
@@ -32,22 +32,23 @@ from macula import release_guard  # refuses TBTA and private inputs
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(__file__).resolve().parent / "data" / "clause-columns"
 SCHEMA = 1
-VERSION = "v1.4"
+VERSION = "v1.5"
 REPO = "bcv-commons/clause-columns"
 RESEARCH_REV = "8a132e44224c83cdaa92fadd93cf440c58552354"
 # The Greek layout's pin: its version and the revision it was published as. A new layout release moves these two values and
-# nothing else; its package is looked for in macula/data/releases-2026-11-28/greek-nt-clause-layout-<version> (or where the
-# environment's GREEK_LAYOUT_RELEASE says). An empty revision: the version is packaged and not yet published (check_pins).
-GREEK_LAYOUT_VERSION, GREEK_LAYOUT_REVISION = "v0.9", "93c5d566b9d4fc3c4a120c61c427e69d9f9b212e"
+# the folder it was packaged in; its package is looked for in macula/data/<GREEK_LAYOUT_FOLDER>/greek-nt-clause-layout-<version>
+# (or where the environment's GREEK_LAYOUT_RELEASE says). An empty revision: the version is packaged and not yet published (check_pins).
+GREEK_LAYOUT_VERSION, GREEK_LAYOUT_REVISION = "v0.10", "30b7c2470497822c3bea786b5c465d79010b5c7d"
+GREEK_LAYOUT_FOLDER = "releases-2026-11-29"
 LAYOUTS = {
     "hebrew": {"repo": "bcv-commons/hebrew-clause-layout", "version": "v0.37.1", "revision": "32f89b719c0fc648320428c8492709c474c17ff2",
                "licence": "CC BY-SA 4.0", "key": "clause_key",
                "local": ROOT / "internal-docs/hebrew-clause-layout-release/v0.37.1/data", "glob": "clauses-*.parquet"},
-    # v0.9 published 2026-11-28 (v1.0 to v1.3 were keyed to v0.7, 9168fac3)
+    # v0.10 published 2026-11-29, the same lines as v0.9 (93c5d566, clause-columns v1.4); v1.0 to v1.3 were keyed to v0.7, 9168fac3
     "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": GREEK_LAYOUT_VERSION, "revision": GREEK_LAYOUT_REVISION,
                  "licence": "CC BY 4.0", "key": "first",
                  "local": Path(os.environ.get("GREEK_LAYOUT_RELEASE")
-                               or ROOT / f"shoresh/macula/data/releases-2026-11-28/greek-nt-clause-layout-{GREEK_LAYOUT_VERSION}") / "data",
+                               or ROOT / f"shoresh/macula/data/{GREEK_LAYOUT_FOLDER}/greek-nt-clause-layout-{GREEK_LAYOUT_VERSION}") / "data",
                  "glob": "clauses.parquet"},
 }
 
@@ -211,6 +212,13 @@ Join a row to its layout by `clause_key` (Hebrew `clause_key`; Greek `first`). E
 layouts' own columns (rule, relation, parent, depth and so on) are not copied here: read them from the layout.
 
 ## What changed from the previous version
+
+**v1.5:** keyed to greek-nt-clause-layout v0.10, which has the same lines as v0.9 (no key added, gone or renumbered; `ref` the
+same on every row). Greek only; Hebrew is the same file as in v1.4, byte for byte. The layout's speech columns changed (seven
+more speeches the speaker data cut at a verse it leaves out are joined, two speakers' turns across ὁ δέ are apart again, the
+function words before a quotation's first word no longer keep a line out of it, written words have no speaker): `speaker`
+changes on 91 rows (38 in Acts, 13 in Revelation, 12 in John), `speech` on 56 (52 lines now inside a quotation, 4 no longer)
+and `line` on the same 56. The columns read from the line's words are those of v1.4.
 
 **v1.4:** keyed to greek-nt-clause-layout v0.9 (v1.0 to v1.3: v0.7). Greek only; Hebrew is the same file as in v1.3, byte for
 byte. The Greek layout has 16 more lines: a short quotation inside a quotation that began in the middle of a line is a line of

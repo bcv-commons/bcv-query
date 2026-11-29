@@ -88,29 +88,31 @@ never renumbered. Anchors (`first`, `last`, `pieces`, `lines`, `at`, `after`) ar
 specification later; that would be a schema change, listed here.
 
 - v0.3.6: the Greek `quote` facts are the Greek layout's quotations, as the Tanakh's are the speaker layer's; the Tanakh's
-  files are the same as in v0.3.5, byte for byte. Read from the published layout v0.9 (the pin above).
+  files are the same as in v0.3.5, byte for byte. Read from the published layout v0.10 (the pin above), whose speech layer
+  has the mends of 2026-11-29 (speeches joined over a verse the speaker data leaves out, turns across ὁ δέ apart again, more
+  speeches inside speeches found).
   - A speech inside a speech is a `quote` of its own with `level` 2 or 3 and `parent`, the quote around it, in the Tanakh's
-    codes: `qt.nested`, found by `qf.inner` (an inquit inside the speech, the translations as second witness: 259),
-    `qf.translations` (the translations alone: 72) or `qf.messenger` (Τάδε λέγει: the seven letters of Revelation 2-3).
+    codes: `qt.nested`, found by `qf.inner` (an inquit inside the speech, the translations as second witness: 264),
+    `qf.translations` (the translations alone: 71) or `qf.messenger` (Τάδε λέγει: the seven letters of Revelation 2-3).
     Its first word is the layout's id of the quotation, its last word the last word of its last line; the speaker is the
-    layout's (`sb.outer`, new: a first person in the inquit, so the speaker of the speech around it). 1,766 -> 2,057 Greek
-    `quote` facts: 1,719 of level 1, 331 of level 2, 7 of level 3.
-  - Level 1: one `quote` for each quotation of the layout. Where the layout joins spans of the speaker data (47 spans,
-    into the quotation before them), they are one quote, with `pieces` where words stand between them (26 quotes: the
-    narrator's καὶ πάλιν, ὁ δέ, or words the speaker data left out); the two speeches a review row joins are one quote with
-    `b.review` (Acts 22:3-21, Revelation 1:17-3:22). 11 quotations of the speaker data have no line of their own in the
-    layout and are marked `no_line`, without a speaker: ten one-word answers (Ναί., Οὔ., Ἀμήν) and Luke 4:12, as in v0.3.5.
-  - Facts on a quote follow: a speech inside a speech has its own `frame` (316 of 338; the formula's verb for Τάδε λέγει; none
-    where the nearest verb is not one of saying, writing or reading: 21 found by the translations alone, and Matthew 27:63,
-    where a participle stands between the inquit and the speech), `domain` (316),
-    `addressee` (287: the one spoken to in the inquit, and the number of its own second-person forms, which the speech
-    around it no longer counts), and `force` (414) and `note` (267) facts name it in `of`. It has no `delivery`: the speaker
+    layout's (`sb.outer`, new: a first person in the inquit, so the speaker of the speech around it). 1,766 -> 2,060 Greek
+    `quote` facts: 1,718 of level 1, 334 of level 2, 8 of level 3.
+  - Level 1: one `quote` for each quotation of the layout. Where the layout joins spans of the speaker data (into the
+    quotation before them), they are one quote, with `pieces` where words stand between them (21 quotes: the
+    narrator's καὶ πάλιν, ὁ δέ, or words the speaker data left out); the nine speeches a review row joins are one quote each with
+    `b.review` (among them Acts 22:3-21 and Revelation 1:17-3:22). 6 quotations of the speaker data have no line of their own
+    in the layout and are marked `no_line`, without a speaker: one-word answers (Ναί., Οὔ., Ἀμήν); Luke 4:12 has its line now.
+  - Facts on a quote follow: a speech inside a speech has its own `frame` (320 of 342; the formula's verb for Τάδε λέγει; none
+    where the nearest verb is not one of saying, writing or reading: 22, Matthew 27:63 among them, where a participle stands
+    between the inquit and the speech), `domain` (320),
+    `addressee` (286: the one spoken to in the inquit, and the number of its own second-person forms, which the speech
+    around it no longer counts), and `force` (413) and `note` (267) facts name it in `of`. It has no `delivery`: the speaker
     data gives none. A question is read as before, within the level-1 speech.
   - `id`: in the Greek books it is the fact's kind and first word (`LUK.quote.42004012010`; `.2`, `.3` for further facts
     of the same kind on the same word), and no longer a running number, so a fact added elsewhere leaves it as it is. The
     Tanakh keeps its running numbers. Every Greek `id` is new in this version; `quote` (the quotation's id in its source)
     is as before.
-  - 18,148 -> 19,305 facts in the New Testament. `build.json` names the layout's repo, version and revision (`layouts`), and
+  - 18,148 -> 19,306 facts in the New Testament. `build.json` names the layout's repo, version and revision (`layouts`), and
     `code` is the commit of the whole repository (to v0.3.5: the last commit that touched the builder's own files).
 - v0.3.5: the Greek New Testament built on greek-nt-clause-layout v0.9 (before: v0.7.1); the Tanakh's facts are the same as in
   v0.3.4. The layout cuts 16 lines where a speech inside a speech begins in the middle of a line, and it joins two speeches
