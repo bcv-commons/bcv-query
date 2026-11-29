@@ -32,8 +32,9 @@ from macula.clause_scheme import FINITE, K1, NEGATORS, SCHEME_OUT, part_kinds, s
 HERE = Path(__file__).resolve().parent
 # the published tables of hebrew-nt-analysis the probe code reads the New Testament from: a local copy of the release
 # (its files as its SHA256SUMS names them), never a working folder, so a set says exactly what it was built on
-PIN = {"dataset": "bcv-commons/hebrew-nt-analysis", "version": "v0.11", "revision": "ca732e3b25c6d915e549ccb6daa6e70aae3d94e7"}
-PINNED = HERE / "data" / "releases-2026-11-28" / f"hebrew-nt-analysis-{PIN['version']}"
+# v0.14 is not yet published: its revision is filled in when it is, and a release of the probe sets is refused while it is empty
+PIN = {"dataset": "bcv-commons/hebrew-nt-analysis", "version": "v0.14", "revision": ""}
+PINNED = HERE / "data" / "releases-2026-11-29" / f"hebrew-nt-analysis-{PIN['version']}"
 FEATURES = ("lexeme", "type", "stem", "person", "number", "gender", "state")
 PNG = ("person", "number", "gender")
 BEARER = {"s": "subject", "o": "object", "o2": "object2", "io": "object2", "pp": "pp", "adv": "adv", "p": "predicate",
@@ -50,7 +51,7 @@ def pinned(ed, name):
 
 def dimensions():
     d = tomllib.loads((HERE / "probe_dimensions.toml").read_text())
-    scheme = SCHEME_OUT / "clause-scheme.toml"
+    scheme = PINNED / "clause-scheme.toml"                           # the scheme file of the pinned release
     if scheme.exists():                                              # every mark named is a mark of the scheme
         cols = set(tomllib.loads(scheme.read_text())["tables"]["clauses"]["columns"])
         named = set(d["context_marks"]) | {m for x in d["dimensions"].values() for m in x.get("marks", [])}

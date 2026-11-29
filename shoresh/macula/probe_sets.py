@@ -78,8 +78,8 @@ NOT_HEADS = ("3605",)                                                # `כֹּל
 NOUN_MIN, NOUN_SHARE = 3, 0.6                                        # a donor noun: the kind in 3 places and 6 of 10
 NOT_READ = ("line_kind", "subject_switch", "relation", "transitivity", "head_role", "continues")
 FRAME_LABELS = DATA / "releases-2026-11-28" / "hebrew-verb-frame-labels-v0.1"   # the published table of frame labels
-PREVIOUS = DATA / "releases-2026-11-28" / "hebrew-nt-probe-sets-v0.2"   # the release whose ids a build keeps
-SINCE, BEFORE = "v0.3", "v0.2"
+PREVIOUS = DATA / "releases-2026-11-28" / "hebrew-nt-probe-sets-v0.3"   # the release whose ids a build keeps
+SINCE, BEFORE = "v0.4", "v0.3"
 VOWEL_LETTERS = "וי"                                                 # a plene and a defective spelling differ in these only
 UNIT_WORDS = 9                                                       # a clause of a relative unit: at most so many words
 WORST = ("agrees", "absent", "differs")
@@ -1084,7 +1084,7 @@ def build_changes(editions, read):
                 last += 1
                 r["probe"], r["since"] = f"pr:{ed}:{last:06d}", SINCE
             else:
-                r["probe"], r["since"] = o["probe"], BEFORE
+                r["probe"], r["since"] = o["probe"], o.get("since") or BEFORE
                 same["kept"] += 1
                 same["kept, in the default spread before and now"] += bool(o["default"] and r["default"])
                 same["kept, in the default spread before and not now"] += bool(o["default"] and not r["default"])

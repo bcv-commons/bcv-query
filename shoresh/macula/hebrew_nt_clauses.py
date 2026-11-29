@@ -3,8 +3,10 @@
   cd shoresh && .venv/bin/python -I macula/hebrew_nt_clauses.py build [--books MRK]    # both editions, validated
   cd shoresh && .venv/bin/python -I macula/hebrew_nt_clauses.py compare                # the editions with each other
   cd shoresh && .venv/bin/python -I macula/hebrew_nt_clauses.py read --every 400 --dest FILE.md
+  cd shoresh && .venv/bin/python -I macula/hebrew_nt_clauses.py chains --release DIR --out DIR --scheme-file FILE
+                                    # scheme 0.7 from the 0.6 tables of a release: the chain columns added, the rest as it is
 
-What is read (hebrew-nt-analysis as released in v0.8, with the referents rebuilt on the speech table of 2026-11-28c, which has the Greek quotations inside quotations, the seven letters of Revelation 2-3 among them; nothing of it is changed):
+What is read (hebrew-nt-analysis as the tagger exports it, with the speech table and the referents of 2026-11-28d, as released in v0.13; nothing of it is changed):
   words and segments   clause_tagger export (words.parquet, clauses.parquet): parts, classes, lexemes, verb forms,
                        segments with depth and parent
   the tree             hebrew_nt_layers export (pieces.parquet): head and relation per part, semantic role and
@@ -58,6 +60,7 @@ ANALYSIS = DATA / "clause-tagger" / "export"
 LAYERS = DATA / "hebrew-nt-layers" / "2026-11-26"
 FEATURES = DATA / "hebrew-nt-features" / "2026-11-26c"
 REFERENTS = DATA / "hebrew-nt-referents" / "2026-11-28d"       # on the speech table with quotations inside quotations
+SPEECH = DATA / "hebrew-nt-speech" / "2026-11-28d"             # the quotations a wayyiqtol chain stays within (scheme 0.7)
 K1 = CS.K1
 OUT = CS.SCHEME_OUT / "nt"
 SCHEME_FILE = [CS.SCHEME_OUT / "clause-scheme.toml"]      # the scheme file read and validated against (--scheme-file)
@@ -336,6 +339,10 @@ def build(ed, books, out):
             kind = "same" if ws == here[cid] else "split" if here[cid] < ws else "merged" if ws < here[cid] else "partial"
             n[f"join {kind}"] += 1
             out_j.append({"carried_clause": kc, "clause": cid, "kind": kind, "shared": shared})
+    if CS.with_chains():                                             # a wayyiqtol clause's place in its chain
+        form = {W_: (f["form"], next((x["lexeme"] for x in f["parts"] if x["class"] == "verb"), "")) for v in verses for c in v["out"] if c["pred"] is not None
+                for W_, f in [(wid(text, *v["key"], v["words"][c["pred"]]["i"]), v["words"][c["pred"]])]}
+        n.update({f"chains: {k}": x for k, x in add_chains(out_c, out_s, form, quotes(SPEECH / ed / "speech.parquet", books)).items()})
     folder = out / ed
     for name, rows in (("clauses", out_c), ("segments", out_s), ("constituents", out_k), ("added", out_a),
                        ("orders", out_o), ("clause_join", out_j)):
@@ -354,6 +361,62 @@ def build(ed, books, out):
     if res["result"] != "PASS":
         print(json.dumps(res["fails"], ensure_ascii=False, indent=1))
     return verses
+
+
+def quotes(path, books=None):
+    """{(book, chapter, verse, seg): the quotation the segment stands in}, from a speech table (hebrew_nt_speech.py)"""
+    rows = rows_of(path, books, ["book", "chapter", "verse", "seg", "quote"]) if books else pq.read_table(
+        path, columns=["book", "chapter", "verse", "seg", "quote"]).to_pylist()
+    return {(r["book"], r["chapter"], r["verse"], r["seg"]): r["quote"] for r in rows if r["quote"]}
+
+
+def add_chains(out_c, out_s, form, quote):
+    """the chain columns of scheme 0.7 on the clause rows (clause_scheme.wayyiqtol_chains): `form` {word id: (verb
+    form, Strong's number)} of the predicates, `quote` {(book, chapter, verse, seg): quotation} of the speech table"""
+    first = {}
+    for s in out_s:
+        if s["clause"] not in first or (s["chapter"], s["verse"], s["first_w"]) < (first[s["clause"]]["chapter"], first[s["clause"]]["verse"], first[s["clause"]]["first_w"]):
+            first[s["clause"]] = s
+    first_w = {c: (s["chapter"], s["verse"], s["first_w"]) for c, s in first.items()}
+    voice = {c: quote.get((s["book"], s["chapter"], s["verse"], s["seg"])) for c, s in first.items()}
+    return CS.wayyiqtol_chains(out_c, first_w, lambda r: form.get(r["pred"], (None,))[0] if r["pred"] else None, voice.get,
+                               saying_of=lambda r: CS.saying(form.get(r["pred"], (None, ""))[1]))
+
+
+def chains(ed, scheme_in, release, out):
+    """scheme 0.7 from a build of scheme 0.6: the same tables, the clauses with the chain columns that build() gives
+    them (add_chains), the verb forms from the release's words.parquet and the quotations from its speech.parquet
+    (`release` a folder of hebrew-nt-analysis as released; `scheme_in` its <edition>/scheme or a build's folder)"""
+    import shutil
+    scheme_in, release, folder = Path(scheme_in), Path(release), Path(out) / ed
+    build = json.loads((scheme_in / "BUILD.json").read_text())
+    if build["scheme"] != "0.6" or build["edition"] != ed:
+        raise SystemExit(f"{scheme_in}: scheme {build['scheme']} / {build['edition']}, not 0.6 / {ed}")
+    if not CS.with_chains():
+        raise SystemExit(f"the scheme written is {CS.SCHEME_VERSION}, which has no chains")
+    text = TEXTS[ed]
+    form = {}
+    for r in pq.read_table(release / ed / "words.parquet", columns=["book", "chapter", "verse", "i", "part", "form", "strong"]).to_pylist():
+        if r["form"]:
+            form.setdefault(wid(text, r["book"], r["chapter"], r["verse"], r["i"]), (r["form"], r["strong"] or ""))
+    out_c = pq.read_table(scheme_in / "clauses.parquet").to_pylist()
+    out_s = pq.read_table(scheme_in / "segments.parquet").to_pylist()
+    n = add_chains(out_c, out_s, form, quotes(release / ed / "speech.parquet"))
+    folder.mkdir(parents=True, exist_ok=True)
+    CS.write_scheme_table(folder, "clauses", out_c)
+    for name in ("segments", "constituents", "added", "orders", "clause_join"):
+        shutil.copy(scheme_in / f"{name}.parquet", folder / f"{name}.parquet")
+    from macula.validate_scheme import validate
+    res = validate(SCHEME_FILE[0], folder)
+    (folder / "VALIDATION.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n")
+    within = scheme_in.resolve().is_relative_to(release.resolve())
+    build = {**build, "scheme": CS.SCHEME_VERSION, "validation": res["result"],
+             "chains": {"from": f"the scheme {build['scheme']} tables of {release.name + '/' + scheme_in.resolve().relative_to(release.resolve()).as_posix() if within else scheme_in.name}, "
+                                f"the verb forms and quotations of {release.name}", **dict(n)}}
+    (folder / "BUILD.json").write_text(json.dumps(build, ensure_ascii=False, indent=1) + "\n")
+    print(json.dumps({"edition": ed, "validation": res["result"], "chains": build["chains"]}, ensure_ascii=False, indent=1))
+    if res["result"] != "PASS":
+        print(json.dumps(res["fails"], ensure_ascii=False, indent=1))
 
 
 # ---------------------------------------------------------------- the editions against each other and the carried
@@ -508,12 +571,14 @@ def read(books, out, every, dest):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["build", "compare", "read"])
+    ap.add_argument("cmd", choices=["build", "compare", "read", "chains"])
     ap.add_argument("--books", default="all", help="book codes with commas, or `all`")
     ap.add_argument("--skip", default="", help="read: books left out of the sheet")
     ap.add_argument("--editions", default="heb_scg,heb_mod")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--scheme-file", type=Path, help="build: the scheme file read (default: the one in data/clause-scheme)")
+    ap.add_argument("--release", type=Path, help="chains: a folder of hebrew-nt-analysis as released (scheme 0.6)")
+    ap.add_argument("--scheme-in", type=Path, help="chains: the 0.6 tables read (default: <release>/<edition>/scheme)")
     ap.add_argument("--every", type=int, default=40)
     ap.add_argument("--dest", type=Path)
     a = ap.parse_args()
@@ -525,6 +590,9 @@ def main():
     if a.cmd == "build":
         for ed in a.editions.split(","):
             build(ed, books, a.out)
+    elif a.cmd == "chains":
+        for ed in a.editions.split(","):
+            chains(ed, a.scheme_in / ed if a.scheme_in else a.release / ed / "scheme", a.release, a.out)
     elif a.cmd == "compare":
         compare(books, a.out)
     else:

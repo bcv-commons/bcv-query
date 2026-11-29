@@ -4,7 +4,7 @@ written to a folder for review, and published by hand.
     python -m macula.release_nt_analysis --tag v0.13 --out DIR [--editions heb_scg,heb_mod] [--src macula/data/clause-tagger/export]
         [--features macula/data/hebrew-nt-features/2026-11-26c] [--layers macula/data/hebrew-nt-layers/2026-11-26]
         [--speech macula/data/hebrew-nt-speech/2026-11-28d] [--referents macula/data/hebrew-nt-referents/2026-11-28d]
-        [--scheme macula/data/clause-scheme/nt] [--allow-dirty]
+        [--scheme macula/data/clause-scheme/nt] [--scheme-file macula/data/clause-scheme/clause-scheme.toml] [--allow-dirty]
 
 DIR gets:
   README.md                  the dataset card (macula/nt_analysis_card.md with the version fields filled in)
@@ -18,7 +18,8 @@ DIR gets:
   <edition>/referents.parquet referent and antecedent per pronoun, suffix and finite verb (`hebrew_nt_referents.py`; v0.5)
   <edition>/entities.parquet the entity ids of speech.parquet (and of k1's `who`): kind, Hebrew type word, name (v0.4)
   <edition>/scheme/{clauses,segments,constituents,added,orders,clause_join}.parquet, BUILD.json
-                             the clause scheme's tables (`hebrew_nt_clauses.py build`; v0.9)
+                             the clause scheme's tables (`hebrew_nt_clauses.py build`; v0.9; the wayyiqtol chains of
+                             scheme 0.7 by `hebrew_nt_clauses.py chains` in v0.14)
   clause-scheme.toml, validate_scheme.py   the scheme file and the check that reads only it (v0.9)
   SHA256SUMS                 SHA-256 of every file
 
@@ -35,6 +36,7 @@ refuses another file than the pinned one, unless --allow-heb-scg-change (then te
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime
 import hashlib
 import json
@@ -80,6 +82,15 @@ def frame_counts(sch) -> dict:
     return out
 
 
+def chain_counts(sch) -> dict:
+    """the wayyiqtol chains of scheme 0.7 in the clauses table (clause_scheme.wayyiqtol_chains)"""
+    rows = [r for r in sch["clauses"] if r.get("wayyiqtol_chain")]
+    size = collections.Counter(r["wayyiqtol_chain"] for r in rows)
+    return {"clauses": len(rows), "chains": len(size), "later": sum(1 for r in rows if r["wayyiqtol_ord"] > 1),
+            "single": sum(1 for v in size.values() if v == 1), "five": sum(1 for v in size.values() if v >= 5),
+            "longest": max(size.values() or [0])}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tag", required=True)
@@ -91,6 +102,7 @@ def main() -> None:
     ap.add_argument("--referents", default=str(HERE / "data" / "hebrew-nt-referents" / "2026-11-28d"))
     ap.add_argument("--scheme", default=str(HERE / "data" / "clause-scheme" / "nt"))
     ap.add_argument("--layers", default=str(HERE / "data" / "hebrew-nt-layers" / "2026-11-26"))
+    ap.add_argument("--scheme-file", default=str(SCHEME_FILE), help="the scheme file packaged with the tables (default %(default)s)")
     ap.add_argument("--allow-dirty", action="store_true")
     ap.add_argument("--allow-heb-scg-change", action="store_true")
     a = ap.parse_args()
@@ -109,8 +121,8 @@ def main() -> None:
     import pyarrow.parquet as pq
     from macula.build_text_ids import TEXTS, wid
     out.mkdir(parents=True)
-    scheme = tomllib.loads(SCHEME_FILE.read_text(encoding="utf-8"))
-    shutil.copy(SCHEME_FILE, out / "clause-scheme.toml")
+    scheme = tomllib.loads(Path(a.scheme_file).read_text(encoding="utf-8"))
+    shutil.copy(a.scheme_file, out / "clause-scheme.toml")
     shutil.copy(HERE / "validate_scheme.py", out / "validate_scheme.py")
     files += [out / "clause-scheme.toml", out / "validate_scheme.py"]
     for ed in a.editions.split(","):
@@ -175,7 +187,8 @@ def main() -> None:
                      "word_parts": len(part_keys),
                      "scheme": {**{t: len(sch[t]) for t in SCHEME_TABLES}, "no_constituent": no_const, "empty": len(seg_keys - written),
                                 "joined": len(sch["segments"]) - len(sch["clauses"]),
-                                "who": sum(1 for r in sch["added"] if r["who"]), "frame": frame_counts(sch)},
+                                "who": sum(1 for r in sch["added"] if r["who"]), "frame": frame_counts(sch),
+                                "chains": chain_counts(sch)},
                      "manifest": json.loads((out / ed / "manifest.json").read_text())}
     missing = [e for e in FIELD if e not in stats]
     if missing:
@@ -200,6 +213,8 @@ def main() -> None:
                        f"@{f}_SCHEME_ADDED@": f"{e['scheme']['added']:,}", f"@{f}_SCHEME_WHO@": f"{e['scheme']['who']:,}",
                        f"@{f}_SCHEME_ORDERS@": f"{e['scheme']['orders']:,}", f"@{f}_SCHEME_JOIN@": f"{e['scheme']['clause_join']:,}",
                        f"@{f}_SCHEME_EMPTY@": f"{e['scheme']['empty']:,}"})
+        ch = e["scheme"]["chains"]
+        fields.update({f"@{f}_CHAIN_{k.upper()}@": f"{v:,}" for k, v in ch.items()})
         fr = e["scheme"]["frame"]
         read = json.loads((FRAME_READ / f"as-read-{'pointed' if ed == 'heb_scg' else 'unpointed'}.json").read_text())["figures"]
         for k, key in (("S", "s"), ("O", "o"), ("UNSAID", "unsaid s")):

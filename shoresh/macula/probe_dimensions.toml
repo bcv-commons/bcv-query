@@ -10,7 +10,8 @@
 # The dimensions of person, number, gender and state are named by the code from the part that bears the feature
 # (`subject_number`, `object_gender`, `possessor_person`, ...); a word swap is `swap_<class>`.
 
-context_marks = ["line_kind", "subject_switch"]   # where the clause stands, not what it is: not compared
+# where the clause stands, not what it is: not compared (the wayyiqtol chain's columns from scheme 0.7)
+context_marks = ["line_kind", "subject_switch", "wayyiqtol_pos", "wayyiqtol_chain", "wayyiqtol_ord"]
 agreeing_classes = ["verb", "adj"]                # these take person, number and gender from a noun or pronoun
 # marks that rest on more than the clause's own words (how it hangs on its neighbour, the verb's frame at this place):
 # a dimension that explains them takes them; alone they make neither a dimension nor a rest, and are listed apart

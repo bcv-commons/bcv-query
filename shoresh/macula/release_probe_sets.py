@@ -1,16 +1,19 @@
 """Package bcv-commons/hebrew-nt-probe-sets: grammar probes on the Hebrew New Testaments, in a compact form
-(macula/probe_sets.py, macula/probe_labels.py, macula/probe_changes.toml, macula/probe_dimensions.toml).
+(macula/probe_sets.py, macula/probe_labels.py, macula/probe_fields.py, macula/probe_changes.toml, macula/probe_dimensions.toml).
 
     cd shoresh && .venv/bin/python3 -m macula.release_probe_sets --out DIR [--no-rebuild] [--allow-dirty]
 
-Rebuilds the labels, the pairs and the made probes (with the layer model's read-back), then writes DIR/<edition>/
-{pairs,probes,changes,clauses}.parquet and CHECKS.json, DIR/<edition>/labels/{kinds,frames,we,we_without,plural_size,relatives}.parquet,
+Rebuilds the labels, the pairs, the made probes (with the layer model's read-back) and the one-field pairs, then
+writes DIR/<edition>/{pairs,fields,probes,changes,clauses}.parquet and CHECKS.json, DIR/<edition>/labels/{kinds,frames,we,we_without,plural_size,relatives}.parquet,
 DIR/PIN.json, the two catalogue files, resolve.py, README.md, build.json and SHA256SUMS. Before it writes the hashes
 it runs resolve.py --check on what it packed. No Hebrew text and no translation is in the package. Nothing is uploaded.
+The pinned hebrew-nt-analysis (probe_diff.PIN) must have its published revision; a test package of a pin not yet
+published is made with --allow-dirty and says so on its card.
 """
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime
 import hashlib
 import json
@@ -22,6 +25,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 
 from macula import probe_diff as PD
+from macula import probe_fields as PF
 from macula import probe_labels as PL
 from macula import probe_relatives as PR
 from macula import probe_sets as PS
@@ -30,7 +34,7 @@ from macula import release_guard  # refuses TBTA and private inputs
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SCHEMA = 1
-VERSION = "v0.3"
+VERSION = "v0.4"
 REPO = "bcv-commons/hebrew-nt-probe-sets"
 LABELS = ("kinds", "frames", "we", "we_without", "plural_size", "relatives")      # the Greek side (`*_source`) stays here
 
@@ -49,6 +53,8 @@ def main() -> int:
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "shoresh/macula"], cwd=ROOT, text=True).strip()
     if dirty and not a.allow_dirty:
         raise SystemExit(f"uncommitted changes in shoresh/macula:\n{dirty}")
+    if not PD.PIN["revision"] and not a.allow_dirty:
+        raise SystemExit(f"hebrew-nt-analysis {PD.PIN['version']} has no published revision in probe_diff.PIN; publish it first")
     code = subprocess.check_output(["git", "log", "-1", "--format=%h"], cwd=ROOT, text=True).strip() + ("+uncommitted" if dirty else "")
     eds = list(PS.EDITIONS)
     if not a.no_rebuild:
@@ -56,11 +62,12 @@ def main() -> int:
         PR.build(eds)
         PS.build_pairs(eds)
         PS.build_changes(eds, True)
+        PF.build(eds)
     a.out.mkdir(parents=True, exist_ok=False)
     counts = {}
     for ed in eds:
         (a.out / ed / "labels").mkdir(parents=True)
-        for f in ("pairs.parquet", "probes.parquet", "changes.parquet", "clauses.parquet", "CHECKS.json"):
+        for f in ("pairs.parquet", "fields.parquet", "probes.parquet", "changes.parquet", "clauses.parquet", "CHECKS.json"):
             shutil.copyfile(PS.OUT / ed / f, a.out / ed / f)
         for f in LABELS:
             shutil.copyfile(PL.OUT / ed / f"{f}.parquet", a.out / ed / "labels" / f"{f}.parquet")
@@ -76,6 +83,12 @@ def main() -> int:
         null = [r for r in probes if fam[r["family"]].get("null")]
         probes = [r for r in probes if not fam[r["family"]].get("null")]      # the null changes are counted apart
         checks = json.loads((a.out / ed / "CHECKS.json").read_text(encoding="utf-8"))
+        before = {r["pair"]: r for r in pq.read_table(PS.PREVIOUS / ed / "pairs.parquet").to_pylist()}
+        now = pq.read_table(a.out / ed / "pairs.parquet").to_pylist()
+        same_pair = lambda o, r: all(o[k] == r[k] or (isinstance(o[k], list) and list(o[k]) == list(r[k] or [])) for k in o)  # noqa: E731
+        pairs_moved = {"before": len(before), "kept": sum(1 for r in now if r["pair"] in before and same_pair(before[r["pair"]], r)),
+                       "gone": dict(sorted(collections.Counter(o["dimension"] for k, o in before.items() if k not in {r["pair"] for r in now}).items())),
+                       "new": dict(sorted(collections.Counter(r["dimension"] for r in now if r["pair"] not in before).items()))}
 
         def per(rs):
             out = {}
@@ -87,8 +100,10 @@ def main() -> int:
                           "default_homograph_tanakh": sum(1 for r in d if r["homograph_tanakh"]),
                           "read": sum(1 for r in d if r["read_ok"] is not None), "read_as_meant": sum(1 for r in d if r["read_ok"])}
             return out
-        counts[ed] = {"families": per(probes), "null_families": per(null), "null": len(null), "null_default": sum(1 for r in null if r["default"]),
-                      "kept": sum(1 for r in probes if r["since"] != VERSION), "before": checks["ids"]["of the release before"],
+        counts[ed] = {"fields": checks["fields"]["families"], "fields_counts": checks["fields"]["counts"], "pairs_moved": pairs_moved,
+                      "fields_rows": pq.read_metadata(a.out / ed / "fields.parquet").num_rows,
+                      "families": per(probes), "null_families": per(null), "null": len(null), "null_default": sum(1 for r in null if r["default"]),
+                      "kept": checks["ids"]["kept"], "before": checks["ids"]["of the release before"],
                       "kept_unchanged": checks["ids"].get("kept, every column of the release before unchanged", 0),
                       "homograph": sum(1 for r in probes if r["homograph"]), "homograph_default": sum(1 for r in probes if r["default"] and r["homograph"]),
                       "homograph_tanakh": sum(1 for r in probes if r["homograph_tanakh"]),
@@ -154,11 +169,92 @@ def spread_table(c: dict) -> str:
     return "\n".join(out)
 
 
+def dims(d: dict) -> str:
+    return ", ".join(f"{v} `{k}`" for k, v in d.items()) or "none"
+
+
+FIELD_TITLE = {
+    "chain_position": "1. the wayyiqtol chain: first against later (the same subject switch, the narrator's clauses)",
+    "chain_switch": "1. the wayyiqtol chain: the same subject against another one (both later in their chain)",
+    "qatal_time": "2. qatal: time alone (aspect, mood and the rest held)",
+    "qatal_aspect": "2. qatal: aspect alone, complete against result",
+    "yiqtol_connective": "3. yiqtol: the connective alone (אִם, כִּי, אֲשֶׁר, none)",
+    "yiqtol_time": "3. yiqtol: future against present",
+    "participle_line_kind": "4. participle: line kind alone",
+    "participle_time": "4. participle: time alone",
+    "mood": "5. mood alone",
+    "purpose_word": "5. with and without לְמַעַן or פֶּן before the verb",
+    "object_definiteness": "6. the object with and without its article",
+    "object_who_kind": "6. the object a person against a thing",
+    "object_fronted": "6. the object before the verb against after it",
+    "lamed_predicate": "8. a clause of הָיָה with a לְ phrase against the verbless clause with that phrase as predicate",
+    "possessor_host": "9. the host of a possessor: a suffix on the noun, לְ with a suffix, שֶׁל",
+}
+
+
+def fields_section(c: dict) -> str:
+    s, m = c["heb_scg"]["fields"], c["heb_mod"]["fields"]
+    z = {"pairs": 0, "one_field": 0, "default": 0, "sites": 0, "contrast_one_field": {}, "no_finite_verb": 0}
+    rows = ["| family | `heb_scg` pairs | one field | default | sites | consonants / points / setting | no finite verb | "
+            "`heb_mod` pairs | one field | default | sites | consonants / points / setting | no finite verb |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    k = lambda x: " / ".join(str(x["contrast_one_field"].get(t, 0)) for t in ("consonants", "points", "context"))  # noqa: E731
+    for f in PF.FAMILIES:
+        x, y = s.get(f, z), m.get(f, z)
+        rows.append(f"| `{f}` | {x['pairs']} | {x['one_field']} | {x['default']} | {x['sites']} | {k(x)} | {x['no_finite_verb']} | "
+                    f"{y['pairs']} | {y['one_field']} | {y['default']} | {y['sites']} | {k(y)} | {y['no_finite_verb']} |")
+    titles = "\n".join(f"- `{f}`: {t}" for f, t in FIELD_TITLE.items())
+    sc, mc = c["heb_scg"]["fields_counts"], c["heb_mod"]["fields_counts"]
+    g = lambda d, key: d.get(key, 0)  # noqa: E731
+    return f"""## One-field pairs
+
+Research asked to see a set of fields one at a time. A family here pairs two real clauses that are alike in their
+words (the same words, or the words but one in a named way: `words_differ`) and whose clause marks are the same but
+for the one field; the frame the clause is said in (a quotation, a letter, the narrator) is held too. The clauses are
+of one segment and one to eight words. Of each group of alike clauses and pair of values the first two clauses (the
+surest) that hold every other field are taken, at most three pairs per group. `one_field` is the code's check through
+the difference function; `sites` counts the clauses. The varied field is the tagger's reading in most families
+(`field_basis` `model`): two places with the same words read differently are a pair, and some such readings are
+the tagger's mistakes (see below).
+
+{titles}
+
+{chr(10).join(rows)}
+
+**What could not be built, and why.** Where a family has few or no pairs the edition does not write two clauses that
+differ in that field alone; nothing is made to fill it. `qatal_aspect` and `yiqtol_time`: no two clauses with the
+same words (or the words but the verb) that differ in that value alone. `mood`: mood is said by the verb's form or a
+question word, so two clauses alike in their words seldom differ in it; the pairs found are readings of the tagger
+(Mark 8:19 and 8:20, both questions; 2 Corinthians 11:11 and 12:3, both statements), and none is in the default spread. `object_definiteness`, `object_who_kind`, `object_fronted`: the object's
+article, its noun's kind and its place change other things with them in nearly every pair of real clauses
+(`heb_scg` groups with two values: {g(sc, 'object_definiteness: art: groups with two values')}, {g(sc, 'object_who_kind: objnoun: groups with two values')}, {g(sc, 'object_fronted: order: groups with two values')}). The made families of v0.3 (`definiteness`,
+`swap_object_noun`, `null_order`) remain the probes for them. `lamed_predicate`: of the verbal clauses with a לְ
+phrase ({g(sc, 'lamed_predicate: verbal clauses with a לְ phrase'):,} and {g(mc, 'lamed_predicate: verbal clauses with a לְ phrase'):,}) {g(sc, 'lamed_predicate: verbal clauses with a verbless match, הָיָה')} and
+{g(mc, 'lamed_predicate: verbal clauses with a verbless match, הָיָה')} are a clause of הָיָה whose verbless twin the edition writes (`אֲשֶׁר הָיָה לָכֶם`, `אֲשֶׁר לָכֶם`); another
+verb with its verbless twin ({g(sc, 'lamed_predicate: verbal clauses with a verbless match, another verb')} and {g(mc, 'lamed_predicate: verbal clauses with a verbless match, another verb')}) says more than the copula and is not taken. The pairs of
+הָיָה keep `one_field` false: the verb brings its time with it (past against present), which is listed in
+`dimensions`. `possessor_host`: {g(sc, 'possessor_host: nouns with a possessor, suffix'):,} and {g(mc, 'possessor_host: nouns with a possessor, suffix'):,} nouns with a possessor suffix, {g(sc, 'possessor_host: nouns with a possessor, lamed')} and
+{g(mc, 'possessor_host: nouns with a possessor, lamed')} with לְ and a suffix after them, none with שֶׁל in a short clause; the same noun with the same possessor in two
+hosts stands {g(sc, 'possessor_host: a noun with the same possessor in two hosts anywhere (the rest of the clause free)')} and {g(mc, 'possessor_host: a noun with the same possessor in two hosts anywhere (the rest of the clause free)')} times anywhere, and the pairs whose other words agree are not
+the same construction (`עֵינֵיכֶם` your eyes, `עֵינַיִם לָכֶם` you have eyes): `one_field` false.
+
+**Read by the building agent** (a language model, not a person; up to 15 pairs per family, against the Hebrew):
+the chain pairs are what they say (`וַיִּקְרָא` after a qatal against the same word after a wayyiqtol, John 1:15 and
+7:37), and so are the subject switches (John 1:23 John answers the priests, 1:26 `וַיַּעַן ... וַיֹּאמַר`); the
+connective pairs are good minimal pairs (`כִּי יְשַׁלַּח אִישׁ אִשְׁתּוֹ`, `אִם יְשַׁלַּח אִישׁ אִשְׁתּוֹ`, Matthew 5:31-32);
+`object_fronted` has one, `וְזֶרַע לֹא הִשְׁאִיר` against `וְלֹא הִשְׁאִיר זֶרַע` (Matthew 22:25, Mark 12:20). Where the
+same words stand in two parallel passages and the tagger reads the time or line kind differently (`אֲשֶׁר קָטֹנְתִּי`,
+Luke 3:16 and Matthew 3:11), the contrast is the tagger's, not the Hebrew's: such pairs have `contrast_in` `context`
+and `field_basis` `model`, and the default takes them after the pairs whose letters differ.
+"""
+
+
 def card(c: dict) -> str:
     s, m = c["heb_scg"], c["heb_mod"]
     pin = PD.PIN
     configs = "".join(f"- config_name: {t}_{ed}\n  data_files: {ed}/{t}.parquet\n" for ed in ("heb_scg", "heb_mod")
-                      for t in ("pairs", "probes", "changes", "clauses"))
+                      for t in ("pairs", "fields", "probes", "changes", "clauses"))
+    rev = f"revision `{pin['revision'][:8]}`" if pin["revision"] else "**a test build: this version of it is not yet published**"
     fam = lambda e, f, k: e["families"].get(f, e["null_families"].get(f, {})).get(k, 0)  # noqa: E731
     return f"""---
 license: cc-by-sa-4.0
@@ -180,7 +276,7 @@ grammar. The clauses are those of two Hebrew New Testaments: Salkinson-Ginsburg 
 first and last word; a changed word is a pointer to a real word of the same edition that has the wanted form (a
 donor). The text is made from the word table of
 [bcv-commons/hebrew-nt-analysis](https://huggingface.co/datasets/bcv-commons/hebrew-nt-analysis) ({pin['version']},
-revision `{pin['revision'][:8]}`; `<edition>/words.parquet`, the same file since v0.8; `PIN.json` has its SHA-256)
+{rev}; `<edition>/words.parquet`, the same file since v0.8; `PIN.json` has its SHA-256)
 with `resolve.py`, which stands alone:
 
 ```
@@ -191,8 +287,9 @@ python resolve.py heb_scg/words.parquet heb_scg pr:heb_scg:000042 --plain
 | | `heb_scg` | `heb_mod` |
 |---|---|---|
 | real pairs | {s['pairs']:,} | {m['pairs']:,} |
+| one-field pairs (`fields`, new in v0.4) | {s['fields_rows']:,} | {m['fields_rows']:,} |
 | made probes (without the null changes) | {s['probes']:,} | {m['probes']:,} |
-| of these, standing as in v0.2 with the same id | {s['kept']:,} of {s['before']:,} | {m['kept']:,} of {m['before']:,} |
+| probes of v0.3 (the null changes too) standing with the same id | {s['kept']:,} of {s['before']:,} | {m['kept']:,} of {m['before']:,} |
 | changes of the catalogue that have probes | {s['changes']:,} | {m['changes']:,} |
 | probes marked `default` | {s['default']:,} | {m['default']:,} |
 | of these, read back by the layer model | {s['read']:,} | {m['read']:,} |
@@ -214,7 +311,8 @@ every language is which changes matter; see "Limits".
 - word `scg:` (Salkinson-Ginsburg) or `del:` (Delitzsch) + book number (2 digits, `PIN.json` `books`), chapter (3),
   verse (3), word (3); the word is the row of the word table with `i` = word - 1;
 - word part `<word id>.<part>`, the part counted from 1 (the word table's `part` + 1);
-- pair `pp:<edition>:<n>`, probe `pr:<edition>:<n>`. From v0.2 on, a pair or probe that stands as it stood (the same
+- pair `pp:<edition>:<n>`, one-field pair `pf:<edition>:<n>` (v0.4; numbered anew in each version until research has
+  read them), probe `pr:<edition>:<n>`. From v0.2 on, a pair or probe that stands as it stood (the same
   place, edits and text) keeps its number; a new one is numbered after the last of the release before, and a number
   that is gone is not given again. The numbers of v0.1 are not those of v0.2.
 
@@ -240,12 +338,33 @@ Every probe lies within one verse: its clause, the clause above it, and every wo
 | `plain_differs` | the two texts differ without points |
 | `a_check`, `b_check` | the first 8 hex digits of the SHA-256 of each clause's text |
 
+**`fields`** (new in v0.4): two real clauses that differ in one named field and are the same in every other: the
+fields research asked to see one at a time. Nothing is made: both clauses are the edition's. See *One-field pairs*.
+
+| column | |
+|---|---|
+| `pair`, `a`, `b`, `family` | the pair's id, the two clauses, the family (below) |
+| `field`, `from`, `to` | the field varied (a clause mark of the clause scheme, or one read from the words: `object_article`, `object_kind`, `possessor_host`) and its value in `a` and in `b` |
+| `held` | the fields checked to be the same in both: every clause mark of the scheme and the frame the clause is said in, but the field, what goes with it, the chain's id and place, and the marks of `marks_differ` |
+| `marks_differ` | marks that rest on the neighbours or follow from the words (`relation`, `transitivity`, `pattern`, `rule`, `neg_scope`), where they differ: listed, not held |
+| `words_differ` | how the words of the two clauses may differ in the family: `exact` (the same words), `verb` (the predicate's lexeme, nothing else), `cj` (the connective that opens the clause), `art` (the object's article), `objnoun` (the object's noun), `order` (the same words in another order), `verb_dropped` (the verb of a clause of `הָיָה`), `host` |
+| `dimensions` | what the difference function of `probe_dimensions.toml` names between the two clauses |
+| `one_field` | the difference function finds no other difference in the words than `words_differ` allows, and every held field is the same |
+| `carrier` | `verse`: the same words, the contrast is in the setting and the model must be given the verses; `clause`: the words differ |
+| `contrast_in` | where the two clauses differ: `consonants`, `points` (only in the vowel points), `context` (in neither: the setting alone) |
+| `expected_kind` | what a target should change, a code: `sequence_marker`, `subject_reference`, `tense`, `aspect`, `conjunction`, `mood`, `purpose_link`, `object_marking`, `word_order`, `copula`, `possession` |
+| `moves` | research's feature numbers, as in `pairs` |
+| `field_basis` | the basis of the field in the two clauses: `model` (the tagger's reading), `derived` (by rule), `words` (read here from the words) |
+| `no_finite_verb` | one of the two clauses has no finite verb (a participle, an infinitive, a verbless clause): the place research's pilot found answered otherwise |
+| `default` | in the default spread: one-field pairs of sureness 0.8 and more, at most 60 per family, one per clause `a`; consonant-differing pairs first, then points, then the setting |
+| `sure`, `known_words`, `a_check`, `b_check` | as in `pairs` |
+
 **`probes`**: a place with one change made by code.
 
 | column | |
 |---|---|
 | `probe`, `clause` | the probe's id and the place |
-| `since` | the version the probe has stood in as it is: `v0.2` (its id is that release's) or `{VERSION}` |
+| `since` | the version since which the probe has stood as it is (its id is that release's), or `{VERSION}` |
 | `clause_above` | for a probe on a noun with its relative clause: the clause the noun stands in. The place is then that clause followed by `clause` (the relative clause); `at` is the noun |
 | `family`, `change` | the family of `probe_changes.toml` and the change (`subject_person:3>1`, `swap_object_noun:>אָדָם`, `add_negator`) |
 | `dimension`, `from`, `to`, `moves` | as in `pairs`; `none` for a null change |
@@ -302,7 +421,27 @@ The null changes, counted apart:
 
 {family_table(c, "null_families")}
 
-## Changes from v0.2
+{fields_section(c)}
+
+## Changes from v0.3
+
+- **Built on hebrew-nt-analysis {pin['version']}** (v0.3 had v0.11): the speech tables mended in v0.12 and v0.13, the
+  clause scheme file 0.7 with the wayyiqtol chain (`wayyiqtol_pos`, `wayyiqtol_chain`, `wayyiqtol_ord`: context marks
+  for the difference function, like `line_kind`). The word table is the same file, so are the hashes. What the move
+  shifts in the families of v0.3: of the real pairs {s['pairs_moved']['kept']:,} of {s['pairs_moved']['before']:,}
+  (`heb_scg`) and {m['pairs_moved']['kept']:,} of {m['pairs_moved']['before']:,} (`heb_mod`) stand with their ids and
+  every column; gone {dims(s['pairs_moved']['gone'])} and {dims(m['pairs_moved']['gone'])}, new {dims(s['pairs_moved']['new'])} and
+  {dims(m['pairs_moved']['new'])} (the hearers of the mended speeches). Of the made probes {s['kept']:,} of {s['before']:,} and
+  {m['kept']:,} of {m['before']:,} (the null changes too) stand with their ids ({s['kept_unchanged']:,} and
+  {m['kept_unchanged']:,} with every column of v0.3 unchanged); no probe is new.
+- **One-field pairs** (`fields`, families below): every row has an expected kind a reader can test on the target side,
+  says where its contrast shows (`contrast_in`), and is marked where a clause has no finite verb.
+- What research's report on v0.3 asked to keep stays: the homograph columns (donors with another reading cost
+  nothing measurable), `stem_voice` as it is, `subject_gender` with 90 rows per change.
+- **Research's item 7 needs nothing new**: the made family `swap_subject_noun` (a person where a thing stood and the
+  other way) is the probe for it.
+
+## Changes in v0.3 (from v0.2)
 
 - Built on hebrew-nt-analysis {pin['version']}: the speech table with quotations inside quotations, the frame labels
   of the clause scheme (0.4). The word table is unchanged, so are the hashes. {s['kept']:,} of {s['before']:,}

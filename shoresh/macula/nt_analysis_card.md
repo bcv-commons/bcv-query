@@ -106,6 +106,7 @@ each pronoun, pronoun suffix and finite verb has its referent (an id shared alon
 | New in v0.4 | `stem` in `features.parquet` (its other columns unchanged, value for value); `speech.parquet`, `entities.parquet` per edition |
 | New in v0.5 | `referents.parquet` per edition; every other file unchanged |
 | New in v0.6 | `speech.parquet` from the mended addressees layer (bcv-commons/addressees v0.2); `referents.parquet` rebuilt on it; every other file unchanged |
+| New in v0.14 | **Scheme file 0.7: the wayyiqtol chains.** `scheme/clauses.parquet` has three new columns, `wayyiqtol_pos` (with `wayyiqtol_pos_basis`, `wayyiqtol_pos_p`), `wayyiqtol_chain` and `wayyiqtol_ord`: a clause whose verb is a wayyiqtol is the first of its chain (רֹאשׁ הַשַּׁלְשֶׁלֶת) or goes on with one (הֶמְשֵׁךְ הַשַּׁלְשֶׁלֶת); see *The clause scheme*. Every other column of the table, the scheme's other five tables and every other file are those of v0.13, `words.parquet` byte for byte |
 | New in v0.13 | **Leftovers of the speech tables.** `speech.parquet` follows the Greek clause layout v0.10 and bcv-commons/addressees v0.6: seven more speeches the speaker data had cut in two are one (Luke 21:29-36, John 4:34-38, Acts 3:12-26, Acts 13:16-41, Hebrews 3:7-11, Revelation 17:7-18, 22:12-16); six pairs of turns it had joined across a verbless ὁ δέ are two again (Acts 9:5, 9:10-11, 19:2, 25:22, Luke 7:40, Hebrews 1:7-8); 23 quotations inside others start after the ὅτι that leads into them, so **their id in `quote` and `quote_around` is the next word's**; three quotations are new (Matthew 26:18 at a third level, John 4:17, 9:41); and a segment with as many words in one quotation as in another goes to the one its linked words stand in (60 segments in the two editions; Acts 22:19 the same in both now). 279 rows of `heb_scg` and 280 of `heb_mod` change and 28 and 31 are new, the verses between the joined parts; `referents.parquet` (398 and 349 rows) and `scheme/added.parquet` are rebuilt on it. Every other file is that of v0.12, `words.parquet` byte for byte |
 | New in v0.12 | **Mends of the speech tables.** `speech.parquet` follows the Greek clause layout v0.9 and bcv-commons/addressees v0.5: the seven letters of Revelation 2-3 are quotations of their own inside the speech of 1:17-3:22 (level 2; their speaker the one who dictates, their hearer the angel of each church); Paul's defence, Acts 22:3-21, is one speech again (22:13 stood in no quotation, and what Paul answers in 22:19 was Ananias's); a segment whose words divide between a quotation and one inside it has a row (John 19:21 in `heb_mod`). 331 rows of `heb_scg` and 324 of `heb_mod` change (Revelation 1-3 and Acts 22, but for three rows) and 12 are new in each; `referents.parquet` (145 and 129 rows) and the scheme's `added` table (53 and 55 rows) are rebuilt on it. **Scheme file 0.6** (v0.11 had 0.4; see *The clause scheme*): for a reader of these tables one thing changes, `scheme/added.parquet` has two new columns, `role_basis` and `role_p`. Every other file unchanged, `words.parquet` byte for byte |
 | New in v0.11 | **Frame labels** (`frame_role`, with `frame_role_basis` and `frame_role_p`) on subjects, objects and unsaid subjects in `scheme/constituents.parquet` and `scheme/added.parquet`, looked up in the Tanakh's own labels and left empty where the Tanakh does not settle one; scheme file version 0.4 (the frame label has a basis). Every other file and column unchanged |
@@ -414,7 +415,7 @@ John, Acts, Hebrews and Revelation. In the scheme's `added` table 56 rows of `he
 The two editions check each other (`editions_agree`): where both have an entity on parts tied to the same Greek word, `linked`
 rows agree in 99.8%, `speech` rows in 92-93% (v0.13: 92.9% of 366 parts and 91.7% of 374; v0.12: 93.0% of 373 parts and 91.9% of 381; v0.10 91-92%, 93-94% before), `model` rows in 73%. A `model` row whose `editions_agree` is false is the first to doubt.
 
-## The clause scheme (v0.9, frame labels in v0.11, scheme file 0.6 in v0.12; `scheme/`)
+## The clause scheme (v0.9, frame labels in v0.11, scheme file 0.6 in v0.12, 0.7 in v0.14; `scheme/`)
 
 One form for the clause level, the same for the Tanakh
 ([bcv-commons/tanakh-clause-scheme](https://huggingface.co/datasets/bcv-commons/tanakh-clause-scheme)) and for each Hebrew New
@@ -428,6 +429,34 @@ another clause is now worked out, and takes the possessor rows and their values 
 had. In the tables here nothing changes but the two new columns of `added`: `role_basis` is `derived` in every row (a finite
 verb in a clause with no subject said), `role_p` is empty. No other column is new and no value changes for this reason. Use
 the scheme file and the validator of the same release as the tables: 0.4 does not know the two columns, and 0.6 asks for them.
+
+**Scheme file 0.7 (v0.14): the place of a wayyiqtol in its chain.** A chain is the wayyiqtol clauses that follow one another
+in one voice: the narrator's, or one quotation's (`speech.parquet`; a chain does not run from a speech into the words around
+it, and the words of a speech between two clauses of the narrator do not break the narrator's chain). A clause with a
+`parent`, or one whose `relation` says it hangs on another (a כִּי clause, a purpose, relative, temporal or conditional
+clause, a complement, a vocative), or one with no predicate (`pred_kind` none), neither stands in a chain nor breaks it. Any other clause that is no wayyiqtol (a qatal, a
+participle, a verbless clause, a yiqtol, a weqatal) ends it, unless it stands deeper than the chain's last clause; the clause
+level does not part a chain, since a clause of a coordination may stand deeper than the one before it. A book ends every
+chain, a verse or a chapter does not, and וַיְהִי counts as a wayyiqtol. A wayyiqtol of a verb of saying (אָמַר, עָנָה, דִּבֶּר,
+קָרָא, צִוָּה, שָׁאַל, הִגִּיד) that the speech table puts first in the quotation it brings in is its inquit, in the voice around
+it. `wayyiqtol_pos` is `derived` from the verb form of `words.parquet` (the tagger's, unchecked) and the quotations of
+`speech.parquet`; `wayyiqtol_chain` is the id of the chain's first clause, `wayyiqtol_ord` the clause's place from 1. The
+same columns, by the same rule, are in the Tanakh's tables (tanakh-clause-scheme v0.4).
+
+| | `heb_scg` | `heb_mod` |
+|---|---|---|
+| wayyiqtol clauses in a chain | @SCG_CHAIN_CLAUSES@ | @MOD_CHAIN_CLAUSES@ |
+| chains (of one clause; of five or more) | @SCG_CHAIN_CHAINS@ (@SCG_CHAIN_SINGLE@; @SCG_CHAIN_FIVE@) | @MOD_CHAIN_CHAINS@ (@MOD_CHAIN_SINGLE@; @MOD_CHAIN_FIVE@) |
+| clauses that go on with a chain | @SCG_CHAIN_LATER@ | @MOD_CHAIN_LATER@ |
+| the longest chain | @SCG_CHAIN_LONGEST@ | @MOD_CHAIN_LONGEST@ |
+
+Read against the Hebrew by the builder's author, a language model, not by a person: 20 chains of each edition and 20 of the
+Tanakh, with the clauses around them. What it found wrong comes from the inputs, not the rule: in `heb_mod`, which has no
+vowel points, the tagger reads some weyiqtol forms in speech as wayyiqtol (ויצא in Mark 7:19, ויגדלו in Matthew 13:30,
+ויכרתו in Galatians 5:12, ויאסף in John 4:36, וישלח in Luke 10:2: five of the twenty chains read), which makes one-clause
+chains inside speeches; `heb_mod` has 805 wayyiqtol clauses in a quotation where `heb_scg` has 534. Prefer the narrator's
+chains of `heb_mod`. A verse that the speech data does not have (Acts 24:7, not in the Greek text it follows) stands in no
+quotation, so its wayyiqtols join the narrator's chain.
 
 | | `heb_scg` | `heb_mod` |
 |---|---|---|

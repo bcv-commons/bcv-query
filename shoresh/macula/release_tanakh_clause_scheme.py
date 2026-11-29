@@ -18,7 +18,8 @@ them).
 From v0.3 on the tables hold the Tanakh's Aramaic too (edition `arc`), the role of an argument named in another clause
 is worked out (`added.role` with its basis), and no row is a possessor not mentioned: scheme file 0.6 or later; tables of an
 earlier scheme, without the Aramaic or with a possessor row are refused. An Aramaic clause must have no time, aspect or
-line kind (clause_scheme.ARAMAIC_NOT_TAKEN): the check is made here again on what is packaged.
+line kind (clause_scheme.ARAMAIC_NOT_TAKEN): the check is made here again on what is packaged. From v0.4 the clauses have
+their place in a wayyiqtol chain (scheme file 0.7, clause_scheme.wayyiqtol_chains); tables of an earlier scheme are refused.
 """
 from __future__ import annotations
 
@@ -43,7 +44,7 @@ from macula import release_guard  # refuses TBTA and private inputs
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-VERSION = "v0.3"
+VERSION = "v0.4"
 REPO = "bcv-commons/tanakh-clause-scheme"
 TABLES = ("clauses", "segments", "constituents", "added", "orders", "source_groups")
 K1_READ = ("clauses.parquet", "constituents.parquet", "added.parquet", "orders.parquet", "pieces.parquet", "words.parquet",
@@ -87,10 +88,11 @@ def main() -> int:
             CS.tanakh_export()
     scheme = tomllib.loads(SCHEME_FILE.read_text(encoding="utf-8"))
     editions = set(pq.read_table(SRC / "clauses.parquet", columns=["edition"]).column(0).to_pylist())
-    if not CS.with_roles(scheme["version"]) or CS.with_possessors(scheme["version"]) or editions != set(EDITIONS):
-        raise SystemExit(f"{VERSION} is the Tanakh with its Aramaic, the roles of `added` worked out and no possessor rows: {SRC} "
-                         f"has the editions {sorted(editions)} under scheme {scheme['version']} (build with clause_scheme.py "
-                         f"tanakh-export from scheme {max(CS.SCHEME_ROLES, CS.SCHEME_NO_POSSESSORS)} on)")
+    if not CS.with_roles(scheme["version"]) or CS.with_possessors(scheme["version"]) or not CS.with_chains(scheme["version"]) \
+            or editions != set(EDITIONS):
+        raise SystemExit(f"{VERSION} is the Tanakh with its Aramaic, the roles of `added` worked out, no possessor rows and the "
+                         f"wayyiqtol chains: {SRC} has the editions {sorted(editions)} under scheme {scheme['version']} (build "
+                         f"with clause_scheme.py tanakh-export from scheme {CS.SCHEME_CHAINS} on)")
     a.out.mkdir(parents=True, exist_ok=False)
     (a.out / "data").mkdir()
     shutil.copy(SCHEME_FILE, a.out / "clause-scheme.toml")
@@ -147,6 +149,16 @@ def main() -> int:
         model.update({r["clause"]: set(json.loads(r["marks_model"])) for r in t if r["marks_model"] and r["marks_model"] != "{}"})
     model_left = {"hbo": sum(1 for r in cl if r["edition"] == "hbo" and r["source_clause"] in model),
                   "arc_mood": sum(1 for r in cl if r["edition"] == "arc" and "mood" in model.get(r["source_clause"], ()))}
+    chained = [r for r in cl if r["wayyiqtol_chain"]]
+    size = {}
+    for r in chained:
+        size[r["wayyiqtol_chain"]] = size.get(r["wayyiqtol_chain"], 0) + 1
+    chains = {ed: {"clauses": sum(1 for r in chained if r["edition"] == ed),
+                   "chains": sum(1 for c in size if c.split(":")[1] == ed),
+                   "later": sum(1 for r in chained if r["edition"] == ed and r["wayyiqtol_ord"] > 1),
+                   "single": sum(1 for c, v in size.items() if c.split(":")[1] == ed and v == 1),
+                   "five": sum(1 for c, v in size.items() if c.split(":")[1] == ed and v >= 5),
+                   "longest": max([v for c, v in size.items() if c.split(":")[1] == ed] or [0])} for ed in EDITIONS}
     added = rows["added"].to_pylist()
     if any(r["role"] == "poss" or r["who_reason"] == "guess" for r in added):
         raise SystemExit("added: a possessor row; this version is to hold none")
@@ -174,7 +186,7 @@ def main() -> int:
          "who": sum(1 for v in rows["added"].column("who").to_pylist() if v),
          "arc": arc, "arc_marks": arc_marks, "arc_cols": arc_cols, "model_left": model_left, "cross": cross,
          "added_role": sum(1 for v in rows["added"].column("role").to_pylist() if v), "roles": roles_n,
-         "possessors_out": account["added rows left out, a possessor not mentioned"]}
+         "possessors_out": account["added rows left out, a possessor not mentioned"], "chains": chains}
     (a.out / "README.md").write_text(card(n, scheme["version"], pin), encoding="utf-8")
     files = sorted(x for x in a.out.rglob("*") if x.is_file())
     meta = {"version": VERSION, "repo": REPO, "built": datetime.date.today().isoformat(), "code": commit, "licence": "CC BY-SA 4.0",
@@ -198,6 +210,7 @@ def card(n: dict, scheme_version: str, pin: dict) -> str:
     hebrew_rule = sum(v for k, v in role_left.items() if k.startswith("hebrew_"))
     row = lambda t, what: f"| `{t}` | {n[t]:,} | {n[t] - arc[t]:,} | {arc[t]:,} | {what} |"
     rh, ra, out = n["roles"]["hbo"], n["roles"]["arc"], n["possessors_out"]
+    ch, cacc = n["chains"], acc["wayyiqtol chains"]
     given = acc["roles given to added rows"]
     step = lambda ed, *names: sum(v for k, v in given.items() if k.startswith(f"{ed}: ") and k.split(": ", 1)[1] in names)
     return f"""---
@@ -242,7 +255,12 @@ No text is carried: words are ids of MACULA Hebrew. No English: meaning categori
 `clause-scheme.toml` is the whole definition: every table, column, kind of column, value set and join.
 `python validate_scheme.py clause-scheme.toml data` checks the tables against it (needs pyarrow only).
 
-**Changes in v0.3.** Three things; the scheme file is version {scheme_version} (v0.2 had 0.4).
+**Changes in v0.4.** One: the scheme file is version {scheme_version} (v0.3 had 0.6), and `clauses` has three new
+columns, the place of a wayyiqtol clause in its chain: `wayyiqtol_pos` (with `wayyiqtol_pos_basis` and `wayyiqtol_pos_p`),
+`wayyiqtol_chain` and `wayyiqtol_ord` (see *Wayyiqtol chains*). Every other column of `clauses` and the other five tables are
+those of v0.3, value for value and in the same order.
+
+**Changes in v0.3.** Three things; the scheme file was version 0.6 (v0.2 had 0.4).
 
 1. **The Aramaic of the Tanakh is in the tables** (see *The Aramaic*), as added rows. In `clauses`, `segments`,
    `constituents`, `orders` and `source_groups` every row of v0.2 is here unchanged, value for value and in the same order,
@@ -307,6 +325,40 @@ share counted on the Tanakh (see *The role of an unsaid argument*).
   `form`, `person`, `number`, `gender`, `antecedent` (the part that names it), `who` ({n['who']:,} rows) with `who_reason`.
 - **`orders`**: for each relation of MACULA's tree between two word classes, how often the dependent stands before and after its
   head, how many places go against the commoner order, and up to three places. Counted for each language by itself.
+
+## Wayyiqtol chains
+
+A chain is the wayyiqtol clauses that follow one another in one voice: the narrator's, or one quotation's, as the Hebrew
+clause layout ({cacc['layout']}) has the quotations; a chain does not run from a speech into the words around it, and the
+words of a speech between two clauses of the narrator do not break the narrator's chain. A clause with a `parent`, or one
+whose `relation` says it hangs on another (a כִּי clause, a purpose, relative, temporal or conditional clause, a complement, a
+speech's words, a vocative), or one with no predicate (`pred_kind` none: a phrase the cut sets apart, as the second object
+of Genesis 22:3, וְאֵת יִצְחָק בְּנוֹ), neither stands in a chain nor breaks it. Any other clause that is no wayyiqtol (a qatal, a
+participle, a verbless clause, a yiqtol, a weqatal) ends it, unless it stands deeper than the chain's last clause: the clause
+level (`depth`) does not part a chain, because MACULA's tree sets a clause of a coordination deeper than the one before it
+(Genesis 22:3 has its wayyiqtols at three depths). A book ends every chain; a verse, a chapter or a paragraph does not.
+וַיְהִי counts as a wayyiqtol. A wayyiqtol of a verb of saying (אָמַר, עָנָה, דִּבֶּר, קָרָא, צִוָּה, שָׁאַל, הִגִּיד) that the
+layout puts first in the quotation it brings in is that quotation's inquit and stands in the voice around it
+({cacc.get('inquits drawn into the quotation they open (the voice around it)', 0)} clauses).
+
+`wayyiqtol_pos` is רֹאשׁ הַשַּׁלְשֶׁלֶת (the first of a chain) or הֶמְשֵׁךְ הַשַּׁלְשֶׁלֶת (one after another wayyiqtol), basis
+`derived` (MACULA's verb type and the layout's quotations); `wayyiqtol_chain` is the clause id of the chain's first clause;
+`wayyiqtol_ord` the clause's place in it, from 1. A wayyiqtol clause with a parent has none ({cacc['wayyiqtol clauses with a parent (in no chain)']}).
+
+| Hebrew | |
+|---|---|
+| wayyiqtol clauses in a chain | {ch['hbo']['clauses']:,} |
+| chains (of one clause; of five or more) | {ch['hbo']['chains']:,} ({ch['hbo']['single']:,}; {ch['hbo']['five']:,}) |
+| clauses that go on with a chain | {ch['hbo']['later']:,} |
+| the longest chain | {ch['hbo']['longest']} |
+
+The Aramaic has no wayyiqtol form{'' if not ch['arc']['clauses'] else f" but in {ch['arc']['clauses']} clauses"}: no Aramaic clause is in a chain.
+
+Of the wayyiqtol clauses {cacc['wayyiqtol clauses in a quotation']:,} stand in a quotation. Read against the Hebrew by the
+builder's author, a language model, not by a person: 20 chains with the clauses around them (Exodus 19:20-20:1 runs over
+the speeches between its clauses; Judges 9:8-15, the fable, alternates the trees' and the plants' turns; Joshua 24:6-9 is a
+chain of 18 inside Joshua's speech). One fault was found and mended: a phrase the cut sets apart ended a chain
+(Genesis 22:3), so a clause with no predicate no longer does.
 
 ## The role of an unsaid argument
 
@@ -383,6 +435,7 @@ the determined state counts as the article does); the unsaid arguments ({arc['ad
 | `sem_role` | bcv-commons/argument-roles (MACULA's frames read with the UBS dictionaries' senses) | CC BY-SA 4.0 |
 | `ref_status`, `ref_form` | bcv-commons/reference-status | CC BY-SA 4.0 |
 | `added` | MACULA's subject references and frames, read with the layers above | CC BY-SA 4.0 |
+| `wayyiqtol_pos`, `wayyiqtol_chain`, `wayyiqtol_ord` | MACULA's verb type and the quotations of bcv-commons/hebrew-clause-layout, by rule | CC BY-SA 4.0 |
 | `added.who` | [ACAI](https://github.com/Clear-Bible/ACAI) entities (Clear Bible), as codes | CC BY-SA 4.0 |
 | **This dataset as a whole** | bcv-commons | **CC BY-SA 4.0** |
 | `clause-scheme.toml`, `validate_scheme.py` | bcv-commons | MIT |

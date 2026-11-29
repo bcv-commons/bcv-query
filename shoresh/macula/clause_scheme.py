@@ -933,7 +933,8 @@ def scheme_e2e(plain, tree="scheme"):
 
 
 # ---------------------------------------------------------------- the scheme file and the Tanakh in its shape
-SCHEME_VERSION = "0.6"
+SCHEME_VERSION = "0.7"
+SCHEME_CHAINS = "0.7"             # from this version on a clause whose verb is a wayyiqtol has its place in its chain
 SCHEME_ARAMAIC = "0.5"            # from this version on the Tanakh's tables hold its Aramaic too (edition `arc`)
 SCHEME_ROLES = "0.6"              # from this version on `added.role` has a basis: the Tanakh's rows named elsewhere take a role
 SCHEME_NO_POSSESSORS = "0.6"      # from this version on no table holds a possessor not mentioned (the Tanakh's rows were a
@@ -965,6 +966,135 @@ def with_roles(version=None):
 
 def with_possessors(version=None):
     return _version(version or SCHEME_VERSION) < _version(SCHEME_NO_POSSESSORS)
+
+
+def with_chains(version=None):
+    return _version(version or SCHEME_VERSION) >= _version(SCHEME_CHAINS)
+
+
+# the place of a wayyiqtol clause in its chain (scheme 0.7): the value set's codes and the Hebrew terms the tables hold
+CHAIN_TERMS = [{"code": "first", "term": "רֹאשׁ הַשַּׁלְשֶׁלֶת"}, {"code": "later", "term": "הֶמְשֵׁךְ הַשַּׁלְשֶׁלֶת"}]
+CHAIN_COLUMNS = ("wayyiqtol_pos", "wayyiqtol_chain", "wayyiqtol_ord")
+# the relations (the clause mark `relation`, its codes in the Tanakh build's categories.toml) of a clause that hangs on
+# another though the cut gives it no parent: such a clause does not end a chain (a `כִּי` clause after a wayyiqtol, a
+# purpose, a relative or temporal clause, the words of a speech the speech layer does not hold)
+CHAIN_SUBORDINATE = ("causal", "complement", "conditional", "embedded", "purpose", "relative", "temporal", "speech", "vocative")
+
+
+# verbs of saying (Strong's numbers): אָמַר, עָנָה, דִּבֶּר, קָרָא, צִוָּה, שָׁאַל, הִגִּיד. A wayyiqtol of one of them that is the
+# first clause of a quotation is the inquit the speech layer has drawn into the words it brings in
+SAYING = (559, 6030, 1696, 7121, 6680, 7592, 5046)
+
+
+def saying(lexeme):
+    """whether a lexeme (`hbo:0559`, `0559`, `559a`) is one of SAYING"""
+    d = ""
+    for ch in strong(lexeme):
+        if not ch.isdigit():
+            break
+        d += ch
+    return bool(d) and int(d) in SAYING
+
+
+def chain_subordinate():
+    """the Hebrew terms of CHAIN_SUBORDINATE, as the clause tables hold the relation"""
+    import tomllib
+    vals = tomllib.loads((K1 / "hbo" / "categories.toml").read_text())["clauses"]["relation"]["values"]
+    return {v["term"] for v in vals if v["code"] in CHAIN_SUBORDINATE}
+
+
+def wayyiqtol_chains(clauses, first_w, form_of, voice_of, subordinate=None, saying_of=None):
+    """the chains of wayyiqtol clauses, written into the clause rows (`clauses`, dicts of the scheme's clauses table):
+    `wayyiqtol_pos` (the term of `first` or `later`, basis `derived`), `wayyiqtol_chain` (the id of the chain's first
+    clause) and `wayyiqtol_ord` (the clause's place in it, from 1). Only a clause whose predicate is a wayyiqtol gets
+    them.
+
+    A chain is read from the Hebrew alone: the wayyiqtol clauses that follow one another in one voice (the narrator's,
+    or one quotation's: a chain does not run from a speech into the words around it or into another speech, and the
+    words of a speech between two clauses of the narrator do not break the narrator's chain), with no other clause of
+    that voice between them that ends it. The clause level (`depth`) does not part a chain: MACULA's trees, and the
+    tagger after them, set a clause of a coordination deeper than the one before it (Genesis 22:3 has its wayyiqtols at
+    three depths), so a wayyiqtol at any depth goes on with the open chain of its voice; a clause that is no wayyiqtol
+    and stands deeper than the chain's last clause (a verbless clause that goes on with the verb before it) does not
+    end it. A clause with a `parent` (a
+    subordinate clause: a relative clause, an infinitive's, a clause that completes a verb) neither stands in a chain
+    nor breaks one, and nor does a clause without a parent whose relation says it hangs on another (CHAIN_SUBORDINATE:
+    a `כִּי` clause, a purpose, relative, temporal or conditional clause, a complement, a speech's words the speech layer
+    has not marked), and nor does a clause with no predicate (`pred_kind` none: a phrase the cut sets apart, the
+    second object of Genesis 22:3 `וְאֵת יִצְחָק בְּנוֹ`); any other clause that is not a wayyiqtol (a qatal, a participle, a nominal clause, a yiqtol, a
+    weqatal, ...) at the depth of the chain's last clause or above ends the chain. A book ends every chain. Neither a
+    verse, a chapter nor a paragraph does: the Hebrew New Testaments have no paragraph marks to read, and a narrative goes on over a
+    chapter's end. `וַיְהִי` is a wayyiqtol like any other. A wayyiqtol of a verb of saying (SAYING) that is the first
+    clause of its quotation is the inquit, which a speech layer may draw into the words it brings in: it stands in the
+    voice around that quotation (the innermost quotation that holds it, or the narrator).
+
+    `first_w`: {clause id: (chapter, verse, first word of its first segment)} to order the clauses of a book;
+    `form_of(row)`: the verb form of the clause's predicate (`wayyiqtol`, `qatal`, ...) or None; `voice_of(clause id)`:
+    the quotation the clause stands in, or None (the narrator); `subordinate`: the relation terms of a clause that
+    hangs on another (default chain_subordinate()); `saying_of(row)`: whether the predicate is a verb of saying (none
+    is, by default). Returns counts."""
+    term = {t["code"]: t["term"] for t in CHAIN_TERMS}
+    subordinate = chain_subordinate() if subordinate is None else subordinate
+    n = collections.Counter()
+    by_book = collections.defaultdict(list)
+    for r in clauses:
+        for k in CHAIN_COLUMNS + ("wayyiqtol_pos_basis", "wayyiqtol_pos_p"):
+            r[k] = None
+        by_book[r["book"]].append(r)
+    for book, rows in by_book.items():
+        rows.sort(key=lambda r: first_w[r["clause"]])
+        span = {}                                                    # quotation -> [its first row, its last row]
+        for i, r in enumerate(rows):
+            q = voice_of(r["clause"])
+            if q is not None:
+                span.setdefault(q, [i, i])[1] = i
+        inquit = {}                                                  # clause -> the voice around the quotation it opens
+        for i, r in enumerate(rows):
+            q = voice_of(r["clause"])
+            if q is None or span[q][0] != i or not saying_of or form_of(r) != "wayyiqtol" or not saying_of(r):
+                continue
+            around = [(f, o) for o, (f, l) in span.items() if f < i and l >= span[q][1]]
+            inquit[r["clause"]] = max(around)[1] if around else None
+            n["inquits drawn into the quotation they open (the voice around it)"] += 1
+        voice = lambda cid: inquit[cid] if cid in inquit else voice_of(cid)  # noqa: E731
+        open_ = {}                                                   # voice -> [chain id, ord, depth of its last clause]
+        for r in rows:
+            wy = form_of(r) == "wayyiqtol"
+            if r["parent"]:
+                n["wayyiqtol clauses with a parent (in no chain)" if wy else "subordinate clauses (no break)"] += 1
+                continue
+            if not wy and r.get("relation") in subordinate:
+                n["clauses without a parent that hang on another by their relation (no break)"] += 1
+                continue
+            if not wy and r.get("pred_kind") == "none":                 # no predicate: a phrase the cut set apart
+                n["clauses without a predicate (no break)"] += 1
+                continue
+            v, d = voice(r["clause"]), r["depth"] or 0
+            ch = open_.get(v)
+            if not wy:
+                if ch is not None and d > ch[2]:
+                    n["clauses deeper than the chain's last clause (no break)"] += 1
+                elif ch is not None:
+                    n["chains ended by a clause that is no wayyiqtol"] += 1
+                    del open_[v]
+                continue
+            if ch is None:
+                ch = open_[v] = [r["clause"], 0, d]
+                n["chains"] += 1
+            ch[1] += 1
+            ch[2] = d
+            r["wayyiqtol_chain"], r["wayyiqtol_ord"] = ch[0], ch[1]
+            r["wayyiqtol_pos"] = term["first" if ch[1] == 1 else "later"]
+            r["wayyiqtol_pos_basis"] = "derived"
+            n["wayyiqtol clauses: " + ("first" if ch[1] == 1 else "later")] += 1
+            n[f"wayyiqtol clauses at depth {min(d, 2)}{'+' if d >= 2 else ''}"] += 1
+            n["wayyiqtol clauses in a quotation" if voice(r["clause"]) else "wayyiqtol clauses of the narrator"] += 1
+    size = collections.Counter(r["wayyiqtol_chain"] for r in clauses if r["wayyiqtol_chain"])
+    n["chains of one clause"] = sum(1 for v in size.values() if v == 1)
+    n["chains of 2-4 clauses"] = sum(1 for v in size.values() if 2 <= v <= 4)
+    n["chains of 5 clauses or more"] = sum(1 for v in size.values() if v >= 5)
+    n["the longest chain"] = max(size.values() or [0])
+    return n
 
 
 def scheme_tables(version=None):
@@ -1051,6 +1181,11 @@ def scheme_tables(version=None):
         tables["orders"]["key"] = ["id"]
     if with_roles(version):
         tables["added"]["columns"]["role"]["basis"] = True
+    if with_chains(version):                                         # a wayyiqtol clause's place in its chain
+        cols = tables["clauses"]["columns"]
+        cols["wayyiqtol_pos"] = {"type": S, "kind": "value", "values": "clauses.wayyiqtol_pos", "basis": True}
+        cols["wayyiqtol_chain"] = {"type": S, "kind": "key"}
+        cols["wayyiqtol_ord"] = {"type": I, "min": 1}
     return tables
 
 
@@ -1089,6 +1224,9 @@ def scheme_file(out=None, version=None):
                 continue
             if name in OWN:
                 sets[name] = {"codes": OWN[name]}
+                continue
+            if name == "clauses.wayyiqtol_pos":                      # the scheme's own, named in Hebrew
+                sets[name] = {"source": "macula/clause_scheme.py wayyiqtol_chains", "terms": CHAIN_TERMS}
                 continue
             tn, cn = FROM.get(name, name.split("."))
             vals = cats[tn][cn]["values"]
@@ -1137,6 +1275,20 @@ def scheme_file(out=None, version=None):
               "# they are left out, and with them the values only they had: the kind, the role `poss`, the basis of `who`",
               "# called `guess`. A New Testament never had such a row."]
              if not with_possessors(version) else []),
+           *(["#",
+              "# A clause whose verb is a wayyiqtol has its place in its chain: `wayyiqtol_pos` (רֹאשׁ הַשַּׁלְשֶׁלֶת, the",
+              "# first of a chain; הֶמְשֵׁךְ הַשַּׁלְשֶׁלֶת, one after another wayyiqtol), `wayyiqtol_chain` (the chain's",
+              "# first clause) and `wayyiqtol_ord` (its place, from 1). A chain is the wayyiqtol clauses that follow one",
+              "# another in one voice (the narrator's, or one quotation's), at any clause level, with no other clause of that",
+              "# voice at the level of the chain's last clause or above between them. A clause with a parent neither stands",
+              "# in a chain nor breaks it, nor does one whose relation says it hangs on another (causal, complement,",
+              "# conditional, embedded, purpose, relative, temporal, speech, vocative), nor one with no predicate (pred_kind",
+              "# none); any other clause that is no wayyiqtol (qatal, participle, a nominal clause, yiqtol, weqatal) ends it,",
+              "# and so does a book. A verse, a chapter or a paragraph does not. A wayyiqtol of a verb of saying (אָמַר, עָנָה,",
+              "# דִּבֶּר, קָרָא, צִוָּה, שָׁאַל, הִגִּיד) that opens a quotation is its inquit and stands in the voice around it.",
+              "# The values are `derived` from the verb form of the clause's predicate (on a Hebrew New Testament the",
+              "# tagger's) and the speech layer's quotations."]
+             if with_chains(version) else []),
            "", f'scheme = "clause-scheme"', f'version = "{version}"',
            'bases = ["given", "derived", "linked", "model"]', ""]
     for name, t in tables.items():
@@ -1153,7 +1305,8 @@ def scheme_file(out=None, version=None):
                  ("added.clause", "clauses.clause"), ("clauses.parent", "clauses.clause"),
                  ("source_groups.holds", "clauses.clause"), ("source_groups.in_clauses", "clauses.clause"),
                  ("clause_join.clause", "clauses.clause"),
-                 ("source_groups.parent", ["clauses.source_clause", "source_groups.source_clause"])):
+                 ("source_groups.parent", ["clauses.source_clause", "source_groups.source_clause"]),
+                 *([("clauses.wayyiqtol_chain", "clauses.clause")] if with_chains(version) else [])):
         text += ["[[joins]]", f'from = "{a}"', f"to = {_toml(b)}", ""]
     text += ["# no source clause is both a clause of the scheme and a row of source_groups",
             "[[disjoint]]", 'a = "source_groups.source_clause"', 'b = "clauses.source_clause"', ""]
@@ -1172,6 +1325,32 @@ def scheme_file(out=None, version=None):
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "clause-scheme.toml").write_text("\n".join(text))
     print(f"[clause_scheme] {folder / 'clause-scheme.toml'}: version {version}, {len(tables)} tables, {len(sets)} value sets")
+
+
+# the Tanakh's quotations as the published Hebrew clause layout has them (its speaker layer), per segment
+TANAKH_LAYOUT_RELEASE = HERE / "data" / "bridge-corpus" / "inputs" / "hebrew-clause-layout@v0.37.2"
+
+
+def tanakh_voices(segments):
+    """{scheme clause id: the quotation its first segment stands in}, from the published Hebrew clause layout
+    (TANAKH_LAYOUT_RELEASE, the layout's `quotation` per segment), with counts of how the segments met the layout's"""
+    pin = json.loads((TANAKH_LAYOUT_RELEASE / "PIN.json").read_text())
+    q = {}
+    for f in sorted((TANAKH_LAYOUT_RELEASE / "data").glob("clauses-*.parquet")):
+        for r in pq.read_table(f, columns=["book", "chapter", "verse", "seg", "quotation"]).to_pylist():
+            q[(r["book"], r["chapter"], r["verse"], r["seg"])] = r["quotation"]
+    first, n = {}, collections.Counter()
+    for s in segments:
+        if s["clause"] not in first or s["seg"] < first[s["clause"]]["seg"]:
+            first[s["clause"]] = s
+    voice = {}
+    for cid, s in first.items():
+        k = (s["book"], s["chapter"], s["verse"], s["seg"])
+        n["clauses whose first segment the layout release has" if k in q else "clauses whose first segment the layout release lacks"] += 1
+        if q.get(k):
+            voice[cid] = q[k]
+    n["clauses in a quotation"] = len(voice)
+    return voice, {"layout": f"{pin['repo']} {pin['tag']} ({pin['commit'][:8]})", **dict(n)}
 
 
 def write_scheme_table(folder, name, rows, version=None):
@@ -1475,6 +1654,21 @@ def tanakh_export(out=None, version=None):
             if ed != "hbo":                                          # the Hebrew statements keep `orders:<n>`
                 o["id"] = o["id"].replace("orders:", f"orders:{ed}:", 1)
             out_o.append(o)
+    if with_chains(version):                                         # a wayyiqtol clause's place in its chain
+        form = {}
+        for parts in sent.values():
+            for p in parts:
+                if p["cls"] == "verb" and p["vtype"]:
+                    form.setdefault(wd[p["word"]]["id"], (p["vtype"], p["lexeme"]))
+        first_w = {}
+        for s in out_s:
+            k = (s["chapter"], s["verse"], s["first_w"])
+            if s["clause"] not in first_w or k < first_w[s["clause"]]:
+                first_w[s["clause"]] = k
+        voice, vn = tanakh_voices(out_s)
+        cn = wayyiqtol_chains(out_c, first_w, lambda r: form.get(r["pred"], (None,))[0] if r["pred"] else None, voice.get,
+                              saying_of=lambda r: saying(form.get(r["pred"], (None, ""))[1]))
+        account["wayyiqtol chains"] = {**vn, **dict(cn)}
     folder = Path(out) if out else SCHEME_OUT / "tanakh"
     for name, rows in (("clauses", out_c), ("segments", out_s), ("constituents", out_k), ("added", out_a),
                        ("source_groups", out_g), ("orders", out_o)):
