@@ -17,24 +17,24 @@
    ]
   },
   "greek-nt-clause-layout": {
-   "tag": "v0.9",
-   "revision": "93c5d566",
+   "tag": "v0.10",
+   "revision": "30b7c247",
    "licence": "cc-by-4.0",
    "files": [
     "data/clauses.parquet"
    ]
   },
   "clause-columns": {
-   "tag": "v1.4",
-   "revision": "84104724",
+   "tag": "v1.5",
+   "revision": "f206abce",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
    ]
   },
   "clause-connectives": {
-   "tag": "v0.2",
-   "revision": "468f65c2",
+   "tag": "v0.3",
+   "revision": "67a68707",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -49,8 +49,8 @@
    ]
   },
   "time-aspect": {
-   "tag": "v0.3",
-   "revision": "ad146496",
+   "tag": "v0.4",
+   "revision": "c74fb033",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -97,8 +97,8 @@
    ]
   },
   "addressees": {
-   "tag": "v0.5",
-   "revision": "ac678166",
+   "tag": "v0.6",
+   "revision": "a443a761",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -114,8 +114,8 @@
    ]
   },
   "hebrew-nt-analysis": {
-   "tag": "v0.12",
-   "revision": "0abdc657",
+   "tag": "v0.14",
+   "revision": "5f413a3f",
    "licence": "cc-by-4.0-and-cc-by-sa-4.0",
    "files": [
     "heb_scg/words.parquet",
@@ -174,8 +174,8 @@
    ]
   },
   "passage-facts": {
-   "tag": "v0.3.5",
-   "revision": "421fd03e",
+   "tag": "v0.3.6",
+   "revision": "a71dc940",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.jsonl"

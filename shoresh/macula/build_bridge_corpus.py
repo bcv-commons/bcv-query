@@ -101,24 +101,24 @@ QUERIES = (                                              # fixed queries with th
     ("Greek lexemes that MACULA's Septuagint numbers pair with הלך", "h:lexeme lex_key=hbo:1980\ng:lexeme\nh -tier_macula> g\n", 17),
     ("Hebrew lexemes paired with a Greek lexeme by both Salkinson and Delitzsch", "h:lexeme\ng:lexeme\nh -tier_heb_scg> g\nh -tier_heb_mod> g\n", 2117),
     ("lexemes found in the Tanakh and both Hebrew NTs", "lexeme lex_texts=delitzsch,salkinson,tanakh\n", 2173),
-    ("quotations whose speaker is a deity", "q:quotation\np:person ad_type=deity\nq -speaker> p\n", 1845),   # 1,509 in v0.3: addressees v0.5 and the Hebrew NTs' quotations
+    ("quotations whose speaker is a deity", "q:quotation\np:person ad_type=deity\nq -speaker> p\n", 1846),   # 1,509 in v0.3: addressees v0.5 and the Hebrew NTs' quotations
     ("Septuagint words inside the unit of one Greek lexeme with an NT number", "lexeme lex_key=grc:πορεύομαι\n  word lkey\n", 990),
     ("Greek NT verbs with a syllabic augment (word-parts)", "word pos=verb wp_part_features~augment=syllabic\n", 4365),   # 4,408 with word-parts v0.1
     ("Hebrew phrases typed Instrument by the model whose preposition is בְּ", "phrase m_pt_label=Instrument\n  word strong=0871a\n", 2159),
     ("imperative facts inside a quotation fact of the Tanakh", "q:fact pf_kind=quote\n  f:fact pf_kind=force pf_value=fc.imp\n    word lang=hbo\n", 15171),
-    ("semantic-domain facts tied to their quotation", "a:fact pf_kind=domain\nb:fact pf_kind=quote\na -pf_of> b\n", 6499),
+    ("semantic-domain facts tied to their quotation", "a:fact pf_kind=domain\nb:fact pf_kind=quote\na -pf_of> b\n", 6815),
     ("Hebrew words joined by maqaf to the next", "word lang=hbo trailer=־\n", 42027),
     ("Greek NT prepositional groups inside a clause group that is the object", "c:wordgroup tr_cls=cl tr_role=o\n  wordgroup tr_cls=pp\n", 4342),
     ("Hebrew head groups that are noun phrases, under a prepositional phrase", "p:wordgroup tr_cls=pp\nn:wordgroup tr_cls=np tr_head=1\nn -tr_parent> p\n", 33094),
-    ("Greek NT quotations with a quotation inside them (v0.4)", "text name=greek_nt\n  a:quotation\n    b:quotation\nb -around> a\n", 338),
+    ("Greek NT quotations with a quotation inside them (v0.4)", "text name=greek_nt\n  a:quotation\n    b:quotation\nb -around> a\n", 342),
     ("Tanakh quotations of the third level inside one of the second inside one of the first", "text name=tanakh\n  a:quotation lay_quote_level=1\n  b:quotation lay_quote_level=2\n  c:quotation lay_quote_level=3\nc -around> b\nb -around> a\n", 171),
     ("quotations opened by the formula Τάδε λέγει, inside another", "a:quotation lay_quotation_basis=formula\nb:quotation\na -around> b\n", 7),
     ("quotations with no line of their own (known only as the one around others)", "quotation own_lines=0\n", 73),
     ("Salkinson quotations carried from a Greek NT quotation, with a speaker and an addressee among the persons",
-     "text name=salkinson\n  h:quotation\ng:quotation\ns:person\na:person\nh -carried> g\nh -speaker> s\nh -addressee> a\n", 718),
-    ("Delitzsch clauses inside a second-level quotation whose mark of force is imperative", "text name=delitzsch\n  quotation hna_quote_level=2\n    clause hna_force=imperative\n", 158),
+     "text name=salkinson\n  h:quotation\ng:quotation\ns:person\na:person\nh -carried> g\nh -speaker> s\nh -addressee> a\n", 716),
+    ("Delitzsch clauses inside a second-level quotation whose mark of force is imperative", "text name=delitzsch\n  quotation hna_quote_level=2\n    clause hna_force=imperative\n", 159),
     ("hiphil verbs in both Hebrew NTs (the stem under the Tanakh's name)", "word hkey pos=verb stem=hiphil\n", 4285),
-    ("Salkinson pronoun suffixes with a referent and the word that last named it", "text name=salkinson\n  a:word hna_target=sfx hna_referent\n  b:word\na -hna_antecedent> b\n", 17962),
+    ("Salkinson pronoun suffixes with a referent and the word that last named it", "text name=salkinson\n  a:word hna_target=sfx hna_referent\n  b:word\na -hna_antecedent> b\n", 17961),
 )
 
 
