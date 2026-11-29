@@ -31,6 +31,14 @@ inside it had no row where neither had more words than the narration beside them
 priests' own words inside what they say to Pilate). Such a segment belongs to the quotation whose words, with those of the
 quotations inside it, are more than the narration's: the innermost such one (`speech_share` then counts them together).
 
+From v0.13 a segment with as many words in one quotation as in another (לֹא תִּרְצָח: the particle's clause derived from the
+words before it, the verb linked to Μὴ φονεύσῃς) no longer goes to the one that happens to come first: the quotation more of
+whose words have a Greek link of their own takes it, then the one that stands deeper (60 segments in the two editions, all
+but one to the quotation inside; Acts 22:19 segment 2 the same in both now). A tie between a quotation and the narration is as
+before. And the other way round from v0.12's join: a quotation k1 has as one and the layout now as two (two turns the speaker
+data gives one label, with ὁ δέ between them: Acts 9:5, 9:10-11, 19:2, 25:22, Luke 7:40; two citations with πρὸς δὲ τὸν Υἱόν
+between, Hebrews 1:7-8) gives its clauses to the later quotation where most of the Greek clause's words stand in it.
+
 The addressee's number:
   - `addressee_number_form`: the Hebrew segment's own second-person verbs and pronouns (hebrew-nt-analysis
     `features.parquet`), `singular` or `plural` where they all agree, `mixed` where not, empty where there are none;
@@ -61,13 +69,19 @@ FIELDS = ("quote", "speaker", "addressee")
 HEARERS = ("person", "deity", "group", "fauna", "flora", "realia")         # the kinds k1's addressees have
 
 
-def majority(vals):
-    """(value, share) of the commonest non-empty value among vals (None = no clause); empty values count against"""
+def majority(vals, linked=None, level=None):
+    """(value, share) of the commonest non-empty value among vals (None = no clause); empty values count against. Where two
+    quotations have as many words each (`linked` and `level` given): the one more of whose words have a link of their own to
+    a Greek word (and not a clause derived from their neighbours), then the one that stands deeper, then the first; as many
+    words in a quotation as in none stays with the first of the two, as before"""
     known = [v for v in vals if v is not None]
     if not known:
         return None, None
     c = collections.Counter(known)
     v, n = c.most_common(1)[0]
+    if linked is not None and sum(1 for k in c.values() if k == n) > 1 and all(x for x in c if c[x] == n):
+        own = collections.Counter(x for x, l in zip(vals, linked) if x is not None and l)
+        v = max((x for x in c if c[x] == n), key=lambda x: (own[x], level(x) if level else 0, -known.index(x)))
     return (v or None), round(n / len(known), 3)
 
 
@@ -160,7 +174,7 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
         kind_of = {r["entity"]: r["type"] for r in csv.DictReader((l for l in fh if not l.startswith("#")), delimiter="\t")}
     code = lambda a: ent_key(a, kind_of[a]) if a in kind_of else None   # noqa: E731
     for ed in ("heb_scg", "heb_mod"):
-        words = pq.read_table(k1 / ed / "words.parquet", columns=["book", "chapter", "verse", "w", "clause"]).to_pylist()
+        words = pq.read_table(k1 / ed / "words.parquet", columns=["book", "chapter", "verse", "w", "clause", "clause_basis"]).to_pylist()
         clauses = {c["clause"]: c for c in pq.read_table(k1 / ed / "clauses.parquet",
                    columns=["clause", *FIELDS, "speech_basis", "from_clause", *(f + "_model" for f in FIELDS)]).to_pylist()}
         n = collections.Counter()
@@ -170,11 +184,20 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
             if layout and q and q not in tops and q not in inner_info and q in word_top:
                 joined[q] = word_top[q]
         grown = set(joined.values())
+        k1_quotes = {(c["quote"] or "")[2:] for c in clauses.values()}
+        split: collections.Counter = collections.Counter()
         for c in clauses.values():
             q, t = (c["quote"] or "")[2:], top_clause.get(c["from_clause"] or "")
             if q in joined or (not q and t in grown):
                 n["clauses_of_a_joined_quotation" if q else "clauses_between_the_parts_of_a_joined_quotation"] += 1
                 t = joined.get(q, t)
+                e = char_ent.get(tops[t]["speaker_id"], "")
+                c["quote"], c["speaker"], c["speech_basis"] = "q:" + t, (code(e) if e else None), "linked"
+            elif layout and q in tops and t in tops and t != q and t > q and t not in k1_quotes:
+                # the other way: a quotation k1 has as one and the layout as two (two turns the speaker data gives one label,
+                # ὁ δέ between them: Acts 9:5, Hebrews 1:7-8); the clause takes the later one and its speaker
+                n["clauses_of_a_quotation_the_layout_divides"] += 1
+                split[t] += 1
                 e = char_ent.get(tops[t]["speaker_id"], "")
                 c["quote"], c["speaker"], c["speech_basis"] = "q:" + t, (code(e) if e else None), "linked"
         for c in clauses.values():                                  # speech inside speech: the layout's quotation, not k1's
@@ -187,11 +210,14 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
             e = char_ent.get(inner_info[q]["speaker_id"], "")
             c["quote"], c["speaker"] = "q:" + q, (code(e) if e else None)
             n["clauses_in_inner_quotation"] += 1
-        per_word = {}
+        per_word, own_link = {}, set()
         for w in words:
             c = clauses.get(w["clause"]) if w["clause"] else None
             if c is not None:
                 per_word[(w["book"], w["chapter"], w["verse"], w["w"] - 1)] = c
+                if w["clause_basis"] == "linked":
+                    own_link.add((w["book"], w["chapter"], w["verse"], w["w"] - 1))
+        level = lambda q: (inner_info[q[2:]]["level"] if q[2:] in inner_info else 1) if q else 0   # noqa: E731
         second = collections.defaultdict(list)                 # word -> numbers of its second-person parts
         for r in pq.read_table(features / ed / "features.parquet", columns=["book", "chapter", "verse", "i", "person", "number"]).to_pylist():
             if r["person"] == "second" and r["number"] in ("singular", "plural"):
@@ -205,6 +231,12 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
             for f in FIELDS:
                 row[f], sh = majority([None if c is None else (c[f] or "") for c in cs])
                 if f == "quote":
+                    if layout:                                      # as many words in one quotation as in another
+                        was = row[f]
+                        row[f], sh = majority([None if c is None else (c[f] or "") for c in cs], [w in own_link for w in ws], level)
+                        if row[f] != was:
+                            together = bool(row[f])
+                            n["segments_evenly_divided_decided_by_the_linked_words"] += 1
                     row["speech_share"] = sh
                     if not row[f] and layout:                       # divided between a quotation and one inside it
                         row[f], both = with_inner([None if c is None else (c[f] or "") for c in cs], around)
@@ -275,6 +307,7 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
         ef = out / ed / "entities.parquet"
         pq.write_table(pa.Table.from_pylist(ents, schema=pa.schema([(c, pa.string()) for c in
                        ("ent", "kind", "type", "name", "name_basis", "ent_basis")])), ef, compression="zstd")
+        print(f"[hebrew_nt_speech] {ed}: quotations the layout divides, clauses of the later part: {dict(sorted(split.items()))}")
         build["editions"][ed] = {"counts": dict(sorted(n.items())), "entities": len(ents), "ids_not_in_entities": sorted(missing)[:20],
                                  "number_agree_share": round(n["number_agree"] / max(1, n["number_both"]), 4),
                                  "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (fp, ef)}}

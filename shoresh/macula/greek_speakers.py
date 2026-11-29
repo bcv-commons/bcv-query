@@ -9,6 +9,9 @@ not used: the name comes from MACULA Greek (Nestle 1904 lowfat, CC BY 4.0).
 - The name is the lemma of that noun or adjective: Ἰησοῦς, Πέτρος, μαθητής, ἡγεμών, γραφή. Several subjects are listed. Where the
   subject is not a noun or adjective (a participle, an unnamed "they"), there is no name; then the same speaker's usual name from
   their other speeches (carry_over), else the speaker data's English label in alt_eng.
+- An inquit without a verb directly before the quotation (X δέ …: ὁ δέ, οἱ δὲ πρὸς αὐτόν, ὁ δὲ Κύριος πρὸς αὐτόν, Ἀγρίππας δὲ πρὸς
+  τὸν Φῆστον) is the other one's turn: the verb of saying further back is the turn before and not this quotation's inquit. Its
+  noun is the name (Κύριος, Ἀγρίππας); the article alone names no one (then carry_over, by the label).
 
     from macula import greek_speakers
     speakers = greek_speakers.find(quotations, con)     # quotation id -> {"names", "refs", "how": "tree"|"near", "basis", "alt_eng",
@@ -25,7 +28,8 @@ Quotations inside a quotation (macula/greek_inner_speech; `level` 2 and deeper) 
 the subject of their own verb of saying (where that is a participle or an infinitive with no subject of its own, the subject of the
 verb it hangs on: παρέστη … ἄγγελος λέγων); basis `inquit`. A first person there (κἀγὼ εἶπον) is the speaker of the quotation
 around it, basis `outer speaker`, with that one's name and character. A word of the quotation itself is no speaker (the cited
-words after a passive γέγραπται). Such a speaker is given a character only where the name is a proper name or θεός that names a
+words after a passive γέγραπται), and what is written has none in its clause: after a passive of γράφω (γέγραπται, ἔστιν
+γεγραμμένον ἐν τῷ νόμῳ ὑμῶν) no subject is looked for, also not that of the verb above (John 10:34 was Ἰησοῦς that way). Such a speaker is given a character only where the name is a proper name or θεός that names a
 character who speaks in the same book (the nearest one); nothing is carried over from other speeches.
 
 Review (resources/speaker_quotations/nt_review.tsv): where the speaker data's label or the inquit found is wrong, a row sets the
@@ -147,11 +151,31 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection) -> tuple[dict[s
                 return k, "near"
         return None, None
 
+    def verbless(q: dict) -> list[tuple[str, str]] | None:
+        """the inquit without a verb directly before q: ὁ δέ, οἱ δὲ πρὸς αὐτόν (the other one answers; no name), ὁ δὲ Κύριος πρὸς
+        αὐτόν, Ἀγρίππας δὲ πρὸς τὸν Φῆστον (its noun); None where the words before q are not one"""
+        i = bisect.bisect_left(keys, q["start"])
+        gap = keys[max(0, i - 6):i]
+        for j in range(len(gap) - 1, 0, -1):
+            if W[gap[j]]["class"] == "verb":
+                return None
+            if W[gap[j]]["lemma"] == "δέ":
+                x, after = gap[j - 1], (gap[j + 1] if j + 1 < len(gap) else None)
+                if W[x]["class"] == "noun":
+                    return [(W[x]["lemma"], x)]
+                if W[x]["lemma"] == "ὁ":
+                    return [(W[after]["lemma"], after)] if after and W[after]["class"] == "noun" else []
+                return None
+        return None
+
     out = {}
     for qs in quotes.values():
         for q in qs:
             verb, how = inquit(q)
             subj = subject(verb) if verb else []
+            turn = verbless(q) if q.get("level", 1) == 1 else None
+            if turn is not None:                           # not the verb further back: that one is the speaker before
+                verb, how, subj = None, "verbless", turn
             names = list(dict.fromkeys(n for n, _ in subj))
             v = out[q["id"]] = {"names": names, "refs": [k for _, k in subj], "inquit": verb, "how": how,
                                 "basis": "inquit" if names else "", "alt_eng": "", "reviewed": any((q["id"], f) in fix for f in ("speaker", "name"))}
@@ -168,6 +192,8 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection) -> tuple[dict[s
     characters(quotes, out, W)
     first = {r[0] for r in con.execute("SELECT key FROM sp.spine_words WHERE person='first'")}
     nonfinite = {r[0] for r in con.execute("SELECT key FROM sp.spine_words WHERE mood IN ('participle', 'infinitive')")}
+    # what is written has no speaker in the clause: γέγραπται, γεγραμμένον ἐστίν (the subject is the words themselves)
+    written = {r[0] for r in con.execute("SELECT key FROM sp.spine_words WHERE lemma='γράφω' AND voice='passive'")}
     named = collections.defaultdict(list)          # (book, proper name) -> the speeches of the character so named
     for k, v in out.items():
         if v["speaker_id"] and v["speaker_name"] and not v["group"]:
@@ -188,7 +214,7 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection) -> tuple[dict[s
             if any(k not in W for p in parts for k in p):
                 raise SystemExit(f"{REVIEW.name}: {q['id']}: a word id not in MACULA Greek: {given}")
             v["names"], v["refs"], v["basis"] = list(dict.fromkeys(W[p[0]]["lemma"] for p in parts)), [k for p in parts for k in p], "review"
-        elif given == "-" or verb is None:
+        elif given == "-" or verb is None or verb in written:
             continue
         elif verb in first:
             v.update({f: (list(out[q["parent"]][f]) if isinstance(out[q["parent"]][f], list) else out[q["parent"]][f]) for f in carried})

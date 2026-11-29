@@ -1,6 +1,6 @@
 """Passage facts: who is heard, what kind of speech, how the text is set, each fact tied to Hebrew or Greek words and to its source.
 
-    python -m macula.build_passage_facts --books EXO LUK --out DIR [--licence by-sa|by] [--update-codes]
+    python -m macula.build_passage_facts --books EXO LUK --out DIR [--licence by-sa|by] [--update-codes] [--greek-layout PACKAGE]
 
 Every fact is one value from one source (or one rule over sources) on one stretch of the Hebrew or Greek text. The data holds codes
 only; resources/passage_facts/codes.tsv is the table from code to English, sources.tsv the sources with their licences and attribution,
@@ -9,7 +9,8 @@ of the text, the rest are codes of the sources' own values or of fixed rules ove
 
 Inputs (all local, all CC BY 4.0, MIT or public domain; see sources.tsv):
   - Hebrew: the speaker layer (data/speaker-layer: quotations.tsv, segments/<BOOK>.tsv) and the clause layout (data/clause-layout);
-  - Greek: Clear's spans (resources/speaker_quotations) and the Greek NT clause layout's speaker columns (data/nt-clause-layout);
+  - Greek: the Greek NT clause layout's quotations with their speaker columns (data/nt-clause-layout, or a published package of
+    the layout: --greek-layout DIR, use_greek_layout) and Clear's spans (resources/speaker_quotations);
   - both: Clear's delivery notes (Glyssen's, carried in Clear's data), MACULA words and verb frames (macula-spine.db), MACULA word types
     and punctuation (trees-macula.db), Leningrad Codex paragraph marks (resources/parashot), the Nestle 1904 printed layout
     (nestle1904_layout), the BSB's poetry lines (its USFM, ebible.org engbsb_usfm.zip);
@@ -19,6 +20,9 @@ Inputs (all local, all CC BY 4.0, MIT or public domain; see sources.tsv):
 One JSON line per fact in <out>/<BOOK>.jsonl:
   {"id": "EXO.00012", "kind": "quote", "value": "qt.normal", "first": "020030040081", "last": "020030040112", "ref": "EXO 3:4",
    "basis": "b.source", "precision": "p.word", "src": ["clear", "layer"], "lic": "CC BY 4.0", ...kind-specific fields}
+A Hebrew book's ids are running numbers in the order the facts are made. A Greek book's ids (from v0.3.6) are made of the fact's
+own kind and first word, LUK.quote.42004012010 (a quote's first word is the layout's id of the quotation), with .2, .3 for further
+facts of the same kind on the same word: a fact added or taken away elsewhere leaves them as they are (Builder.add).
 The anchor is always `first`..`last` (word keys: Hebrew 12 digits BBCCCVVVWWWP, Greek 11 digits BBCCCVVVWWW, in MACULA's order);
 `pieces` lists the parts where words of another voice interrupt the span, `lines` the printed lines, `at` the words a rule read.
 """
@@ -53,6 +57,8 @@ PARASHOT = ROOT / "resources" / "parashot" / "parashot.tsv"
 LAYER = HERE / "data" / "speaker-layer"
 HEB_LAYOUT = HERE / "data" / "clause-layout" / "clauses"
 GRC_LAYOUT = HERE / "data" / "nt-clause-layout" / "clauses"
+GRC_PACKAGE: Path | None = None     # a published greek-nt-clause-layout package (its folder): read in place of GRC_LAYOUT when set
+GRC_PIN: dict = {}                  # that package's repo, version and revision, for build.json (use_greek_layout)
 SPINE, TREES = HERE / "macula-spine.db", HERE / "trees-macula.db"
 BSB_URL = "https://ebible.org/Scriptures/engbsb_usfm.zip"
 BSB_ZIP = Path(os.environ.get("BSB_USFM_ZIP", HERE / ".cache" / "bsb-usfm" / "engbsb_usfm.zip"))
@@ -69,8 +75,16 @@ FOUND = {"block": "qf.block", "referent": "qf.referent", "character": "qf.charac
          "relayed message": "qf.relayed", "review": "qf.review", "messenger formula": "qf.messenger", "oracle": "qf.oracle",
          "commanded message": "qf.commanded", "song": "qf.song", "titled psalm": "qf.titled"}
 FROM_SOURCE = {"qf.block", "qf.referent", "qf.character", "qf.correction"}       # Clear's own spans
+# The Greek layout's quotation_basis of a speech inside a speech -> the speaker layer's wording for the same thing (quote type, how
+# found). A basis missing here stops the build. `speaker data` (level 1) keeps Clear's own quote type and basis.
+# verbs of saying, writing and reading (lemmas): the only frame taken for a Greek speech inside a speech
+GRC_SAYING = {"λέγω", "εἶπον", "φημί", "ἀποκρίνομαι", "λαλέω", "κράζω", "γράφω", "ἐρωτάω", "ἐπερωτάω", "βοάω", "φωνέω", "μαρτυρέω",
+              "ἐντέλλομαι", "κηρύσσω", "προφητεύω", "ἀναγγέλλω", "ἀπαγγέλλω", "παραγγέλλω", "ὀμνύω", "αἰτέω", "προσεύχομαι", "καλέω",
+              "ὁμολογέω", "ἀναγινώσκω"}
+GRC_INNER = {"text+translations": ("nested", "inner inquit"), "text": ("nested", "inner inquit"),
+             "translations": ("nested", "translations"), "formula": ("nested", "messenger formula")}
 NAMED_BY = {"inquit": "sb.inquit", "review": "sb.review", "same speaker in book": "sb.book", "same speaker in Bible": "sb.bible",
-            "same speaker in NT": "sb.nt"}
+            "same speaker in NT": "sb.nt", "outer speaker": "sb.outer"}
 TN_SLUGS = {r["code"][3:] for r in csv.DictReader((l for l in open(Path(__file__).resolve().parents[2] / "resources" / "passage_facts" /
             "codes.tsv", encoding="utf-8") if not l.startswith("#")), delimiter="\t") if r["code"].startswith("tn.")}
 POETRY_MARKERS = {"q", "q1", "q2", "q3", "q4", "qm1", "qm2", "qc", "qr"}
@@ -181,6 +195,58 @@ def verse_keys(book: str, c: int, v1: int, v2: int) -> tuple[str, str] | None:
     return (a[0], z[1]) if a and z else None
 
 
+def use_greek_layout(package: Path | str | None, pin: dict | None = None) -> None:
+    """Read the Greek layout from a published package (the folder with data/clauses.parquet) and not from the working folder
+    data/nt-clause-layout. `pin`: its repo, version and revision, written into build.json. None: the working folder again.
+    The layout's own release does not call this: it reads the lines it is about to publish."""
+    global GRC_PACKAGE, GRC_PIN
+    GRC_PACKAGE = Path(package) if package else None
+    GRC_PIN = {k: (pin or {}).get(k) for k in ("repo", "version", "revision")} if package else {}
+    if GRC_PACKAGE is None:
+        return
+    if not (GRC_PACKAGE / "data" / "clauses.parquet").exists():
+        raise SystemExit(f"{GRC_PACKAGE}: no data/clauses.parquet: not a greek-nt-clause-layout package")
+    record = GRC_PACKAGE / "build.json"                   # the layout's quotations are those of one speaker_quotations.tsv: ours must be it
+    theirs = json.loads(record.read_text(encoding="utf-8")).get("speaker_data_sha256") if record.exists() else None
+    if theirs and theirs != sha256(SPEAKER_SPANS):
+        raise SystemExit(f"{GRC_PACKAGE.name} was built on another speaker_quotations.tsv ({theirs[:12]}) than the one here "
+                         f"({sha256(SPEAKER_SPANS)[:12]}): its quotations would not be this file's spans")
+
+
+@functools.lru_cache(maxsize=2)
+def _package_rows(package: str) -> dict[str, list[dict]]:
+    import pyarrow.parquet as pq
+    out: dict[str, list[dict]] = collections.defaultdict(list)
+    for r in pq.read_table(Path(package) / "data" / "clauses.parquet").to_pylist():
+        out[r["book"]].append(r)
+    return out
+
+
+def greek_layout_rows(book: str) -> list[dict]:
+    """The Greek layout's lines of a book in text order, from the package named with use_greek_layout or the working folder."""
+    if GRC_PACKAGE is not None:
+        rows = [dict(r) for r in _package_rows(str(GRC_PACKAGE)).get(book, [])]
+    else:
+        rows = []
+        for f in sorted(glob.glob(str(GRC_LAYOUT / book / f"{book}_*.jsonl"))):
+            ch = int(Path(f).stem.split("_")[1])
+            for line in open(f, encoding="utf-8"):
+                r = json.loads(line)
+                r.setdefault("book", book)
+                r.setdefault("chapter", ch)
+                rows.append(r)
+    rows.sort(key=lambda r: (r["chapter"], r["seg"]))
+    return rows
+
+
+def greek_layout_input() -> dict:
+    """What build.json says of the Greek layout read: the package with its pin and the hash of its table, or the working folder."""
+    if GRC_PACKAGE is None:
+        return {"read": "the working folder " + GRC_LAYOUT.parent.name}
+    return {**GRC_PIN, "read": "the published package " + GRC_PACKAGE.name,
+            "clauses.parquet": sha256(GRC_PACKAGE / "data" / "clauses.parquet")}
+
+
 class Book:
     """A book's words in MACULA's key order, with the grammar the rules read."""
 
@@ -238,9 +304,14 @@ class Book:
 
     def segments(self) -> list[dict]:
         """The clause layout's segments in order: {chapter, seg, words (keys), ...}."""
-        base = HEB_LAYOUT if self.hebrew else GRC_LAYOUT
         out = []
-        for f in sorted(glob.glob(str(base / self.book / f"{self.book}_*.jsonl"))):
+        if not self.hebrew:
+            for r in greek_layout_rows(self.book):
+                r["words"] = [k for k in r["words"] if k in self.pos]
+                if r["words"]:
+                    out.append(r)
+            return out
+        for f in sorted(glob.glob(str(HEB_LAYOUT / self.book / f"{self.book}_*.jsonl"))):
             ch = int(Path(f).stem.split("_")[1])
             for line in open(f, encoding="utf-8"):
                 r = json.loads(line)
@@ -306,43 +377,110 @@ def hebrew_quotes(bk: Book, segs: list[dict], spans: list[dict]) -> list[dict]:
 
 
 def greek_quotes(bk: Book, segs: list[dict], spans: list[dict]) -> list[dict]:
-    """Clear's spans of the book, nested by containment, with the Greek layout's speaker columns.
-    The layout joins a span to the one before it where a review row says so (nt_review.tsv, field `continues`: Acts 22:14-21,
-    Revelation 2:29-3:22), and then no line has the later span's first word as its quotation: that span takes the speaker of
-    the speech it continues. Only those: a span that merely stands in a line of another speech takes no speaker from it (a
-    dialogue turn without a verb of saying, Acts 9:5, is such a line, and the speaker there is the other one)."""
-    from macula import greek_speakers
-    by_q: dict[str, dict] = {}
-    for s in segs:
-        if s.get("quotation") and s["quotation"] not in by_q and (s.get("speaker") or s.get("speaker_id")):
-            by_q[s["quotation"]] = s
-    continues = {later: earlier for (later, field), earlier in greek_speakers.review().items() if field == "continues"}
+    """The Greek layout's quotations of the book, each one quote, as the Hebrew side gives the speaker layer's (from v0.3.6;
+    before, Clear's spans alone, none inside another).
 
-    def joined(first: str) -> dict:
+    Level 1 is a quotation of Clear's speaker data: its words are Clear's span, word for word. Where the layout joins spans of
+    one speaker (its close_gaps; a review row of field `continues`), the later span is no quotation of the layout, its words
+    stand in lines of the quotation before it, and it is a piece of that one: `pieces` are Clear's spans, as on the Hebrew side
+    (spans with nothing between them are one piece, and so are the two a review row joins, where the words between are the
+    speaker's own: Acts 22:13). A span that is no quotation of the layout and stands in no line of the one before it has no
+    line of its own (a one-word answer in the line of its inquit; a quotation whose lines all belong to one inside it, Luke
+    4:12 in layout v0.9): it is a quote all the same, marked `no_line`, with no speaker since the layout names none.
+
+    Level 2 and deeper is a speech inside a speech, found by the layout (macula.greek_inner_speech): its first word is the
+    layout's id of the quotation, its last word the last word of its last line (its own or of a quotation inside it), its
+    quote type and how it was found the layer's codes for the layout's quotation_basis (GRC_INNER), its parent the quotation
+    around it. The speaker columns are those of the quotation's first line that has them."""
+    from macula import greek_speakers
+    pos = bk.pos
+    Q: dict[str, dict] = {}                               # the layout's quotations
+    line_q: dict[str, str | None] = {}                    # word -> the innermost quotation of its line
+    for s in segs:
+        q = s.get("quotation")
+        for k in s["words"]:
+            line_q[k] = q
+        if not q:
+            continue
+        d = Q.setdefault(q, {"level": s.get("quotation_level") or 1, "parent": s.get("quotation_parent"),
+                             "basis": s.get("quotation_basis") or "speaker data", "line": None, "last": s["words"][-1]})
+        if (d["level"], d["parent"]) != (s.get("quotation_level") or 1, s.get("quotation_parent")):
+            raise SystemExit(f"{bk.book}: the layout gives quotation {q} two levels or two parents")
+        if pos[s["words"][-1]] > pos[d["last"]]:
+            d["last"] = s["words"][-1]
+        if d["line"] is None and (s.get("speaker") or s.get("speaker_id")):
+            d["line"] = s
+    for q, d in sorted(Q.items(), key=lambda x: -x[1]["level"]):          # a quotation ends where the last one inside it ends, or later
+        par = Q.get(d["parent"]) if d["parent"] else None
+        if par is not None and pos[d["last"]] > pos[par["last"]]:
+            par["last"] = d["last"]
+
+    def top(q: str | None) -> str | None:                 # the level-1 quotation a line's quotation stands in
         seen = set()
-        while first in continues and first not in seen:
-            seen.add(first)
-            first = continues[first]
-        return by_q.get(first, {}) if seen else {}
-    rows = sorted((r for r in spans if r["word_start"][1:3] == bk.num and r["word_start"][0] == "n"),
-                  key=lambda r: (bk.pos.get(r["word_start"][1:], -1), -bk.pos.get(r["word_end"][1:], -1)))
-    out, stack = [], []
+        while q in Q and Q[q]["parent"] and q not in seen:
+            seen.add(q)
+            q = Q[q]["parent"]
+        return q
+    continues = {later for (later, field) in greek_speakers.review() if field == "continues"}
+    rows = sorted((r for r in spans if r["word_start"][1:3] == bk.num and r["word_start"][0] == "n"
+                   and r["word_start"][1:] in pos and r["word_end"][1:] in pos),
+                  key=lambda r: (pos[r["word_start"][1:]], -pos[r["word_end"][1:]]))
+    firsts: list[dict] = []                               # the level-1 quotations: {"row", "spans": [(first, last)], "no_line"}
+    cur = None                                            # the last one that is a quotation of the layout
     for r in rows:
         first, last = r["word_start"][1:], r["word_end"][1:]
-        if first not in bk.pos or last not in bk.pos:
+        if first in Q:
+            if Q[first]["level"] != 1:
+                raise SystemExit(f"{bk.book}: {first} is a span of the speaker data and a quotation of level {Q[first]['level']} in the layout")
+            cur = {"row": r, "spans": [(first, last)], "no_line": False}
+            firsts.append(cur)
             continue
-        a, b = bk.pos[first], bk.pos[last]
-        while stack and bk.pos[stack[-1]["last"]] < a:
-            stack.pop()
-        parent = stack[-1] if stack and bk.pos[stack[-1]["last"]] >= b else None
-        s = by_q.get(first) or joined(first)
-        q = {"src_id": "n" + first, "level": parent["level"] + 1 if parent else 1, "parent_src": parent["src_id"] if parent else None,
-             "first": first, "last": last, "type": r["quote_type"], "found": r["speaker_basis"], "speaker": s.get("speaker"),
-             "speaker_ref": s.get("speaker_ref") or [], "named_by": s.get("speaker_basis") or None, "speaker_id": s.get("speaker_id"),
-             "speaker_name": s.get("speaker_name"), "speaker_name_ref": [s["speaker_name_ref"]] if s.get("speaker_name_ref") else [],
-             "members": s.get("speaker_members") or [], "divine": r["divine"] == "Y", "pieces": None, "note": ""}
-        out.append(q)
-        stack.append(q)
+        votes = collections.Counter(top(line_q.get(k)) for k in bk.keys[pos[first]:pos[last] + 1])
+        where = votes.most_common(1)[0][0]
+        if cur is not None and where == cur["spans"][0][0] and where != first:
+            cur["spans"].append((first, last))            # the layout joined it to the quotation before it
+        else:
+            firsts.append({"row": r, "spans": [(first, last)], "no_line": True})
+    known = {f["spans"][0][0] for f in firsts}
+    lost = sorted(q for q, d in Q.items() if d["level"] == 1 and q not in known)
+    if lost:
+        raise SystemExit(f"{bk.book}: quotations of the layout that are no span of the speaker data: {lost[:5]} (another speaker_quotations.tsv?)")
+    out = []
+    for f in firsts:
+        r, first = f["row"], f["spans"][0][0]
+        last = max((b for _, b in f["spans"]), key=pos.get)
+        pieces: list[list[str]] = []
+        for a, b in f["spans"]:
+            if pieces and (pos[a] <= pos[pieces[-1][1]] + 1 or a in continues):
+                if pos[b] > pos[pieces[-1][1]]:
+                    pieces[-1][1] = b
+            else:
+                pieces.append([a, b])
+        s = (Q[first]["line"] or {}) if first in Q else {}
+        out.append({"src_id": "n" + first, "level": 1, "parent_src": None, "first": first, "last": last, "type": r["quote_type"],
+                    "found": r["speaker_basis"], "speaker": s.get("speaker"), "speaker_ref": s.get("speaker_ref") or [],
+                    "named_by": s.get("speaker_basis") or None, "speaker_id": s.get("speaker_id"),
+                    "speaker_name": s.get("speaker_name"), "speaker_name_ref": [s["speaker_name_ref"]] if s.get("speaker_name_ref") else [],
+                    "members": s.get("speaker_members") or [], "divine": r["divine"] == "Y",
+                    "pieces": [tuple(x) for x in pieces] if len(pieces) > 1 else None, "note": "", "no_line": f["no_line"],
+                    "review": any(a in continues for a, _ in f["spans"][1:]), "clear": [a for a, _ in f["spans"]]})
+    for q, d in Q.items():
+        if d["level"] == 1:
+            continue
+        if d["basis"] not in GRC_INNER:
+            raise SystemExit(f"{bk.book} {q}: no quote type for the layout's quotation_basis {d['basis']!r} (GRC_INNER)")
+        if d["parent"] not in known and d["parent"] not in Q:
+            raise SystemExit(f"{bk.book} {q}: its quotation_parent {d['parent']} is no quotation of the layout or of the speaker data")
+        if q not in pos or pos[d["last"]] < pos[q]:
+            raise SystemExit(f"{bk.book} {q}: the quotation's id is not a word before the end of its lines")
+        s = d["line"] or {}
+        qt, qf = GRC_INNER[d["basis"]]
+        out.append({"src_id": "n" + q, "level": d["level"], "parent_src": "n" + d["parent"], "first": q, "last": d["last"], "type": qt,
+                    "found": qf, "speaker": s.get("speaker"), "speaker_ref": s.get("speaker_ref") or [],
+                    "named_by": s.get("speaker_basis") or None, "speaker_id": s.get("speaker_id"),
+                    "speaker_name": s.get("speaker_name"), "speaker_name_ref": [s["speaker_name_ref"]] if s.get("speaker_name_ref") else [],
+                    "members": s.get("speaker_members") or [], "divine": False, "pieces": None, "note": "", "no_line": False,
+                    "review": False, "clear": []})
     return out
 
 
@@ -351,13 +489,21 @@ def greek_quotes(bk: Book, segs: list[dict], spans: list[dict]) -> list[dict]:
 class Builder:
     def __init__(self, book: str, codes: Codes):
         self.bk, self.codes, self.facts, self.src = Book(book), codes, [], sources()
+        self.ids: collections.Counter = collections.Counter()
         self.segs = self.bk.segments()
         self.seg_of = {k: i for i, s in enumerate(self.segs) for k in s["words"]}
         self.sdbh = ubs.hebrew(book) if self.bk.hebrew and enabled("ubs") else {}
 
     def add(self, kind: str, value, first: str, last: str, basis: str, src: list[str], precision: str = "p.word", **extra) -> dict:
         lic = sorted({self.src[s]["licence"] for s in src})
-        f = {"id": f"{self.bk.book}.{len(self.facts) + 1:05d}", "kind": kind, "value": value, "first": first, "last": last,
+        if self.bk.hebrew:                                   # a running number, as published
+            fid = f"{self.bk.book}.{len(self.facts) + 1:05d}"
+        else:                                                # the fact's own kind and first word (from v0.3.6): stays when others come or go
+            fid = f"{self.bk.book}.{kind}.{first}"
+            self.ids[fid] += 1
+            if self.ids[fid] > 1:
+                fid += f".{self.ids[fid]}"
+        f = {"id": fid, "kind": kind, "value": value, "first": first, "last": last,
              "ref": self.bk.ref(first, last), "basis": basis, "precision": precision, "src": src,
              "lic": "CC BY-SA 4.0" if any(self.src[s]["share_alike"] == "1" for s in src) else " + ".join(lic)}
         f.update({k: v for k, v in extra.items() if v not in (None, [], "")})
@@ -373,7 +519,7 @@ class Builder:
         quotes = hebrew_quotes(bk, self.segs, spans) if bk.hebrew else greek_quotes(bk, self.segs, spans)
         self.quotes(quotes)
         self.voices(quotes)
-        self.delivery(spans)
+        self.delivery(spans, quotes)
         self.chapter_register()
         self.register_cues()
         self.speech_moods()
@@ -398,16 +544,19 @@ class Builder:
             sb = NAMED_BY.get(q["named_by"]) if q["named_by"] else None
             missing = [v for v, c in ((q["type"], qt), (q["found"], qf)) if v and not c] + ([q["named_by"]] if q["named_by"] and not sb else [])
             assert not missing, f"{self.bk.book} {q['src_id']}: no code for {missing}"
-            basis = "b.review" if qf == "qf.review" or qt == "qt.review" else "b.source" if qf in FROM_SOURCE else "b.rule"
+            basis = "b.review" if qf == "qf.review" or qt == "qt.review" or q.get("review") else "b.source" if qf in FROM_SOURCE else "b.rule"
             src = ["clear"] if not self.bk.hebrew else ["clear", "layer"] if qf in FROM_SOURCE else ["layer"]
-            if self.bk.hebrew or q["speaker"]:
+            if not self.bk.hebrew and qf not in FROM_SOURCE:
+                src = ["layer"]                           # a speech inside a speech: the Greek layout found it, not Clear
+            if self.bk.hebrew or q["speaker"] or q.get("review"):
                 src = sorted(set(src) | {"layer"})
             parent = by_src.get(q["parent_src"]) if q["parent_src"] else None
             f = self.add("quote", qt, q["first"], q["last"], basis, src, level=q["level"], parent=parent["id"] if parent else None,
                          quote=q["src_id"], found=qf, speaker=q["speaker"], speaker_ref=q["speaker_ref"], speaker_by=sb,
                          speaker_id=q["speaker_id"], speaker_name=q["speaker_name"], speaker_name_ref=q["speaker_name_ref"],
                          **_speaker_grammar(q["speaker_ref"], q["speaker_name_ref"]),
-                         members=q["members"], divine=True if q["divine"] else None, pieces=q["pieces"], note=q["note"])
+                         members=q["members"], divine=True if q["divine"] else None, pieces=q["pieces"], note=q["note"],
+                         no_line=True if q.get("no_line") else None)
             q["fact"] = f
             by_src[q["src_id"]] = f
             self.frame(q, f)
@@ -416,11 +565,26 @@ class Builder:
         """The verb that introduces a quote: the nearest verb in the 15 words before it that is not inside another quote of the same
         level or deeper, with no Greek sentence end (. ;) between; a Hebrew infinitive לֵאמֹר ("saying") gives way to the verb before
         it in the same clause (וַיְדַבֵּר … לֵאמֹר). Its A2 argument (Greek), or the object of אֶל in its clause (Hebrew), is the one
-        spoken to (ad.named)."""
+        spoken to (ad.named).
+        A Greek speech inside a speech (from v0.3.6) has a frame where the layout's basis gives one: found by the formula Τάδε
+        λέγει, the formula's own verb (the verb after the nearest ὅδε in the 40 words before, since the formula's subject can be
+        long and has verbs of its own: ὁ ἔχων …, ὃς ἐγένετο νεκρὸς καὶ ἔζησεν); otherwise the nearest verb only if it is one
+        of saying, writing or reading (GRC_SAYING): where the translations alone found the speech there may be no inquit in
+        the text (τὰς ἐντολὰς οἶδας Μὴ μοιχεύσῃς), and a participle can stand between the inquit and the speech (εἶπεν ἔτι ζῶν
+        Μετὰ τρεῖς ἡμέρας ἐγείρομαι, Matt 27:63). No frame is given then."""
         bk = self.bk
         lo, hi = bk.pos[q["first"]], bk.pos[q["last"]]
         verb = None
-        for i in range(lo - 1, max(-1, lo - 16), -1):
+        if not bk.hebrew and q["found"] == "messenger formula":
+            for i in range(lo - 1, max(-1, lo - 41), -1):
+                if self.level_at[i] >= q["level"]:
+                    break
+                if bk.w[bk.keys[i]][1] == "ὅδε":
+                    verb = next((bk.keys[j] for j in range(i + 1, min(lo, i + 4)) if bk.cls.get(bk.keys[j]) == "verb"), None)
+                    break
+            if verb is None:
+                return
+        for i in range(lo - 1, max(-1, lo - 16), -1) if verb is None else ():
             k = bk.keys[i]
             if self.level_at[i] >= q["level"]:
                 break
@@ -430,6 +594,8 @@ class Builder:
                 verb = k
                 break
         if verb is None:
+            return
+        if not bk.hebrew and q["level"] > 1 and bk.w[verb][1] not in GRC_SAYING:
             return
         if bk.hebrew and bk.w[verb][1] == "אָמַר" and bk.wtype.get(verb) == "infinitive construct":
             seg = self.seg_of.get(verb)
@@ -512,10 +678,13 @@ class Builder:
             run.append(i)
         flush()
 
-    def delivery(self, spans: list[dict]):
+    def delivery(self, spans: list[dict], quotes: list[dict] = ()):
         bk = self.bk
         pre = "o" if bk.hebrew else "n"
         quote_at = {f["first"]: f for f in self.facts if f["kind"] == "quote"}
+        for q in quotes:                                     # Greek: a span the layout joined to the one before it is that quote's
+            for a in q.get("clear") or []:
+                quote_at[a] = q["fact"]
         for r in spans:
             if not r["delivery"] or r["word_start"][:1] != pre or r["word_start"][1:3] != bk.num:
                 continue
@@ -768,7 +937,19 @@ class Builder:
         found: dict[tuple, list[str]] = collections.defaultdict(list)
         p2: dict[int, set] = collections.defaultdict(set)
         p2_at: dict[int, list] = collections.defaultdict(list)
-        for i, codes in self.force_codes(inner).items():
+        # Greek: a question is read as before v0.3.6, from the speaker data's quotation the mark stands in (level 1), not from the
+        # speech inside it: a mark after such a speech often closes the outer speaker's own question (οὐκ ἀνέγνωτε τὸ ῥηθὲν …
+        # λέγοντος Ἐγώ εἰμι ὁ Θεὸς Ἀβραάμ …; Matt 22:31-32), and grammar alone does not tell that from an inquit with its
+        # question (καὶ ἐρεῖ αὐτῷ Φίλε, πῶς εἰσῆλθες ὧδε …;). `of` names the innermost quote of the words all the same.
+        outer = inner
+        if not bk.hebrew:
+            outer = [None] * len(bk.keys)
+            for q in quotes:
+                if q["level"] == 1:
+                    for a, b in self.span_idx(q):
+                        for i in range(a, b + 1):
+                            outer[i] = q
+        for i, codes in self.force_codes(outer).items():
             q = inner[i]
             for c in codes:
                 found[(id(q) if q else None, self.seg_of.get(bk.keys[i], -1), c)].append(bk.keys[i])
@@ -1132,6 +1313,10 @@ def book_checks(facts: list[dict], uw: collections.Counter) -> dict:
     out = {"quotes": len(quotes), "quotes_with_frame": sum(q["id"] in framed for q in quotes),
            "frame_verbs_top": dict(frames.most_common(5)),
            "quotes_with_pieces_given_as_one_span": sum(1 for q in quotes if q.get("note", "").startswith("pieces"))}
+    if quotes and len(quotes[0]["first"]) == 11:             # a Greek book (from v0.3.6): the layout's quotations
+        out["quotes_by_level"] = dict(sorted(c(str(q["level"]) for q in quotes).items()))
+        out["quotes_with_pieces"] = sum(1 for q in quotes if q.get("pieces"))
+        out["quotes_without_a_line"] = [q["quote"] for q in quotes if q.get("no_line")]
     if uw["tn_found"] or uw["tn"]:
         notes = [f for f in facts if f["kind"] == "note"]
         out["tn_notes"] = {"placed": uw["tn_found"], "of_them_partial": sum(f.get("fit") == "partial" for f in notes), "not_found": uw["tn"]}
@@ -1165,7 +1350,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--licence", choices=["by-sa", "by"], default="by-sa",
                     help="by-sa (default): all facts, the export under CC BY-SA 4.0; by: only facts from sources that are not share-alike")
     ap.add_argument("--update-codes", action="store_true", help="give new open values (delivery, TBTA) the next code in codes.tsv")
+    ap.add_argument("--greek-layout", type=Path, help="a published greek-nt-clause-layout package to read the Greek lines from "
+                    "(default: the one set with use_greek_layout, else the working folder data/nt-clause-layout)")
     a = ap.parse_args(argv)
+    if a.greek_layout:
+        use_greek_layout(a.greek_layout)
     codes, src = Codes(), sources()
     spans = [r for r in _tsv(SPEAKER_SPANS) if r["word_start"]]
     a.out.mkdir(parents=True, exist_ok=True)
@@ -1202,6 +1391,7 @@ def main(argv: list[str] | None = None) -> int:
              "sources": {s: {k: src[s][k] for k in ("name", "licence", "share_alike", "attribution")} for s in used},
              "inputs": {"macula-spine.db": sha256(SPINE), "trees-macula.db": sha256(TREES),
                         "speaker-layer quotations.tsv": sha256(LAYER / "quotations.tsv"), "speaker_quotations.tsv": sha256(SPEAKER_SPANS),
+                        "greek-nt-clause-layout": greek_layout_input(),
                         "nestle1904_layout.tsv": sha256(nestle1904_layout.TABLE), "nestle1904 xhtml": nestle1904_layout.PIN,
                         "engbsb_usfm.zip": sha256(BSB_ZIP) if BSB_ZIP.exists() else None,
                         "unfoldingWord": f"en_ult, en_tn tag {unfoldingword.TAG}", "MAM": f"MAM-basics {mam.PIN}"},

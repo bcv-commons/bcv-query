@@ -24,7 +24,7 @@ import pyarrow.parquet as pq
 
 from macula import build_reference_status as B
 from macula import release_guard  # refuses TBTA and private inputs
-from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys
+from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys, layout_pins, pins_text
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
@@ -81,7 +81,7 @@ def main() -> int:
     (a.out / "README.md").write_text(card(counts), encoding="utf-8")
     files = sorted(p for p in a.out.rglob("*") if p.is_file())
     meta = {"schema": SCHEMA, "version": VERSION, "built": datetime.date.today().isoformat(), "code": commit, "licence": "CC BY-SA 4.0",
-            "layouts": {c: {"repo": v["repo"], "version": v["version"], "revision": v["revision"]} for c, v in LAYOUTS.items()},
+            "layouts": layout_pins(),
             "window": B.WINDOW, "episode": "chapter", "referent_codes": "e + sha1(ACAI id)[:10]; lemma:<Strong's or lemma>; unresolved:<word>",
             "not_read": ["BHSA", "TBTA", "English text"], "counts": counts,
             "files": {str(p.relative_to(a.out)): sha256(p) for p in files}}
@@ -111,6 +111,8 @@ configs:
 Whether a translation writes "a", "the", "this", "that" or a pronoun depends on who a phrase refers to and whether the reader
 already knows them. This dataset gives every noun-phrase head of the Hebrew Bible ({h['rows']:,}) and the Greek New Testament
 ({g['rows']:,}) its referent, its status in the episode, how the source marks it, and its animacy.
+
+Clause keys: {pins_text()}.
 
 | | new | given | restaged | known | unresolved |
 |---|---|---|---|---|---|

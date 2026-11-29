@@ -6,6 +6,11 @@ Builds the whole Bible twice with macula.build_passage_facts: all facts (data/, 
 only (data-cc-by/, CC BY 4.0). Adds README.md (passage_facts_card.md filled in: the field and kind tables come from
 resources/passage_facts/README.md, the source table from sources.tsv, the checks from build.json), codes.tsv, sources.tsv, build.json
 and SHA256SUMS. The codes table must not change during the build (run the builder with --update-codes first if it would).
+
+The Greek New Testament is read from the published package of greek-nt-clause-layout pinned in release_clause_columns.LAYOUTS
+(or the package named in the environment's GREEK_LAYOUT_RELEASE), not from the working folder: the card and build.json name its
+repo, version and revision, and a layout pinned without a revision gives a test package only (--allow-dirty). A rebuild on a
+new layout release is this command again with LAYOUTS moved (or GREEK_LAYOUT_RELEASE set). `code` is the commit of the whole tree.
 """
 from __future__ import annotations
 
@@ -21,6 +26,7 @@ from pathlib import Path
 
 from macula import build_passage_facts as pf
 from macula import release_guard  # refuses TBTA and private inputs
+from macula.release_clause_columns import LAYOUTS, check_pins, layout_pins, pins_text
 
 HERE = Path(__file__).resolve().parent
 CARD = HERE / "passage_facts_card.md"
@@ -76,6 +82,18 @@ def checks_table(build: dict) -> str:
         "\n\nPer book in `build.json` (`checks`)."
 
 
+def greek_quotes_line(build: dict) -> str:
+    """The Greek quotes of this build by level, with those the layout joins and those with no line of their own."""
+    lv, pieces, lineless = collections.Counter(), 0, []
+    for v in build["checks"].values():
+        for k, n in (v.get("quotes_by_level") or {}).items():
+            lv[k] += n
+        pieces += v.get("quotes_with_pieces", 0)
+        lineless += v.get("quotes_without_a_line", [])
+    return (f"{sum(lv.values()):,} Greek `quote` facts: " + ", ".join(f"{n:,} of level {k}" for k, n in sorted(lv.items())) +
+            f"; {pieces} with `pieces`; {len(lineless)} with `no_line`")
+
+
 def sources_table(src: dict, used: set) -> str:
     rows = ["| Source | Licence | Share-alike | What it gives |", "|---|---|---|---|"]
     for s, r in src.items():
@@ -90,11 +108,15 @@ def main() -> int:
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
     release_guard.check(a)
-    ours = ["macula/build_passage_facts.py", "macula/release_passage_facts.py", "macula/passage_facts_card.md", "macula/unfoldingword.py",
-            "macula/mam.py", "macula/ubs.py", "macula/nestle1904_layout.py", "../resources/passage_facts"]
-    code = subprocess.check_output(["git", "log", "-1", "--format=%h", "--", *ours], cwd=HERE.parent, text=True).strip()
+    ours = ["macula", "../resources/passage_facts", "../resources/speaker_quotations", "../resources/parashot"]
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *ours], cwd=HERE.parent, text=True).strip()
-    assert a.allow_dirty or (code and not dirty), "commit the builder, its readers, the card and resources/passage_facts first (or --allow-dirty)"
+    if dirty and not a.allow_dirty:
+        raise SystemExit(f"uncommitted changes in shoresh/macula or the resources read (or --allow-dirty):\n{dirty}")
+    check_pins(a.allow_dirty)
+    # the commit of the whole tree, as the other releases stamp it (to v0.3.5: the last commit that touched the builder's own files,
+    # which could name a tree whose other modules were older than those the build ran)
+    code = subprocess.check_output(["git", "log", "-1", "--format=%h"], cwd=HERE.parent, text=True).strip() + ("+uncommitted" if dirty else "")
+    pf.use_greek_layout(LAYOUTS["greek-nt"]["local"].parent, LAYOUTS["greek-nt"])
     codes_before = pf.CODES.read_text(encoding="utf-8")
     a.out.mkdir(parents=True, exist_ok=False)
     tmp = a.out / "_by"
@@ -113,14 +135,16 @@ def main() -> int:
     shutil.copy(pf.PF / "mood_families.tsv", a.out / "mood_families.tsv")      # the mood families' definitions (from v0.3.1)
     facts = sum(sum(v.values()) for v in build["books"].values())
     by_facts = sum(sum(v.values()) for v in by_build["books"].values())
-    build.update(code=code, release={"data": "CC BY-SA 4.0", "data-cc-by": "CC BY 4.0", "facts": facts, "facts_cc_by": by_facts,
-                                     "dropped_share_alike": by_build["dropped_share_alike"]})
+    build.update(code=code, layouts=layout_pins("greek-nt"),
+                 release={"data": "CC BY-SA 4.0", "data-cc-by": "CC BY 4.0", "facts": facts, "facts_cc_by": by_facts,
+                          "dropped_share_alike": by_build["dropped_share_alike"]})
     (a.out / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     readme = pf.README.read_text(encoding="utf-8")
     src = pf.sources()
     card = CARD.read_text(encoding="utf-8")
     for k, v in {"@BUILT@": datetime.date.today().isoformat(), "@CODE@": code or "uncommitted", "@FACTS@": f"{facts:,}",
                  "@SA_FACTS@": f"{facts - by_facts:,}", "@BY_FACTS@": f"{by_facts:,}", "@SCHEMA@": str(pf.SCHEMA),
+                 "@LAYOUT_PIN@": pins_text("greek-nt"), "@GREEK_QUOTES@": greek_quotes_line(build),
                  "@FIELDS@": table_after(section(readme, "A fact"), "Field"),
                  "@KINDS@": table_after(section(readme, "What each kind gives"), "Kind"),
                  "@SOURCES@": sources_table(src, set(build["sources"])), "@CHECKS@": checks_table(build)}.items():

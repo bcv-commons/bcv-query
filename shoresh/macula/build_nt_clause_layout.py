@@ -57,6 +57,10 @@ quotation around it, `quotation_basis` how it was found (`speaker data`, `text+t
 `formula`: the words Τάδε λέγει with its subject opens, the seven letters of Revelation 2-3), and its `speaker` from its own
 verb of saying. `--no-inner` builds without them. A review row of field `continues` joins a speech the speaker data cut in two
 (Acts 22:3-21, where it leaves 22:13 out; Revelation 1:17-3:22, where it leaves 2:28 out), the words between included.
+A line belongs to the quotation most of its words stand in; the conjunctions, particles and other words that only introduce,
+where the line carries them from before a quotation's first word, are not counted: a recitative ὅτι or a καί set before a
+quotation no longer takes its first word out of it by a tie (ὅτι Εἴρηται, Luke 4:12, which left the outer quotation without a
+line of its own; Καὶ ἐδόξασα, John 12:28).
 `depth` is the number of clause ancestors in the sentence, wrappers not counted. `parent` is the parent clause's id; a clause is named
 by the key of its first word. Verse numbers are Nestle 1904's.
 
@@ -368,16 +372,26 @@ SAYING = {"λέγω", "εἶπον", "φημί", "ἀποκρίνομαι", "λ�
 FINITE = {"indicative", "subjunctive", "optative", "imperative"}
 
 
+TURNS: list = []                                       # the pairs close_gaps left apart as two turns (its last run)
+
+
 def close_gaps(quotes: dict[str, list[dict]], keys: list[str], lemma: dict[str, str], mood: dict[str, str]) -> int:
     import bisect
     joined = 0
+    TURNS.clear()
     for book, qs in quotes.items():
         i = 0
         while i + 1 < len(qs):
             a, b = qs[i], qs[i + 1]
             gap = keys[bisect.bisect_right(keys, a["end"]):bisect.bisect_left(keys, b["start"])]
-            if (a["speaker"] == b["speaker"] and b["start"] > a["end"] and len(gap) <= 12
-                    and not any(lemma[k] in SAYING or mood.get(k) in FINITE for k in gap)):
+            # ὁ δέ, οἱ δὲ πρὸς αὐτόν, Ἀγρίππας δὲ πρὸς τὸν Φῆστον: the other one answers, with no verb (the speaker data has both
+            # turns under one label there), so the two are not one speech
+            turn = len(gap) >= 2 and lemma[gap[1]] == "δέ"
+            plain = (a["speaker"] == b["speaker"] and b["start"] > a["end"] and len(gap) <= 12
+                     and not any(lemma[k] in SAYING or mood.get(k) in FINITE for k in gap))
+            if plain and turn:
+                TURNS.append((a["id"], b["id"]))
+            if plain and not turn:
                 a["end"] = max(a["end"], b["end"])
                 del qs[i + 1]
                 joined += 1
@@ -395,7 +409,16 @@ def speech_levels(segs: list[dict], quotes: dict[str, list[dict]], tree_depth: l
     """Rule speech_levels over one book's segments, in text order. Returns text_depth per segment."""
     chains = []
     for s_ in segs:
-        votes = collections.Counter(chain_of(r["key"], quotes) for r in s_["_rows"])
+        # the words a line carries from before a quotation's first word (ὅτι Εἴρηται, Καὶ ἐδόξασα: split_at_quotations leaves no
+        # line of conjunctions alone) have no vote: the line is the quotation's first line, not the narrator's by a tie
+        rows = s_["_rows"]
+        for j in range(1, len(rows)):
+            if not _function_word(rows[j - 1]):
+                break
+            if chain_of(rows[j]["key"], quotes)[-1:] == (rows[j]["key"],):          # a quotation's id is its first word
+                rows = rows[j:]
+                break
+        votes = collections.Counter(chain_of(r["key"], quotes) for r in rows)
         chains.append(votes.most_common(1)[0][0])
     td = list(tree_depth)
     base: dict[str, int] = {}
@@ -497,6 +520,7 @@ def main() -> None:
     quotes = load_quotations()
     lemma = dict(con.execute("SELECT key, lemma FROM words WHERE corpus='grc'").fetchall())
     joined = close_gaps(quotes, sorted(lemma), lemma, mood)
+    print(f"[nt_clause_layout] not joined, a turn change (X δέ without a verb): {TURNS}")
     votes_text = greek_inner_speech.Text(con)
     inner, inner_counts = ({}, {}) if a.no_inner else greek_inner_speech.find(quotes, con, votes_text)   # speech inside speech
     for qs in quotes.values():

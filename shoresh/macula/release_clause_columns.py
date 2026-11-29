@@ -7,7 +7,10 @@ Reads macula/data/clause-columns/ (run the builder with --check first: the contr
 rows of ours that research's table lacks are lines the Greek layout has gained since) and the local copies of the two layouts'
 releases the table is keyed by. The Greek layout's copy is macula/data/releases-2026-11-28/greek-nt-clause-layout-<version>, or the
 folder named in the environment's GREEK_LAYOUT_RELEASE (a package of that version made elsewhere). A layout pinned with an empty
-revision is not published yet: the release is then refused unless --allow-dirty. Nothing is uploaded. DIR gets data/hebrew.parquet,
+revision is not published yet: the release is then refused unless --allow-dirty. LAYOUTS is the one pin of the layouts for every
+dataset keyed by their lines (clause-columns, argument-roles, clause-connectives, time-aspect, reference-status, clause-extras,
+clause-subjects-model, greek-nt-clause-lines, passage-facts): each writes repo, version and revision into its card (pins_text)
+and its build record (layout_pins) and refuses an empty revision (check_pins). Nothing is uploaded. DIR gets data/hebrew.parquet,
 data/greek-nt.parquet, checks.md (the contract check), README.md (the card), build.json and SHA256SUMS.
 """
 from __future__ import annotations
@@ -32,15 +35,19 @@ SCHEMA = 1
 VERSION = "v1.4"
 REPO = "bcv-commons/clause-columns"
 RESEARCH_REV = "8a132e44224c83cdaa92fadd93cf440c58552354"
+# The Greek layout's pin: its version and the revision it was published as. A new layout release moves these two values and
+# nothing else; its package is looked for in macula/data/releases-2026-11-28/greek-nt-clause-layout-<version> (or where the
+# environment's GREEK_LAYOUT_RELEASE says). An empty revision: the version is packaged and not yet published (check_pins).
+GREEK_LAYOUT_VERSION, GREEK_LAYOUT_REVISION = "v0.9", "93c5d566b9d4fc3c4a120c61c427e69d9f9b212e"
 LAYOUTS = {
     "hebrew": {"repo": "bcv-commons/hebrew-clause-layout", "version": "v0.37.1", "revision": "32f89b719c0fc648320428c8492709c474c17ff2",
                "licence": "CC BY-SA 4.0", "key": "clause_key",
                "local": ROOT / "internal-docs/hebrew-clause-layout-release/v0.37.1/data", "glob": "clauses-*.parquet"},
     # v0.9 published 2026-11-28 (v1.0 to v1.3 were keyed to v0.7, 9168fac3)
-    "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": "v0.9", "revision": "93c5d566b9d4fc3c4a120c61c427e69d9f9b212e",
+    "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": GREEK_LAYOUT_VERSION, "revision": GREEK_LAYOUT_REVISION,
                  "licence": "CC BY 4.0", "key": "first",
                  "local": Path(os.environ.get("GREEK_LAYOUT_RELEASE")
-                               or ROOT / "shoresh/macula/data/releases-2026-11-28/greek-nt-clause-layout-v0.9") / "data",
+                               or ROOT / f"shoresh/macula/data/releases-2026-11-28/greek-nt-clause-layout-{GREEK_LAYOUT_VERSION}") / "data",
                  "glob": "clauses.parquet"},
 }
 
@@ -50,6 +57,17 @@ def check_pins(allow_dirty: bool) -> None:
     unset = [f"{l['repo']} {l['version']}" for l in LAYOUTS.values() if not l["revision"]]
     if unset and not allow_dirty:
         raise SystemExit(f"no revision pinned for {', '.join(unset)}: publish the layout and fill LAYOUTS in first")
+
+
+def layout_pins(*names: str) -> dict:
+    """for a build record: the pinned layouts (all, or those named) with repo, version and revision"""
+    return {n: {k: LAYOUTS[n][k] for k in ("repo", "version", "revision")} for n in (names or LAYOUTS)}
+
+
+def pins_text(*names: str) -> str:
+    """for a card: the pinned layouts (all, or those named) in one sentence part, each with its whole revision"""
+    return " and ".join(f"[{l['repo']}](https://huggingface.co/datasets/{l['repo']}) {l['version']} "
+                        f"(revision `{l['revision'] or 'not published yet'}`)" for l in (LAYOUTS[n] for n in (names or LAYOUTS)))
 
 
 def sha256(path: Path) -> str:

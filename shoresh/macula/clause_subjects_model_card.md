@@ -43,6 +43,8 @@ participant was known and hidden, precision at that bar was **0.857** (Greek; 0.
 | `candidates` | how many candidates it saw |
 | `usable` | named and confidence ≥ 0.7 |
 
+The keys of this version are those of @LAYOUTS@; `build.json` has the same pins.
+
 ## How it was made
 
 make-tanakh-research, 2026-11-03 (packet 34 to bcv-commons, manifest `@PACKET_SHA@…`): for each clause without a subject

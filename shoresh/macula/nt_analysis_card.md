@@ -106,6 +106,7 @@ each pronoun, pronoun suffix and finite verb has its referent (an id shared alon
 | New in v0.4 | `stem` in `features.parquet` (its other columns unchanged, value for value); `speech.parquet`, `entities.parquet` per edition |
 | New in v0.5 | `referents.parquet` per edition; every other file unchanged |
 | New in v0.6 | `speech.parquet` from the mended addressees layer (bcv-commons/addressees v0.2); `referents.parquet` rebuilt on it; every other file unchanged |
+| New in v0.13 | **Leftovers of the speech tables.** `speech.parquet` follows the Greek clause layout v0.10 and bcv-commons/addressees v0.6: seven more speeches the speaker data had cut in two are one (Luke 21:29-36, John 4:34-38, Acts 3:12-26, Acts 13:16-41, Hebrews 3:7-11, Revelation 17:7-18, 22:12-16); six pairs of turns it had joined across a verbless ὁ δέ are two again (Acts 9:5, 9:10-11, 19:2, 25:22, Luke 7:40, Hebrews 1:7-8); 23 quotations inside others start after the ὅτι that leads into them, so **their id in `quote` and `quote_around` is the next word's**; three quotations are new (Matthew 26:18 at a third level, John 4:17, 9:41); and a segment with as many words in one quotation as in another goes to the one its linked words stand in (60 segments in the two editions; Acts 22:19 the same in both now). 279 rows of `heb_scg` and 280 of `heb_mod` change and 28 and 31 are new, the verses between the joined parts; `referents.parquet` (398 and 349 rows) and `scheme/added.parquet` are rebuilt on it. Every other file is that of v0.12, `words.parquet` byte for byte |
 | New in v0.12 | **Mends of the speech tables.** `speech.parquet` follows the Greek clause layout v0.9 and bcv-commons/addressees v0.5: the seven letters of Revelation 2-3 are quotations of their own inside the speech of 1:17-3:22 (level 2; their speaker the one who dictates, their hearer the angel of each church); Paul's defence, Acts 22:3-21, is one speech again (22:13 stood in no quotation, and what Paul answers in 22:19 was Ananias's); a segment whose words divide between a quotation and one inside it has a row (John 19:21 in `heb_mod`). 331 rows of `heb_scg` and 324 of `heb_mod` change (Revelation 1-3 and Acts 22, but for three rows) and 12 are new in each; `referents.parquet` (145 and 129 rows) and the scheme's `added` table (53 and 55 rows) are rebuilt on it. **Scheme file 0.6** (v0.11 had 0.4; see *The clause scheme*): for a reader of these tables one thing changes, `scheme/added.parquet` has two new columns, `role_basis` and `role_p`. Every other file unchanged, `words.parquet` byte for byte |
 | New in v0.11 | **Frame labels** (`frame_role`, with `frame_role_basis` and `frame_role_p`) on subjects, objects and unsaid subjects in `scheme/constituents.parquet` and `scheme/added.parquet`, looked up in the Tanakh's own labels and left empty where the Tanakh does not settle one; scheme file version 0.4 (the frame label has a basis). Every other file and column unchanged |
 | New in v0.10 | **Speech inside speech.** The Greek speaker layer had one level only, so a parable's people, a cited psalm and an angel whose words Paul reports carried the outer quotation, its speaker and its hearers. `speech.parquet` now takes the quotations inside quotations of the Greek clause layout v0.8 and their hearers from bcv-commons/addressees v0.4 (new columns `quote_level`, `quote_around`; `quote`, `speaker`, `addressee` and the addressee's number change on the segments inside them, and the layer's number on many others, since the Greek "you" now counts pronouns too); `referents.parquet` and the scheme's `added` table are rebuilt on it; `scheme/clause_join.parquet` has the same rows in a fixed order. Every other file unchanged, `words.parquet` byte for byte |
@@ -387,8 +388,31 @@ change of number. `referents.parquet` is rebuilt on the table: 145 referents of 
 Revelation 1. In the scheme's `added` table 53 rows of `heb_scg` and 55 of `heb_mod` change (`who` and its
 basis). Nothing here was read by a person.
 
+**v0.13: leftovers.** The Greek clause layout v0.10 (its card has the rules and the review rows) joins seven more speeches
+the speaker data cuts in two at a verse it leaves out; takes apart six pairs of turns that were one speech because only a
+verbless ὁ δέ stood between them and the data has both under one label (Acts 9:5 Ἐγώ εἰμι Ἰησοῦς was Saul's own); moves 24
+lines that open a quotation after ὅτι or a particle into that quotation; starts 23 quotations inside others with the word
+after ὅτι, so their id is that word's; and finds Matthew 26:18's third level, John 4:17 and John 9:41. bcv-commons/addressees
+v0.6 gives a crowd or a people named in the inquit the plural (Luke 20:9) and drops five hearers where a plural "you" had
+been given to one of those spoken to. Here 279 rows of `heb_scg` and 280 of `heb_mod` change, and the segments of the verses
+between two joined parts are new rows (28 and 31); segments in a quotation inside another are 1,410 and 1,394. The clause
+tables this step reads have the six pairs as one quotation each: a clause most of whose Greek words stand in the later
+turn takes that one and its speaker (65 clauses of `heb_scg`, 61 of `heb_mod`). **Evenly divided segments.** A segment with
+as many words in one quotation as in another went to the one whose word came first. It now goes to the quotation more of
+whose words have a Greek link of their own (the other words' clauses are derived from their neighbours: לֹא in לֹא תִּרְצָח from
+the words before it, the verb linked to Μὴ φονεύσῃς), then to the one that stands deeper: 32 segments of `heb_mod` and 28 of
+`heb_scg`, all but one to the quotation inside (25 read by the builder's author, a language model, not by a person: all
+right). Acts 22:19 segment 2 is the same in both editions now, and Acts 22:13 segment 6 of `heb_mod` (שׁוּב רְאֵה) is Ananias's.
+In `heb_scg` that segment is the one word וּרְאֵה, which has no Greek link and whose clause is derived from the sentence after
+it: it stays in Paul's own account. **The layer's number against the Hebrew form:** 169 of 3,476 segments of `heb_scg` and 172
+of 3,356 of `heb_mod` go against (v0.12: 181 of 3,479 and 179 of 3,357); quotations with at least two such segments and half
+or more of theirs: 13 and 10 (15 and 11). Most of what is left are speeches that change number themselves (Luke 12:54,
+Mark 9:39, John 3:10, Revelation 2:19). `referents.parquet` is rebuilt on the table: 398 rows of `heb_scg` and 349 of
+`heb_mod` change (64 and 47 of them the referent itself, the rest its probability or antecedent), in Matthew, Mark, Luke,
+John, Acts, Hebrews and Revelation. In the scheme's `added` table 56 rows of `heb_scg` and 48 of `heb_mod` change (`who`, its basis and probability, the antecedent); the scheme's other five tables are byte for byte those of v0.12. Nothing here was read by a person.
+
 The two editions check each other (`editions_agree`): where both have an entity on parts tied to the same Greek word, `linked`
-rows agree in 99.8%, `speech` rows in 92-93% (v0.12: 93.0% of 373 parts and 91.9% of 381; v0.10 91-92%, 93-94% before), `model` rows in 73%. A `model` row whose `editions_agree` is false is the first to doubt.
+rows agree in 99.8%, `speech` rows in 92-93% (v0.13: 92.9% of 366 parts and 91.7% of 374; v0.12: 93.0% of 373 parts and 91.9% of 381; v0.10 91-92%, 93-94% before), `model` rows in 73%. A `model` row whose `editions_agree` is false is the first to doubt.
 
 ## The clause scheme (v0.9, frame labels in v0.11, scheme file 0.6 in v0.12; `scheme/`)
 

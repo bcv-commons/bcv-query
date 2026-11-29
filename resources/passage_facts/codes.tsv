@@ -32,7 +32,7 @@ qt.dialogue	quote type	Dialogue: an exchange of short speeches	clear	Glyssen
 qt.implicit	quote type	Implicit: a known speaker where no quotation marks are expected	clear	Glyssen
 qt.quotation	quote type	Quotation: past speech or written words quoted, a proverb, or words someone is told to say	clear	Glyssen
 qt.hypothetical	quote type	Hypothetical: speech no real person spoke	clear	Glyssen
-qt.nested	quote type	a speech inside a speech, found by the speaker layer	clear	layer
+qt.nested	quote type	a speech inside a speech, found by the speaker layer (Hebrew) or by the Greek clause layout	clear	layer
 qt.layout	quote type	speech found from the clause layout only	clear	layer
 qt.relayed	quote type	a message the speaker is told to deliver	clear	layer
 qt.oracle	quote type	God's words in a prophetic book, found from its oracle formulas	layer	
@@ -61,6 +61,7 @@ sb.review	how the speaker was named	a review row	layer
 sb.book	how the speaker was named	the same speaker's name elsewhere in the book	layer	
 sb.bible	how the speaker was named	the same speaker's name elsewhere in the Hebrew Bible	layer	
 sb.nt	how the speaker was named	the same speaker's name elsewhere in the New Testament	layer	
+sb.outer	how the speaker was named	a first person in the words that introduce a speech inside a speech: the speaker of the speech around it	layer	Greek, from v0.3.6
 fc.imp	force	command: an imperative	macula	
 fc.jus	force	wish or command in the third person: a jussive	macula	
 fc.coh	force	resolve or request in the first person: a cohortative	macula	
@@ -590,3 +591,9 @@ ln.092	louw_nida	Courage, Boldness	ubs	Louw-Nida subdomain 025014
 ln.093	louw_nida	Laugh, Cry, Groan	ubs	Louw-Nida subdomain 025012
 sd.104	sdbh	Respect	ubs	SDBH lexical domain
 sd.105	sdbh	Shame	ubs	SDBH lexical domain
+ln.094	louw_nida	First, Second, Third, Etc. [Ordinals]	ubs	Louw-Nida subdomain 060003
+ln.095	louw_nida	Money and Monetary Units	ubs	Louw-Nida subdomain 006011
+ln.096	louw_nida	Pray	ubs	Louw-Nida subdomain 033013
+ln.097	louw_nida	Receptor, Receptors	ubs	Louw-Nida subdomain 092003
+ln.098	louw_nida	Sing, Lament	ubs	Louw-Nida subdomain 033007
+ln.099	louw_nida	Assert, Declare	ubs	Louw-Nida subdomain 033016

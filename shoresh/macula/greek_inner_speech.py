@@ -21,14 +21,23 @@ to it), and a translation that lacks a word stands it where it stands the word b
 
 The rule (`find`). A candidate is a quotation when
   - it is an object, direct in form, and at least a third of the translations nest its opening words (PLAIN), or the
-    translations do not have its words at all (then the form alone decides; basis `text`);
+    translations do not have its words at all (then the form alone decides; basis `text`), or the person shifts: the verb of
+    saying is a third person and a first person speaks in the object (Ὁ Διδάσκαλος λέγει · Ὁ καιρός μου ἐγγύς ἐστιν, Matthew
+    26:18, the third level of a speech, which the translations do not mark; basis `text`). The shift decides only for an
+    object direct in form: a reported question keeps the first person of the one who reports it (εἰπάτωσαν τί εὗρον ἀδίκημα
+    στάντος μου, Acts 24:20), so Ποῦ ἐστιν τὸ κατάλυμά μου after Ὁ Διδάσκαλος λέγει (Mark 14:14) stays unfound;
   - it is an object opened by ὅτι or a question word, and most translations nest its opening (STRONG): ὅτι before direct speech,
-    a direct question; a reported one they leave unmarked;
+    a direct question; a reported one they leave unmarked. With a change of person after ὅτι (a second or third person says, a
+    first person speaks: Καλῶς εἶπες ὅτι Ἄνδρα οὐκ ἔχω, John 4:17; λέγετε ὅτι Βλέπομεν, 9:41) a third of the translations are
+    enough (PLAIN), as for an object direct in form: σὺ λέγεις ὅτι βασιλεύς εἰμι (18:37), which none of them nests, stays
+    reported. The ὅτι that leads into the words is the inquit's, not the quotation's first word (as in the speaker data, which
+    has ὅτι before the first word of 111 quotations): the quotation starts with the word after it;
   - it hangs on the verb, is direct in form, and most translations nest its opening (STRONG).
   Its basis is `text+translations`. It ends where the translations stop nesting (a speech of several sentences runs on past the
   verb's own sentence; one the translations close earlier ends there), at the end of the quotation around it at the latest.
   An end they give on the first or second word of a sentence the quotation did not start in is the alignments' slip: the
-  quotation then ends with the sentence before (`Text.trim`).
+  quotation then ends with the sentence before (`Text.trim`). The same inside a sentence: past what is said, an end inside a
+  clause that begins after it (Ἰδοὺ ἐκεῖ, Ἰδοὺ ὧδε· μὴ | ἀπέλθητε μηδὲ διώξητε, Luke 17:23) goes back to before that clause.
 Outside these, a stretch of three words or more that most translations nest (LONE at its start) is a quotation too, basis
 `translations`, when a verb of saying stands in the eight words before it in its sentence (the tree gives what is said as a
 phrase, not a clause: ὁ δὲ εἶπεν · Ἑκατὸν κόρους σίτου; a citation after γέγραπται), or when it opens where a clause opens (a
@@ -343,6 +352,9 @@ def saying(T: Text, k: str) -> bool:
     return w["class"] == "verb" and w["lemma"] in SAYING and not (w["person"] == "first" and w["tense"] not in PAST)
 
 
+WENT_BACK: list = []                                   # (quotation, the translations' end, the end taken), the last run
+
+
 def candidates(T: Text, q: dict, base: dict[str, int]) -> list[dict]:  # noqa: C901
     """witness 1 inside the quotation q (start, end), with what witness 2 says of each"""
     out = []
@@ -354,8 +366,11 @@ def candidates(T: Text, q: dict, base: dict[str, int]) -> list[dict]:  # noqa: C
             if len(ws) < 2 or ws[0] <= k:
                 continue
             here = T.before(ws[0], q, base)
+            shift = T.words[k]["person"] == "third" and any(T.words[x]["person"] == "first" or T.words[x]["lemma"] == "ἐγώ" for x in ws)
+            other = T.words[k]["person"] in ("second", "third") and any(
+                T.words[x]["person"] == "first" or T.words[x]["lemma"] == "ἐγώ" for x in ws)
             out.append({"verb": k, "start": ws[0], "end": ws[-1], "words": len(ws), "kind": kind, "form": T.form(obj),
-                        "opening": T.opening(ws, here), "here": here})
+                        "opening": T.opening(ws, here), "here": here, "shift": shift, "other": other})
     return out
 
 
@@ -365,8 +380,14 @@ def accept(c: dict) -> tuple[str, float]:
     if c["kind"] == "object" and c["form"] == "direct":
         if v is None:
             return "text", ON
-        return ("text+translations", PLAIN) if v >= PLAIN else ("", 0.0)
+        if v >= PLAIN:
+            return "text+translations", PLAIN
+        return ("text", ON) if c.get("shift") else ("", 0.0)
     if (c["kind"] == "object" and c["form"] in ("ὅτι", "question")) or (c["kind"] == "hangs" and c["form"] == "direct"):
+        if c["kind"] == "object" and c["form"] == "ὅτι" and c.get("other") and v is not None and PLAIN <= v < STRONG:
+            # ὅτι with a change of person (Καλῶς εἶπες ὅτι Ἄνδρα οὐκ ἔχω: you said, "I have …"): the text's second sign, so
+            # a third of the translations are enough, as for an object direct in form
+            return "text+translations", PLAIN
         return ("text+translations", ON) if v is not None and v >= STRONG else ("", 0.0)
     return "", 0.0
 
@@ -399,9 +420,27 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection, T: Text | None 
                     end = last if last > c["end"] or any(v is not None for v in rest) else c["end"]
                     n["ends on the first words of a sentence, by the translations: moved back to the sentence before"] += T.trim(c["start"], end) != end
                     end = T.trim(c["start"], end)
+            nxt = T.keys[bisect.bisect_right(T.keys, end):][:1]
+            if end > c["end"] and nxt and nxt[0] <= q["end"] and T.words[nxt[0]]["cl"] == T.words[end]["cl"]:
+                # past what is said, the translations stop inside a clause (Ἰδοὺ ἐκεῖ, Ἰδοὺ ὧδε· μὴ | ἀπέλθητε, Luke 17:23): their
+                # alignment's slip, as at the first words of a sentence; the quotation ends before that clause, where the
+                # clause begins after what is said
+                i = bisect.bisect_left(T.keys, end)
+                while T.keys[i - 1] > c["end"] and T.words[T.keys[i - 1]]["cl"] == T.words[end]["cl"]:
+                    i -= 1
+                if T.keys[i - 1] >= c["end"] and T.keys[i] > c["end"]:
+                    WENT_BACK.append((c["start"], end, T.keys[i - 1]))
+                    end = T.keys[i - 1]
+                    n["runs on into the first words of a clause, by the translations: ends before that clause"] += 1
             n["ends before its clause does, by the translations"] += end < c["end"]
             n["runs on past its clause, by the translations"] += end > c["end"]
-            found.append({"id": c["start"], "start": c["start"], "end": end, "speaker": "", "level": level + 1, "parent": q["id"],
+            start = c["start"]
+            if T.words[start]["lemma"] in ("ὅτι", "διότι"):         # the ὅτι that leads into the words is the inquit's, as in
+                rest = [k for k in T.between(start, end) if k > start]   # the speaker data (ὅτι before the first word of 111)
+                if rest:
+                    start = rest[0]
+                    n["starts after the ὅτι that leads into it"] += 1
+            found.append({"id": start, "start": start, "end": end, "speaker": "", "level": level + 1, "parent": q["id"],
                           "top": top["id"], "verb": c["verb"], "basis": basis, "form": c["form"], "kind": c["kind"]})
         for f in forms:                                             # the messenger formula, where nothing has nested its words yet
             if any(c["start"] <= f["start"] <= c["end"] for c in found):

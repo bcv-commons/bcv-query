@@ -3,8 +3,11 @@ bcv-commons/greek-nt-clause-lines. Nothing is uploaded: the files are written to
 
     python -m macula.build_clause_lines --lang hbo|grc --tag v0.1 --out DIR [--allow-dirty]
 
-Each row of the clause layout (Hebrew: macula/data/clause-layout; Greek: macula/data/nt-clause-layout) is cut where a poetic line
-starts inside it. The lines come from Miqra according to the Masorah (Hebrew: the songs and the poetic lines of Psalms, Proverbs and
+Each row of the clause layout (Hebrew: macula/data/clause-layout; Greek: the published package of greek-nt-clause-layout pinned in
+release_clause_columns.LAYOUTS, or the package named in the environment's GREEK_LAYOUT_RELEASE) is cut where a poetic line
+starts inside it. The Greek rows are the package's rows as published, with every column its release adds: nothing of them is
+made again here, so a line always says what its layout says. The card and build.json name the layout's repo, version and
+revision; a layout pinned without a revision gives a test package only (--allow-dirty). `code` is the commit of the whole tree. The lines come from Miqra according to the Masorah (Hebrew: the songs and the poetic lines of Psalms, Proverbs and
 Job, with MAM's line-break templates) and, in verses where MAM gives none, from the unfoldingWord Literal Text (its \\q1, \\q2 lines,
 placed on the Hebrew and Greek words by its own alignment). A row that no line starts inside stays as it is.
 
@@ -36,12 +39,22 @@ from macula import segment_columns
 
 HERE = Path(__file__).resolve().parent
 CARD = HERE / "clause_lines_card.md"
-SCHEMA = {"hbo": 1, "grc": 2}   # grc 2 from v0.2: `alt_eng` dropped (the card: a dropped field raises the schema)
+SCHEMA = {"hbo": 1, "grc": 3}   # grc 2 from v0.2: `alt_eng` dropped (the card: a dropped field raises the schema); grc 3 from v0.5:
+#                                 `sentence` is the layout's own value, a word key (before: a number of our tree store)
+# the Greek columns in the order of v0.4 (the layout's, the four of the speaker's grammar, the line's own)
+GRC_COLUMNS = ["verse", "seg", "clause", "parent", "depth", "text_depth", "quotation", "quotation_level", "quotation_parent",
+               "quotation_basis", "speaker", "speaker_ref", "speaker_basis", "speaker_id", "speaker_name", "speaker_name_ref",
+               "speaker_members", "kind", "rule", "role", "via", "junction", "sentence", "first", "last", "inline",
+               "split_at_quotation", "words", "text", "book", "chapter", "speaker_number", "speaker_gender", "speaker_name_number",
+               "speaker_name_gender", "shape", "relation", "relation_basis", "force", "you", "printed", "printed_line", "connective",
+               "connective_of", "neg", "person", "number", "gender", "voice", "line", "line_source", "line_marker", "notes", "domain"]
 LAYOUT = {"hbo": HERE / "data" / "clause-layout" / "clauses", "grc": HERE / "data" / "nt-clause-layout" / "clauses"}
 DATASET = {"hbo": "bcv-commons/hebrew-clause-lines", "grc": "bcv-commons/greek-nt-clause-lines"}
 
 
 def layout_rows(lang: str, book: str) -> list[dict]:
+    if lang == "grc":
+        return pf.greek_layout_rows(book)
     rows = []
     for f in sorted(glob.glob(str(LAYOUT[lang] / book / f"{book}_*.jsonl"))):
         ch = int(Path(f).stem.split("_")[1])
@@ -55,7 +68,10 @@ def layout_rows(lang: str, book: str) -> list[dict]:
 
 def book_lines(lang: str, book: str, spans: list[dict], surf: dict) -> tuple[list[dict], collections.Counter]:
     rows = layout_rows(lang, book)
-    by = segment_columns.columns(book, rows, spans)
+    if lang == "grc" and pf.GRC_PACKAGE is not None:     # a published package has the columns of its release: only the grammar of
+        by = [segment_columns.speaker_grammar(r.get("speaker_ref"), r.get("speaker_name_ref")) for r in rows]   # the speaker's word is added
+    else:
+        by = segment_columns.columns(book, rows, spans)
     b = pf.Builder(book, pf.Codes())
     facts = b.build(spans)
     bk = b.bk
@@ -116,17 +132,25 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
-    ours = ["macula/build_clause_lines.py", "macula/clause_lines_card.md", "macula/segment_columns.py", "macula/build_passage_facts.py",
-            "macula/unfoldingword.py", "macula/mam.py", "macula/ubs.py", "../resources/passage_facts"]
-    code = subprocess.check_output(["git", "log", "-1", "--format=%h", "--", *ours], cwd=HERE.parent, text=True).strip()
+    from macula.release_clause_columns import LAYOUTS, check_pins, layout_pins, pins_text
+    side = {"hbo": "hebrew", "grc": "greek-nt"}[a.lang]
+    ours = ["macula", "../resources/passage_facts", "../resources/speaker_quotations"]
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *ours], cwd=HERE.parent, text=True).strip()
-    assert a.allow_dirty or (code and not dirty), "commit the builders, readers, card and resources/passage_facts first (or --allow-dirty)"
+    if dirty and not a.allow_dirty:
+        raise SystemExit(f"uncommitted changes in shoresh/macula or the resources read (or --allow-dirty):\n{dirty}")
+    check_pins(a.allow_dirty)
+    # the commit of the whole tree, as the other releases stamp it (to v0.4: the last commit that touched this builder's own files,
+    # which could name a tree whose other modules were older than those the build ran)
+    code = subprocess.check_output(["git", "log", "-1", "--format=%h"], cwd=HERE.parent, text=True).strip() + ("+uncommitted" if dirty else "")
+    if a.lang == "grc":
+        pf.use_greek_layout(LAYOUTS["greek-nt"]["local"].parent, LAYOUTS["greek-nt"])
     a.out.mkdir(parents=True, exist_ok=False)
     spans = [r for r in pf._tsv(pf.SPEAKER_SPANS) if r["word_start"]]
     corpus = a.lang
     surf = {k: (s, aft) for k, s, aft in sqlite3.connect(pf.TREES).execute(
         "SELECT key, surface, after FROM words WHERE corpus=? AND inserted=0", (corpus,))}
-    books = sorted((p.name for p in LAYOUT[a.lang].iterdir()), key=lambda b: layout_rows(a.lang, b)[0]["first"][:2])
+    names = sorted(pf._package_rows(str(pf.GRC_PACKAGE))) if a.lang == "grc" else [p.name for p in LAYOUT[a.lang].iterdir()]
+    books = sorted(names, key=lambda b: layout_rows(a.lang, b)[0]["first"][:2])
     import pyarrow as pa
     import pyarrow.parquet as pq
     (a.out / "data").mkdir()
@@ -136,6 +160,11 @@ def main() -> int:
         rows, stat = book_lines(a.lang, book, spans, surf)
         for r in rows:
             r.pop("alt_eng", None)     # the speaker data's English label: no English in the data (from v0.2; the layout dropped it in v0.7.1)
+        if a.lang == "grc":
+            odd = sorted(set(rows[0]) ^ set(GRC_COLUMNS))
+            if odd:
+                raise SystemExit(f"{book}: the layout package's columns are not those of the lines' table (GRC_COLUMNS): {odd}")
+            rows = [{k: r[k] for k in GRC_COLUMNS} for r in rows]
         total.update(stat)
         per_book[book] = rows
         print(book, dict(stat))
@@ -146,13 +175,14 @@ def main() -> int:
         shutil.copy(pf.PF / name, a.out / name)
     build = {"schema": SCHEMA[a.lang], "dataset": DATASET[a.lang], "tag": a.tag, "built": datetime.date.today().isoformat(), "code": code,
              "licence": "CC BY-SA 4.0", "counts": dict(total), "books": len(books),
-             "inputs": {"layout": str(LAYOUT[a.lang].parent.name), "unfoldingWord": "en_ult, en_tn v91", "MAM": "MAM-basics cfdbb64e",
-                        "UBS": "ubs-open-license 33dcc8c6"}}
+             "layouts": layout_pins(side),
+             "inputs": {"layout": pf.greek_layout_input() if a.lang == "grc" else {"read": "the working folder " + LAYOUT[a.lang].parent.name},
+                        "unfoldingWord": "en_ult, en_tn v91", "MAM": "MAM-basics cfdbb64e", "UBS": "ubs-open-license 33dcc8c6"}}
     (a.out / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     card = CARD.read_text(encoding="utf-8")
     lang_name = {"hbo": "Hebrew Bible", "grc": "Greek New Testament"}[a.lang]
     for k, v in {"@TAG@": a.tag, "@BUILT@": build["built"], "@CODE@": code or "uncommitted", "@LANG_NAME@": lang_name,
-                 "@DATASET@": DATASET[a.lang], "@LAYOUT@": "bcv-commons/hebrew-clause-layout" if a.lang == "hbo" else "bcv-commons/greek-nt-clause-layout",
+                 "@DATASET@": DATASET[a.lang], "@LAYOUT@": LAYOUTS[side]["repo"], "@LAYOUT_PIN@": pins_text(side),
                  "@SEGMENTS@": f"{total['segments']:,}", "@CUT@": f"{total['segments cut']:,}", "@ROWS@": f"{total['rows']:,}",
                  "@MAM@": f"{total['line starts from mam']:,}", "@ULT@": f"{total['line starts from ult']:,}",
                  "@LANG_CODE@": "hbo" if a.lang == "hbo" else "grc"}.items():

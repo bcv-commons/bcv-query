@@ -32,7 +32,7 @@ from macula import build_noun_relations as R
 from macula import build_time_aspect as T
 from macula import build_clause_extras as X
 from macula import release_guard  # refuses TBTA and private inputs
-from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys
+from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys, layout_pins, pins_text
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v0.1"
@@ -62,6 +62,8 @@ configs:
 
 Every clause of the bcv-commons clause layouts ({nh:,} Hebrew, {ng:,} Greek) with the connective that opens it and the kind of link it
 makes, for translations that must choose "then", "but", "because", "now" or nothing where Hebrew writes וְ for almost all of them.
+
+Clause keys: {pins}.
 
 | column | description |
 |---|---|
@@ -169,6 +171,8 @@ policy: absolute time for main clauses (discourse time in narration), relative t
 (anterior / simultaneous / posterior) in relative, complement, purpose and temporal clauses and for participles and infinitives,
 irrealis for commands and wishes, timeless for law, wisdom and poetry outside speech.
 
+Clause keys: {pins}.
+
 | column | description |
 |---|---|
 | `clause_key` | the clause (as in bcv-commons/clause-columns) |
@@ -228,6 +232,8 @@ configs:
 # Clause extras ({v})
 
 Small clause values, by rule: every clause of the bcv-commons clause layouts ({nh:,} Hebrew, {ng:,} Greek).
+
+Clause keys: {pins}.
 
 | column | description |
 |---|---|
@@ -310,11 +316,13 @@ def main() -> int:
     counts = f"| `{L['count_col']}` | Hebrew | Greek |\n|---|---|---|\n" + "\n".join(
         f"| {v} | {tally['hebrew'].get(v, 0):,} | {tally['greek-nt'].get(v, 0):,} |" for v in vals)
     (a.out / "checks.md").write_text((L["build"].OUT / "checks.md").read_text(encoding="utf-8"), encoding="utf-8")
-    (a.out / "README.md").write_text(L["card"].format(v=L.get("version", VERSION), nh=n["hebrew"], ng=n["greek-nt"], counts=counts), encoding="utf-8")
+    # (a card without {pins}, noun-relations, is not keyed by layout lines: format ignores the argument)
+    (a.out / "README.md").write_text(L["card"].format(v=L.get("version", VERSION), nh=n["hebrew"], ng=n["greek-nt"], counts=counts,
+                                                      pins=pins_text()), encoding="utf-8")
     files = sorted(p for p in a.out.rglob("*") if p.is_file())
     meta = {"schema": 1, "version": L.get("version", VERSION), "repo": L["repo"], "built": datetime.date.today().isoformat(), "code": commit,
             "licence": "CC BY-SA 4.0", "rows": n,
-            "layouts": {c: {"repo": v["repo"], "version": v["version"], "revision": v["revision"]} for c, v in LAYOUTS.items()},
+            "layouts": layout_pins(),
             "not_read": ["BHSA", "TBTA", "English text"], "files": {str(p.relative_to(a.out)): sha256(p) for p in files}}
     (a.out / "build.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     files = sorted(p for p in a.out.rglob("*") if p.is_file())
