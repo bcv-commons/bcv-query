@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 # the published tables of hebrew-nt-analysis the probe code reads the New Testament from: a local copy of the release
 # (its files as its SHA256SUMS names them), never a working folder, so a set says exactly what it was built on
 # v0.14 is not yet published: its revision is filled in when it is, and a release of the probe sets is refused while it is empty
-PIN = {"dataset": "bcv-commons/hebrew-nt-analysis", "version": "v0.14", "revision": ""}
+PIN = {"dataset": "bcv-commons/hebrew-nt-analysis", "version": "v0.14", "revision": "5f413a3fc90a83bb2174f2e2235f2dc45b3cdf02"}
 PINNED = HERE / "data" / "releases-2026-11-29" / f"hebrew-nt-analysis-{PIN['version']}"
 FEATURES = ("lexeme", "type", "stem", "person", "number", "gender", "state")
 PNG = ("person", "number", "gender")
