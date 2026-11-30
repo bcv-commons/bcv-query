@@ -18,6 +18,10 @@ word number in the verse (WWW) and `part` its part digit - 1, so (book, chapter,
             `other`; the label itself in `rel_full`), sem_role and ref_status on the piece that heads a constituent, who_kind,
             all from the source-examples tables k1 (format 1.9) the New Testament layer tagger learned from; `_p` empty (no
             model), `_carried` and `_agree` empty (nothing is carried from the Greek)
+  greek_carried, noun_relations (v0.2; research's packet 50)  grammar carried from the Septuagint through
+            tanakh-lxx-part-links: the linked Greek verb's tense, mood, voice, the linked Greek nominal's case and article; the
+            Tanakh's noun pairs (noun-relations) in the New Testament table's columns with `carried_by` (a Septuagint genitive
+            pair behind it: pair | dependent); lxx_share.tsv, per book. Built by tanakh_greek_carried.py, copied here
 
   cd shoresh && .venv/bin/python -m macula.release_tanakh_analysis --tag v0.1 --out DIR [--allow-dirty]
 """
@@ -54,6 +58,7 @@ CARD = HERE / "tanakh_analysis_card.md"
 VALIDATOR = HERE / "tanakh_analysis_validate.py"
 FEATS = ("person", "number", "gender", "state", "stem")
 PIECE_VALUES = ("rel", "sem_role", "ref_status", "who_kind")
+ART_AGREE = "articles_of_the_head's_case"
 
 WORDS_SCHEMA = pa.schema([
     ("book", pa.string()), ("chapter", pa.int16()), ("verse", pa.int16()), ("i", pa.int16()), ("part", pa.int8()),
@@ -252,6 +257,8 @@ def main() -> None:
     ap.add_argument("--tag", required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--allow-dirty", action="store_true")
+    ap.add_argument("--greek-carried", type=Path, default=HERE / "data" / "tanakh-greek-carried" / "2026-11-30",
+                    help="the build of macula.tanakh_greek_carried")
     a = ap.parse_args()
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; give a folder that does not exist yet")
@@ -273,6 +280,7 @@ def main() -> None:
     pq.write_table(pa.Table.from_pylist(W, WORDS_SCHEMA), d / "words.parquet")
     pq.write_table(pa.Table.from_pylist(F, FEATURES_SCHEMA), d / "features.parquet")
     pq.write_table(pa.Table.from_pylist(P, PIECES_SCHEMA), d / "pieces.parquet")
+    gc = carried(a.greek_carried, W, d, a.out)
     with (a.out / "value_sets.tsv").open("w", encoding="utf-8") as f:
         f.write("table\tcolumn\tvalue\tnull\tcount\tin_nt\tin_tagger_set\n")
         for r in vs:
@@ -296,7 +304,8 @@ def main() -> None:
     build = {"dataset": "bcv-commons/tanakh-analysis", "version": a.tag, "code": code, "edition": EDITION,
              "inputs": {k: {"path": str(p.relative_to(ROOT)), "sha256": sha(p)} for k, p in inputs.items()},
              "k1": {"format": k1["specification"]["version"], "builder": k1["builder"]["commit"], "not_read": k1["not_read"]},
-             "tanakh_clause_scheme": SCHEME, "compared_with": NT, "counts": counts}
+             "tanakh_clause_scheme": SCHEME, "compared_with": NT, "counts": counts,
+             "greek_carried": {"path": str(a.greek_carried.resolve().relative_to(ROOT)), **gc}}
     (a.out / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=1) + "\n")
     card = CARD.read_text()
     for k, v in {"@VERSION@": a.tag, "@CODE@": code, "@PARTS@": f"{counts['parts']:,}", "@WORDS@": f"{counts['words']:,}",
@@ -305,12 +314,50 @@ def main() -> None:
                  "@SEM@": f"{counts['sem_role']:,}", "@REF@": f"{counts['ref_status']:,}", "@WHO@": f"{counts['who_kind']:,}",
                  "@ROOTS@": f"{counts['roots']:,}", "@RELOTHER@": f"{n['rel_other']:,}",
                  "@NOSEG@": f"{n['word_without_segment']:,}", "@NOTFORM@": f"{n['verb_without_form']:,}",
-                 "@NOTNT@": not_nt_table(vs)}.items():
+                 "@NOTNT@": not_nt_table(vs), **carried_card(gc["counts"], gc["hebrew_form_to_greek"])}.items():
         card = card.replace(k, v)
     (a.out / "README.md").write_text(card)
     files = sorted(p for p in a.out.rglob("*") if p.is_file())
     (a.out / "SHA256SUMS").write_text("".join(f"{sha(p)}  {p.relative_to(a.out)}\n" for p in files))
     print(f"{a.out}: {counts}; code {code}")
+
+
+def carried(src: Path, W, d: Path, out: Path) -> dict:
+    """copies the Septuagint-carried tables into the package, checked against the words table; their build.json"""
+    b = json.loads((src / "build.json").read_text())
+    if "+" in b["code"] or not b["code"]:
+        raise SystemExit(f"{src}: built from {b['code'] or 'no commit'}")
+    where = {r["macula_id"]: (r["book"], r["chapter"], r["verse"], r["i"], r["part"]) for r in W}
+    cls = {r["macula_id"]: r["class"] for r in W}
+    key = lambda r: (r["book"], r["chapter"], r["verse"], r["i"], r["part"])
+    G = pq.read_table(src / EDITION / "greek_carried.parquet").to_pylist()
+    N = pq.read_table(src / EDITION / "noun_relations.parquet").to_pylist()
+    if any(where.get(r["macula_id"]) != key(r) for r in G + N):
+        raise SystemExit(f"{src}: a row that is not a part of this build's words table")
+    if any((r["grc_tense"] is not None and cls[r["macula_id"]] != "verb")
+           or (r["grc_case"] is not None and cls[r["macula_id"]] not in ("noun", "pron", "adj")) for r in G):
+        raise SystemExit(f"{src}: a value on a part of another class")
+    if any(where.get(r["head_macula_id"], ())[:3] != key(r)[:3] or where[r["head_macula_id"]][3:] != (r["head_i"], r["head_part"])
+           for r in N):
+        raise SystemExit(f"{src}: a pair whose head is not a part of its verse")
+    for f in ("greek_carried.parquet", "noun_relations.parquet"):
+        shutil.copyfile(src / EDITION / f, d / f)
+    shutil.copyfile(src / "lxx_share.tsv", out / "lxx_share.tsv")
+    return {k: b[k] for k in ("code", "built", "inputs", "counts", "values", "hebrew_form_to_greek", "not_read")}
+
+
+def carried_card(c: dict, forms: dict) -> dict:
+    top = lambda f: f"{forms[f]['top'][0][0]} {forms[f]['top'][0][1]:.0%}"
+    return {"@GC_ROWS@": f"{c['greek_carried_rows']:,}", "@GC_LINKED@": f"{c['linked']:,}", "@GC_LINKED_PC@": f"{c['linked'] / c['parts']:.0%}",
+            "@GC_VERB@": f"{c['verb_carried']:,}", "@GC_VERB_PC@": f"{c['verb_carried'] / c['verb_parts']:.0%}",
+            "@GC_NOM@": f"{c['nominal_carried']:,}", "@GC_NOM_PC@": f"{c['nominal_carried'] / c['nominal_parts']:.0%}",
+            "@GC_ART@": f"{c['grc_article_true']:,}", "@GC_PAIRS@": f"{c['noun_pairs']:,}",
+            "@GC_BY_PAIR@": f"{c['pairs_by_pair']:,}", "@GC_BY_PAIR_PC@": f"{c['pairs_by_pair'] / c['noun_pairs']:.0%}",
+            "@GC_BY_DEP@": f"{c['pairs_by_dependent']:,}", "@GC_LXX_PAIRS@": f"{c['septuagint_genitive_pairs']:,}",
+            "@GC_WAYYIQTOL@": top("wayyiqtol"), "@GC_WEQATAL@": top("weqatal"), "@GC_QATAL@": top("qatal"),
+            "@GC_YIQTOL@": top("yiqtol"),
+            "@GC_ART_AGREE@": f"{c[ART_AGREE] / c['articles']:.1%}",
+            "@GC_AUTO@": f"{c['sentences_auto'] / (c['sentences_auto'] + c['sentences_manual']):.0%}"}
 
 
 def not_nt_table(vs) -> str:

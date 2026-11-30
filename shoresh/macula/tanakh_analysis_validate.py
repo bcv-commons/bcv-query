@@ -2,7 +2,8 @@
 
 Every file against SHA256SUMS; the three tables hold the same MACULA parts, once each, with the key (book, chapter, verse,
 i, part) unique and agreeing with `macula_id`; every head is a part of the same verse and its columns agree with
-`head_macula_id`; a value is given its basis; the compared columns hold only the values value_sets.tsv lists.
+`head_macula_id`; a value is given its basis; the compared columns hold only the values value_sets.tsv lists; from v0.2 the
+two tables carried from the Septuagint: their rows parts of the words table, their values on the fitting classes.
 """
 import collections
 import hashlib
@@ -64,5 +65,35 @@ for t, rows in (("words", W), ("features", F), ("pieces", P)):
 rels = set((D / "rel_set.tsv").read_text(encoding="utf-8").split("\n")[1:]) - {""}
 check("pieces.rel: in the New Testament tagger's label set", {r["rel"] for r in P} <= rels)
 check("pieces.rel_full maps to rel", all(r["rel"] == (r["rel_full"] if r["rel_full"] in rels else "other") for r in P))
+if (D / "hbo" / "greek_carried.parquet").exists():                 # from v0.2: grammar carried from the Septuagint
+    G = pq.read_table(D / "hbo" / "greek_carried.parquet").to_pylist()
+    N = pq.read_table(D / "hbo" / "noun_relations.parquet").to_pylist()
+    cls = {r["macula_id"]: r["class"] for r in W}
+    check("greek_carried, noun_relations: every row a part of words, once", all(where.get(r["macula_id"]) == key(r) for r in G + N)
+          and len({r["macula_id"] for r in G}) == len(G) and len({r["macula_id"] for r in N}) == len(N))
+    check("greek_carried: verb values on verb parts, with verb_p", all(
+        (r["grc_tense"] is None) == (r["verb_p"] is None) and (r["grc_tense"] is None or cls[r["macula_id"]] == "verb")
+        and (r["grc_tense"] is not None or (r["grc_mood"] is None and r["grc_voice"] is None)) for r in G))
+    check("greek_carried: case and article on noun, pronoun and adjective parts, with nominal_p", all(
+        (r["grc_case"] is None) == (r["nominal_p"] is None) == (r["grc_article"] is None)
+        and (r["grc_case"] is None or cls[r["macula_id"]] in ("noun", "pron", "adj")) for r in G))
+    check("greek_carried: every row has a value", all(r["grc_tense"] is not None or r["grc_case"] is not None for r in G))
+    check("greek_carried: the values of the New Testament table", all(
+        r["grc_tense"] in (None, "present", "imperfect", "future", "aorist", "perfect", "pluperfect")
+        and r["grc_mood"] in (None, "indicative", "subjunctive", "optative", "imperative", "infinitive", "participle")
+        and r["grc_voice"] in (None, "active", "middle", "passive")
+        and r["grc_case"] in (None, "nominative", "genitive", "dative", "accusative", "vocative") for r in G))
+    check("noun_relations: every head a part of the same verse, not the dependent itself", all(
+        r["head_macula_id"] in where and where[r["head_macula_id"]][:3] == key(r)[:3] and r["head_macula_id"] != r["macula_id"]
+        and where[r["head_macula_id"]][3:] == (r["head_i"], r["head_part"]) for r in N))
+    check("noun_relations: form, basis and the carried flag", all(
+        r["form"] in ("construct", "suffix") and r["relation"] and r["relation_basis"] == "rule"
+        and r["carried_by"] in (None, "pair", "dependent") and (r["carried_by"] is None) == (r["carried_p"] is None)
+        and r["relation_carried"] is None and r["carried_agree"] is None for r in N))
+    share = [l.split("\t") for l in (D / "lxx_share.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+    per = collections.Counter(r["book"] for r in W)
+    gv = collections.Counter(r["book"] for r in G if r["grc_tense"] is not None)
+    check("lxx_share.tsv: its counts are the tables'", all(int(x[1]) == per[x[0]] and int(x[4]) == gv[x[0]] for x in share)
+          and len(share) == len(per))
 print("ALL PASS" if ok else "SOME CHECKS FAILED")
 sys.exit(0 if ok else 1)
