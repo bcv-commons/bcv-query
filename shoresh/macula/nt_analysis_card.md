@@ -82,6 +82,14 @@ configs:
     data_files:
       - split: train
         path: heb_mod/referents.parquet
+  - config_name: heb_scg-noun_relations
+    data_files:
+      - split: train
+        path: heb_scg/noun_relations.parquet
+  - config_name: heb_mod-noun_relations
+    data_files:
+      - split: train
+        path: heb_mod/noun_relations.parquet
 ---
 
 # Hebrew New Testament Analysis
@@ -94,7 +102,8 @@ clause structure. From v0.3 each part also has its person, number, gender, state
 the phrase, and, on the head of a constituent, its semantic role, reference status and kind of referent; each clause segment
 has its clause marks (force, polarity, mood, time, aspect, relation, voice, negator, connective). From v0.4 each verb part
 also has its stem (binyan), and each quotation segment its speaker and addressee, with the addressee's number. From v0.5
-each pronoun, pronoun suffix and finite verb has its referent (an id shared along the chain) and the part that last names it.
+each pronoun, pronoun suffix and finite verb has its referent (an id shared along the chain) and the part that last names it. From v0.15
+each construct pair and each noun with a pronoun suffix has the relation between the two words.
 
 | | |
 |---|---|
@@ -106,6 +115,7 @@ each pronoun, pronoun suffix and finite verb has its referent (an id shared alon
 | New in v0.4 | `stem` in `features.parquet` (its other columns unchanged, value for value); `speech.parquet`, `entities.parquet` per edition |
 | New in v0.5 | `referents.parquet` per edition; every other file unchanged |
 | New in v0.6 | `speech.parquet` from the mended addressees layer (bcv-commons/addressees v0.2); `referents.parquet` rebuilt on it; every other file unchanged |
+| New in v0.15 | **The relation in "of" constructions**: `noun_relations.parquet` per edition (@SCG_NOUN_REL_ROWS@ and @MOD_NOUN_REL_ROWS@ pairs), the noun-relations table of the Tanakh made for the Hebrew New Testaments: a noun in the construct state and the noun after it, and a pronoun suffix and the noun it hangs on, with the relation (possessor, kin, part, quantity, ruler, …) and the dependent's animacy; see *Noun relations*. Every other file is that of v0.14, byte for byte |
 | New in v0.14 | **Scheme file 0.7: the wayyiqtol chains.** `scheme/clauses.parquet` has three new columns, `wayyiqtol_pos` (with `wayyiqtol_pos_basis`, `wayyiqtol_pos_p`), `wayyiqtol_chain` and `wayyiqtol_ord`: a clause whose verb is a wayyiqtol is the first of its chain (רֹאשׁ הַשַּׁלְשֶׁלֶת) or goes on with one (הֶמְשֵׁךְ הַשַּׁלְשֶׁלֶת); see *The clause scheme*. Every other column of the table, the scheme's other five tables and every other file are those of v0.13, `words.parquet` byte for byte |
 | New in v0.13 | **Leftovers of the speech tables.** `speech.parquet` follows the Greek clause layout v0.10 and bcv-commons/addressees v0.6: seven more speeches the speaker data had cut in two are one (Luke 21:29-36, John 4:34-38, Acts 3:12-26, Acts 13:16-41, Hebrews 3:7-11, Revelation 17:7-18, 22:12-16); six pairs of turns it had joined across a verbless ὁ δέ are two again (Acts 9:5, 9:10-11, 19:2, 25:22, Luke 7:40, Hebrews 1:7-8); 23 quotations inside others start after the ὅτι that leads into them, so **their id in `quote` and `quote_around` is the next word's**; three quotations are new (Matthew 26:18 at a third level, John 4:17, 9:41); and a segment with as many words in one quotation as in another goes to the one its linked words stand in (60 segments in the two editions; Acts 22:19 the same in both now). 279 rows of `heb_scg` and 280 of `heb_mod` change and 28 and 31 are new, the verses between the joined parts; `referents.parquet` (398 and 349 rows) and `scheme/added.parquet` are rebuilt on it. Every other file is that of v0.12, `words.parquet` byte for byte |
 | New in v0.12 | **Mends of the speech tables.** `speech.parquet` follows the Greek clause layout v0.9 and bcv-commons/addressees v0.5: the seven letters of Revelation 2-3 are quotations of their own inside the speech of 1:17-3:22 (level 2; their speaker the one who dictates, their hearer the angel of each church); Paul's defence, Acts 22:3-21, is one speech again (22:13 stood in no quotation, and what Paul answers in 22:19 was Ananias's); a segment whose words divide between a quotation and one inside it has a row (John 19:21 in `heb_mod`). 331 rows of `heb_scg` and 324 of `heb_mod` change (Revelation 1-3 and Acts 22, but for three rows) and 12 are new in each; `referents.parquet` (145 and 129 rows) and the scheme's `added` table (53 and 55 rows) are rebuilt on it. **Scheme file 0.6** (v0.11 had 0.4; see *The clause scheme*): for a reader of these tables one thing changes, `scheme/added.parquet` has two new columns, `role_basis` and `role_p`. Every other file unchanged, `words.parquet` byte for byte |
@@ -136,6 +146,7 @@ their form alone, and the tagger is less sure of lemmas (see *Quality*). Its tex
 | `<edition>/clause_marks.parquet` | one per clause segment: the clause marks (v0.3; **CC BY-SA 4.0**) |
 | `<edition>/speech.parquet` | one per clause segment with a quotation: speaker, addressee, the addressee's number (v0.4; **CC BY-SA 4.0**) |
 | `<edition>/referents.parquet` | one per pronoun, pronoun suffix and finite verb: referent, basis, antecedent (v0.5; **CC BY-SA 4.0**) |
+| `<edition>/noun_relations.parquet` | one per dependent of a construct pair or a noun's pronoun suffix: its head, the form, the relation, animacy, the relation carried from the Greek (v0.15; **CC BY-SA 4.0**) |
 | `<edition>/entities.parquet` | one per entity id: its kind, Hebrew type word and name (v0.4; **CC BY-SA 4.0**) |
 | `<edition>/scheme/clauses.parquet` | one per clause (segments joined): parent, rule, pattern, predicate, 17 marks (v0.9; **CC BY-SA 4.0**, as all of `scheme/`) |
 | `<edition>/scheme/segments.parquet` | one per clause segment: the clause it belongs to, its words, `continues` |
@@ -415,6 +426,35 @@ John, Acts, Hebrews and Revelation. In the scheme's `added` table 56 rows of `he
 The two editions check each other (`editions_agree`): where both have an entity on parts tied to the same Greek word, `linked`
 rows agree in 99.8%, `speech` rows in 92-93% (v0.13: 92.9% of 366 parts and 91.7% of 374; v0.12: 93.0% of 373 parts and 91.9% of 381; v0.10 91-92%, 93-94% before), `model` rows in 73%. A `model` row whose `editions_agree` is false is the first to doubt.
 
+## Noun relations (v0.15, `noun_relations.parquet`)
+
+One row per pair of a head noun and what depends on it, keyed by the **dependent** part (`book`, `chapter`, `verse`, `i`, `part`;
+a dependent has one head), with the head part in `head_i`, `head_part` (same verse). It is the table bcv-commons/noun-relations
+has for the Tanakh, by the same rule, so that rules learned on a New Testament can read it: Swahili's connective `-a`, Tagalog's
+and Tok Pisin's possession words, Indonesian's `-nya` and noun order.
+
+| Column | |
+|---|---|
+| `form` | `construct`: a noun part whose state (`features.parquet`) is construct and the next noun or adjective part of a later word, an article skipped; `suffix`: a pronoun part inside a word, after a noun part of that word (the suffix and its host) |
+| `relation` | `quantity` (the head is כֹּל, רֹב …), `kin`, `member` (sons of Israel), `part` (body and part nouns: hand, face, midst), `ruler`, `material`, `measure`, `time`, `agent` (an event noun and a person: the word of God), `event_other`, `attribute`, `name` (the land of Egypt), `origin`, `possessor`, `other` |
+| `relation_basis` | `rule` |
+| `animacy` | the dependent's: `deity`, `person`, `place`, `animal`, `thing`, or empty |
+| `relation_carried`, `carried_p`, `carried_agree` | the relation of a Greek genitive pair (bcv-commons/noun-relations, Greek NT rows) whose two words are linked to this pair's two parts by the Hebrew-Greek part links (5 aligner runs); `carried_p` = the smaller of the two links' share of runs; empty where no Greek pair is linked (@SCG_NOUN_REL_CARRIED@ and @MOD_NOUN_REL_CARRIED@ pairs) |
+
+**How the relation is found.** The rule reads the kinds of the two words (kin, person, group, leader, place, time, event,
+substance, measure, attribute) from their UBS domains, and fixed lists of quantity, body-part and name-type head nouns, in a
+fixed order. The Hebrew New Testaments have no sense per word, so a lemma takes the kinds it has in at least half of its
+Tanakh occurrences that have a domain (by MACULA's lemma, else its Strong's number). The dependent's kind also comes from this
+dataset's own `who_kind` (person, deity, group, place) and, for a suffix, from its person (first or second: a person). A word
+the Tanakh does not have gets no kind and its pair falls to `possessor` (if the dependent is a person) or `other`.
+
+**How far to trust it.** The rule is not checked by hand here or on the Tanakh; the types `kin` and `other` are mixed, and
+`agent` does not tell "the fear of God" from "the word of God". On Genesis and Deuteronomy make-tanakh-research found that
+`quantity`, `ruler`, `name` and `possessor` sort a target language's connective cleanly. The carried Greek relation agrees with
+the rule in @SCG_NOUN_REL_AGREE@ (`heb_scg`) and @MOD_NOUN_REL_AGREE@ (`heb_mod`) of the pairs that have one: the Greek rule reads
+other domains (Louw-Nida) and other words (a genitive inside a constituent), so it is a second opinion, not a check. Where the
+two agree the relation is surer. Nothing here was read by a person, and no model was called.
+
 ## The clause scheme (v0.9, frame labels in v0.11, scheme file 0.6 in v0.12, 0.7 in v0.14; `scheme/`)
 
 One form for the clause level, the same for the Tanakh
@@ -637,13 +677,14 @@ verses the clause segments, which never cross a verse, are affected. The source 
 | MACULA Greek (the `_carried` values) | Clear Bible / Biblica | CC BY 4.0 |
 | Word links of the `_carried` values | bcv-commons/lexeme-aligner | CC0 1.0 |
 | This analysis: `words`, `clauses`, `features` | bcv-commons | **CC BY 4.0** |
-| This analysis: `pieces`, `clause_marks`, `speech`, `entities`, `referents`, everything in `scheme/` | bcv-commons | **CC BY-SA 4.0** (ShareAlike, from the training and carried values) |
+| UBS lexicons' domains (SDBH; through bcv-commons/word-senses-ubs) and bcv-commons/noun-relations (the rule and the Greek pairs of `noun_relations`) | United Bible Societies; bcv-commons | CC BY-SA 4.0 |
+| This analysis: `pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, everything in `scheme/` | bcv-commons | **CC BY-SA 4.0** (ShareAlike, from the training and carried values) |
 | `clause-scheme.toml`, `validate_scheme.py` | bcv-commons | MIT |
 | The code (bcv-query) | bcv-commons | MIT |
 
 **Attribution** when you use this dataset:
 
-> Hebrew New Testament Analysis (@TAG@), bcv-commons, CC BY 4.0 (`pieces`, `clause_marks`, `speech`, `entities`, `referents`, `scheme/`: CC BY-SA 4.0). Analysis trained on
+> Hebrew New Testament Analysis (@TAG@), bcv-commons, CC BY 4.0 (`pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `scheme/`: CC BY-SA 4.0). Analysis trained on
 > MACULA Hebrew, Clear Bible / Biblica (CC BY 4.0).
 > Texts: Salkinson–Ginsburg Hebrew New Testament; Delitzsch's Hebrew New Testament (public domain).
 

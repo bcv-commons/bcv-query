@@ -4,7 +4,7 @@ written to a folder for review, and published by hand.
     python -m macula.release_nt_analysis --tag v0.13 --out DIR [--editions heb_scg,heb_mod] [--src macula/data/clause-tagger/export]
         [--features macula/data/hebrew-nt-features/2026-11-26c] [--layers macula/data/hebrew-nt-layers/2026-11-26]
         [--speech macula/data/hebrew-nt-speech/2026-11-28d] [--referents macula/data/hebrew-nt-referents/2026-11-28d]
-        [--scheme macula/data/clause-scheme/nt] [--scheme-file macula/data/clause-scheme/clause-scheme.toml] [--allow-dirty]
+        [--noun-relations macula/data/hebrew-nt-noun-relations/2026-11-30] [--scheme macula/data/clause-scheme/nt] [--scheme-file macula/data/clause-scheme/clause-scheme.toml] [--allow-dirty]
 
 DIR gets:
   README.md                  the dataset card (macula/nt_analysis_card.md with the version fields filled in)
@@ -16,6 +16,7 @@ DIR gets:
   <edition>/clause_marks.parquet  the clause marks per clause segment (`hebrew_nt_layers.py`, its clauses.parquet; v0.3)
   <edition>/speech.parquet   speaker, addressee and the addressee's number per quotation segment (`hebrew_nt_speech.py`; v0.4)
   <edition>/referents.parquet referent and antecedent per pronoun, suffix and finite verb (`hebrew_nt_referents.py`; v0.5)
+  <edition>/noun_relations.parquet  the relation in construct pairs and noun suffixes (`hebrew_nt_noun_relations.py`; v0.15)
   <edition>/entities.parquet the entity ids of speech.parquet (and of k1's `who`): kind, Hebrew type word, name (v0.4)
   <edition>/scheme/{clauses,segments,constituents,added,orders,clause_join}.parquet, BUILD.json
                              the clause scheme's tables (`hebrew_nt_clauses.py build`; v0.9; the wayyiqtol chains of
@@ -25,7 +26,7 @@ DIR gets:
 
 The export must come from committed code (`git status` clean for macula/clause_tagger.py, macula/fetch_hebrew_nt.py,
 macula/vendor_bibles/, macula/hebrew_nt_morph.py, macula/hebrew_nt_features.py, macula/hebrew_nt_layers.py,
-macula/hebrew_nt_speech.py, macula/hebrew_nt_referents.py, this script and the card), unless --allow-dirty. DIR must not exist yet. The v0.3 files must stand on the keys of the words and clauses released with
+macula/hebrew_nt_speech.py, macula/hebrew_nt_referents.py, macula/hebrew_nt_noun_relations.py, macula/build_noun_relations.py, this script and the card), unless --allow-dirty. DIR must not exist yet. The v0.3 files must stand on the keys of the words and clauses released with
 them: every key of features.parquet and pieces.parquet a word part of words.parquet, the keys of clause_marks.parquet those of
 clauses.parquet, and those of speech.parquet clause segments. The scheme's tables must pass validate_scheme.py as packaged, their
 segments must be the clause segments of clauses.parquet one for one, and every word id in them a word of words.parquet.
@@ -52,14 +53,15 @@ CARD = HERE / "nt_analysis_card.md"
 CODE = [HERE / "clause_tagger.py", HERE / "fetch_hebrew_nt.py", HERE / "vendor_bibles", HERE / "hebrew_nt_morph.py",
         HERE / "hebrew_nt_features.py", HERE / "hebrew_nt_layers.py", HERE / "hebrew_nt_speech.py",
         HERE / "hebrew_nt_referents.py", HERE / "clause_scheme.py", HERE / "validate_scheme.py", HERE / "hebrew_nt_clauses.py",
-        HERE / "build_text_ids.py", HERE / "build_frame_labels.py", HERE / "frame_labels_lookup.py", HERE / "verb_stems_model.py",
+        HERE / "build_text_ids.py", HERE / "hebrew_nt_noun_relations.py", HERE / "build_noun_relations.py", HERE / "build_frame_labels.py", HERE / "frame_labels_lookup.py", HERE / "verb_stems_model.py",
         Path(__file__).resolve(), CARD]
 FRAME_READ = HERE / "data" / "frame-labels"                           # as-read-<pointed|unpointed>.json (build_frame_labels --as-read)
 SCHEME_TABLES = ("clauses", "segments", "constituents", "added", "orders", "clause_join")
 SCHEME_FILE = HERE / "data" / "clause-scheme" / "clause-scheme.toml"
 ADDED = {"features.parquet": ("features", "features.parquet"), "pieces.parquet": ("layers", "pieces.parquet"),
          "clause_marks.parquet": ("layers", "clauses.parquet"), "speech.parquet": ("speech", "speech.parquet"),
-         "entities.parquet": ("speech", "entities.parquet"), "referents.parquet": ("referents", "referents.parquet")}    # released name -> (source folder, file there)
+         "entities.parquet": ("speech", "entities.parquet"), "referents.parquet": ("referents", "referents.parquet"),
+         "noun_relations.parquet": ("noun_relations", "noun_relations.parquet")}    # released name -> (source folder, file there)
 KEYS = ("book", "chapter", "verse", "i", "part")
 EDITIONS = {"heb_scg": "Salkinson–Ginsburg Hebrew New Testament (1885/86), public domain; text from bible.helloao.org (from eBible.org, hebsg)",
             "heb_mod": "Delitzsch's Hebrew New Testament as eBible's \"Modern Hebrew Bible\" has it, without vowel points, public domain; text from "
@@ -100,6 +102,7 @@ def main() -> None:
     ap.add_argument("--features", default=str(HERE / "data" / "hebrew-nt-features" / "2026-11-26c"))
     ap.add_argument("--speech", default=str(HERE / "data" / "hebrew-nt-speech" / "2026-11-28d"))
     ap.add_argument("--referents", default=str(HERE / "data" / "hebrew-nt-referents" / "2026-11-28d"))
+    ap.add_argument("--noun-relations", dest="noun_relations", default=str(HERE / "data" / "hebrew-nt-noun-relations" / "2026-11-30"))
     ap.add_argument("--scheme", default=str(HERE / "data" / "clause-scheme" / "nt"))
     ap.add_argument("--layers", default=str(HERE / "data" / "hebrew-nt-layers" / "2026-11-26"))
     ap.add_argument("--scheme-file", default=str(SCHEME_FILE), help="the scheme file packaged with the tables (default %(default)s)")
@@ -143,7 +146,7 @@ def main() -> None:
         seg_keys = {tuple(r.values()) for r in pq.read_table(out / ed / "clauses.parquet", columns=["book", "chapter", "verse", "seg"]).to_pylist()}
         added = {}
         for name, want_keys, cols in (("features.parquet", part_keys, KEYS), ("pieces.parquet", part_keys, KEYS),
-                                      ("referents.parquet", part_keys, KEYS),
+                                      ("referents.parquet", part_keys, KEYS), ("noun_relations.parquet", part_keys, KEYS),
                                       ("clause_marks.parquet", seg_keys, ("book", "chapter", "verse", "seg")),
                                       ("speech.parquet", seg_keys, ("book", "chapter", "verse", "seg"))):
             got = [tuple(r.values()) for r in pq.read_table(out / ed / name, columns=list(cols)).to_pylist()]
@@ -152,6 +155,11 @@ def main() -> None:
             if name == "clause_marks.parquet" and set(got) != want_keys:
                 raise SystemExit(f"{ed}/{name}: not one row per clause segment")
             added[name] = len(got)
+        nr = pq.read_table(out / ed / "noun_relations.parquet").to_pylist()
+        if not {(r["book"], r["chapter"], r["verse"], r["head_i"], r["head_part"]) for r in nr} <= part_keys:
+            raise SystemExit(f"{ed}/noun_relations.parquet: a head is not a word part of words.parquet")
+        carried = [r for r in nr if r["relation_carried"]]
+        noun_rel = {"carried": len(carried), "agree": sum(r["carried_agree"] for r in carried) / max(len(carried), 1)}
         tokens = {(r["book"], r["chapter"], r["verse"], r["i"]): r for r in words if r["class"] != "verse-number"}
         # the clause scheme: its tables as built, checked as packaged, standing on this release's words and segments
         sch = {}
@@ -184,7 +192,7 @@ def main() -> None:
         no_const = len({r["clause"] for r in sch["clauses"]} - {r["clause"] for r in sch["constituents"]})
         stats[ed] = {"parts": len(words), "words": len(tokens), "macula": sum(r["source"] == "macula" for r in tokens.values()),
                      "segments": pq.read_metadata(out / ed / "clauses.parquet").num_rows, "added": added,
-                     "word_parts": len(part_keys),
+                     "word_parts": len(part_keys), "noun_rel": noun_rel,
                      "scheme": {**{t: len(sch[t]) for t in SCHEME_TABLES}, "no_constituent": no_const, "empty": len(seg_keys - written),
                                 "joined": len(sch["segments"]) - len(sch["clauses"]),
                                 "who": sum(1 for r in sch["added"] if r["who"]), "frame": frame_counts(sch),
@@ -206,6 +214,8 @@ def main() -> None:
                        f"@{f}_FEATURE_ROWS@": f"{e['added']['features.parquet']:,}", f"@{f}_PIECE_ROWS@": f"{e['added']['pieces.parquet']:,}",
                        f"@{f}_WORD_PARTS@": f"{e['word_parts']:,}", f"@{f}_SPEECH_ROWS@": f"{e['added']['speech.parquet']:,}",
                        f"@{f}_REFERENT_ROWS@": f"{e['added']['referents.parquet']:,}",
+                       f"@{f}_NOUN_REL_ROWS@": f"{e['added']['noun_relations.parquet']:,}",
+                       f"@{f}_NOUN_REL_CARRIED@": f"{e['noun_rel']['carried']:,}", f"@{f}_NOUN_REL_AGREE@": f"{e['noun_rel']['agree']:.1%}",
                        f"@{f}_SCHEME_CLAUSES@": f"{e['scheme']['clauses']:,}", f"@{f}_SCHEME_JOINED@": f"{e['scheme']['joined']:,}",
                        f"@{f}_SCHEME_CONSTITUENTS@": f"{e['scheme']['constituents']:,}",
                        f"@{f}_SCHEME_PER_CLAUSE@": f"{e['scheme']['constituents'] / e['scheme']['clauses']:.2f}",
