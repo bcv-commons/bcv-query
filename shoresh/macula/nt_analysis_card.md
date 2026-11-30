@@ -82,6 +82,14 @@ configs:
     data_files:
       - split: train
         path: heb_mod/referents.parquet
+  - config_name: heb_scg-greek_carried
+    data_files:
+      - split: train
+        path: heb_scg/greek_carried.parquet
+  - config_name: heb_mod-greek_carried
+    data_files:
+      - split: train
+        path: heb_mod/greek_carried.parquet
   - config_name: heb_scg-noun_relations
     data_files:
       - split: train
@@ -115,6 +123,7 @@ each construct pair and each noun with a pronoun suffix has the relation between
 | New in v0.4 | `stem` in `features.parquet` (its other columns unchanged, value for value); `speech.parquet`, `entities.parquet` per edition |
 | New in v0.5 | `referents.parquet` per edition; every other file unchanged |
 | New in v0.6 | `speech.parquet` from the mended addressees layer (bcv-commons/addressees v0.2); `referents.parquet` rebuilt on it; every other file unchanged |
+| New in v0.16 | **Information carried from the Greek**: `greek_carried.parquet` per edition (@SCG_GREEK_ROWS@ and @MOD_GREEK_ROWS@ word parts): on a Hebrew part linked to the Greek, the Greek verb's tense, mood and voice (@SCG_GREEK_TENSE@ and @MOD_GREEK_TENSE@ verb parts), the Greek nominal's case and whether it has an article (@SCG_GREEK_CASE@, @MOD_GREEK_CASE@), the Louw-Nida number and domain of the Greek word's sense (@SCG_GREEK_DOMAIN@, @MOD_GREEK_DOMAIN@), and inclusive or exclusive "we" (@SCG_GREEK_WE@, @MOD_GREEK_WE@); values only, no Greek word; see *Carried from the Greek*. **More relations carried from the Greek** in `noun_relations.parquet`: the Greek side has 1,002 more genitive pairs (bcv-commons/noun-relations v0.2, from MACULA Greek's tree), and a pair whose dependent alone is linked to a Greek genitive dependent now carries its relation too, marked in the new column `carried_by` (`pair` | `dependent`): @SCG_NOUN_REL_CARRIED@ and @MOD_NOUN_REL_CARRIED@ pairs carry one (v0.15: 2,924 and 3,042). `relation`, `animacy` and every row's key are those of v0.15; every other file is that of v0.15, byte for byte |
 | New in v0.15 | **The relation in "of" constructions**: `noun_relations.parquet` per edition (@SCG_NOUN_REL_ROWS@ and @MOD_NOUN_REL_ROWS@ pairs), the noun-relations table of the Tanakh made for the Hebrew New Testaments: a noun in the construct state and the noun after it, and a pronoun suffix and the noun it hangs on, with the relation (possessor, kin, part, quantity, ruler, …) and the dependent's animacy; see *Noun relations*. Every other file is that of v0.14, byte for byte |
 | New in v0.14 | **Scheme file 0.7: the wayyiqtol chains.** `scheme/clauses.parquet` has three new columns, `wayyiqtol_pos` (with `wayyiqtol_pos_basis`, `wayyiqtol_pos_p`), `wayyiqtol_chain` and `wayyiqtol_ord`: a clause whose verb is a wayyiqtol is the first of its chain (רֹאשׁ הַשַּׁלְשֶׁלֶת) or goes on with one (הֶמְשֵׁךְ הַשַּׁלְשֶׁלֶת); see *The clause scheme*. Every other column of the table, the scheme's other five tables and every other file are those of v0.13, `words.parquet` byte for byte |
 | New in v0.13 | **Leftovers of the speech tables.** `speech.parquet` follows the Greek clause layout v0.10 and bcv-commons/addressees v0.6: seven more speeches the speaker data had cut in two are one (Luke 21:29-36, John 4:34-38, Acts 3:12-26, Acts 13:16-41, Hebrews 3:7-11, Revelation 17:7-18, 22:12-16); six pairs of turns it had joined across a verbless ὁ δέ are two again (Acts 9:5, 9:10-11, 19:2, 25:22, Luke 7:40, Hebrews 1:7-8); 23 quotations inside others start after the ὅτι that leads into them, so **their id in `quote` and `quote_around` is the next word's**; three quotations are new (Matthew 26:18 at a third level, John 4:17, 9:41); and a segment with as many words in one quotation as in another goes to the one its linked words stand in (60 segments in the two editions; Acts 22:19 the same in both now). 279 rows of `heb_scg` and 280 of `heb_mod` change and 28 and 31 are new, the verses between the joined parts; `referents.parquet` (398 and 349 rows) and `scheme/added.parquet` are rebuilt on it. Every other file is that of v0.12, `words.parquet` byte for byte |
@@ -146,6 +155,7 @@ their form alone, and the tagger is less sure of lemmas (see *Quality*). Its tex
 | `<edition>/clause_marks.parquet` | one per clause segment: the clause marks (v0.3; **CC BY-SA 4.0**) |
 | `<edition>/speech.parquet` | one per clause segment with a quotation: speaker, addressee, the addressee's number (v0.4; **CC BY-SA 4.0**) |
 | `<edition>/referents.parquet` | one per pronoun, pronoun suffix and finite verb: referent, basis, antecedent (v0.5; **CC BY-SA 4.0**) |
+| `<edition>/greek_carried.parquet` | one per word part linked to a Greek word that gives a value: the Greek tense, mood, voice, case, article, Louw-Nida sense and domain, inclusive or exclusive "we", each with the link's share of runs (v0.16; **CC BY-SA 4.0**) |
 | `<edition>/noun_relations.parquet` | one per dependent of a construct pair or a noun's pronoun suffix: its head, the form, the relation, animacy, the relation carried from the Greek (v0.15; **CC BY-SA 4.0**) |
 | `<edition>/entities.parquet` | one per entity id: its kind, Hebrew type word and name (v0.4; **CC BY-SA 4.0**) |
 | `<edition>/scheme/clauses.parquet` | one per clause (segments joined): parent, rule, pattern, predicate, 17 marks (v0.9; **CC BY-SA 4.0**, as all of `scheme/`) |
@@ -426,6 +436,29 @@ John, Acts, Hebrews and Revelation. In the scheme's `added` table 56 rows of `he
 The two editions check each other (`editions_agree`): where both have an entity on parts tied to the same Greek word, `linked`
 rows agree in 99.8%, `speech` rows in 92-93% (v0.13: 92.9% of 366 parts and 91.7% of 374; v0.12: 93.0% of 373 parts and 91.9% of 381; v0.10 91-92%, 93-94% before), `model` rows in 73%. A `model` row whose `editions_agree` is false is the first to doubt.
 
+## Carried from the Greek (v0.16, `greek_carried.parquet`)
+
+The Hebrew New Testaments were translated from the Greek, and the Greek marks things their Hebrew does not: the aspect of a past
+(aorist or imperfect), the article, case, and in our layers the sense of a word and whether "we" includes the hearer. This table
+gives, per Hebrew word part, what the Greek word it is linked to says. **It carries values, never a Greek word, lemma or form.**
+A row is keyed as `words.parquet`; a part with no link, or whose linked Greek words give none of the values, has no row.
+
+| Column | On | |
+|---|---|---|
+| `grc_tense`, `grc_mood`, `grc_voice` | a verb part | the linked Greek verb's tense (present, imperfect, future, aorist, perfect, pluperfect), mood (indicative, subjunctive, optative, imperative, infinitive, participle), voice (active, middle, passive, middlepassive); MACULA Greek |
+| `verb_p` | | the link's share of the aligner's 5 runs |
+| `grc_case`, `grc_article` | a noun, pronoun or adjective part | the linked Greek nominal's case, and whether an article stands with it (a determiner before it in its MACULA Greek tree node) |
+| `nominal_p` | | the link's share of runs |
+| `grc_ln`, `grc_domain` | a noun, verb, adjective or adverb part | the Louw-Nida number and the first UBS domain code of the linked Greek word's sense (bcv-commons/word-senses-ubs) |
+| `sense_p` | | the link's share of runs |
+| `grc_we`, `we_p` | a part of the first person plural | `i` (inclusive) or `e` (exclusive) of the linked Greek word, from bcv-commons/inclusive-we's Greek rows (split and unknown left out) |
+
+Of the Greek words linked to a part, each value is taken from the one with the most runs among those of a fitting class. The
+links are the aligner's, not checked by hand: a value is as good as its link, and `_p` says how often the five runs agreed on it.
+Where the translator wrote a construction of his own, the Greek value tells what the Greek said, not what the Hebrew says: a
+wayyiqtol of `heb_scg` stands for a Greek aorist indicative or participle in 73% of its linked parts, and a Hebrew imperative for a
+Greek imperative in 81%.
+
 ## Noun relations (v0.15, `noun_relations.parquet`)
 
 One row per pair of a head noun and what depends on it, keyed by the **dependent** part (`book`, `chapter`, `verse`, `i`, `part`;
@@ -440,6 +473,7 @@ and Tok Pisin's possession words, Indonesian's `-nya` and noun order.
 | `relation_basis` | `rule` |
 | `animacy` | the dependent's: `deity`, `person`, `place`, `animal`, `thing`, or empty |
 | `relation_carried`, `carried_p`, `carried_agree` | the relation of a Greek genitive pair (bcv-commons/noun-relations, Greek NT rows) whose two words are linked to this pair's two parts by the Hebrew-Greek part links (5 aligner runs); `carried_p` = the smaller of the two links' share of runs; empty where no Greek pair is linked (@SCG_NOUN_REL_CARRIED@ and @MOD_NOUN_REL_CARRIED@ pairs) |
+| `carried_by` | `pair`: the Greek pair's head and dependent are linked to this pair's head and dependent; `dependent` (v0.16): only the dependent is linked to a Greek pair's dependent (the Hebrew head stands for another Greek word, or for none), `carried_p` then that link's share of runs |
 
 **How the relation is found.** The rule reads the kinds of the two words (kin, person, group, leader, place, time, event,
 substance, measure, attribute) from their UBS domains, and fixed lists of quantity, body-part and name-type head nouns, in a
@@ -673,18 +707,18 @@ verses the clause segments, which never cross a verse, are affected. The source 
 | Word parts, classes, lemmas, lexemes, verb forms, clauses (training data and the forms looked up) | MACULA Hebrew (Clear Bible / Biblica), `WLC/lowfat`, commit `@MACULA_COMMIT@` | CC BY 4.0 |
 | Base model | dicta-il/dictabert | CC BY 4.0 |
 | Verse text and words | bcv-commons/bibles verse-text @VERSE_TEXT@ | CC0 1.0 |
-| Argument roles, reference status, entities, clause columns, time-aspect, clause connectives, addressees, speaker layer (the training values of `pieces.parquet`, `clause_marks.parquet` and `referents.parquet`, their carried values, and `speech`, `entities`) | bcv-commons' own layers on MACULA Hebrew (their sources on their dataset cards) | CC BY-SA 4.0 |
+| Argument roles, reference status, entities, clause columns, time-aspect, clause connectives, addressees, speaker layer, inclusive-we (the training values of `pieces.parquet`, `clause_marks.parquet` and `referents.parquet`, their carried values, and `speech`, `entities`) | bcv-commons' own layers on MACULA Hebrew (their sources on their dataset cards) | CC BY-SA 4.0 |
 | MACULA Greek (the `_carried` values) | Clear Bible / Biblica | CC BY 4.0 |
 | Word links of the `_carried` values | bcv-commons/lexeme-aligner | CC0 1.0 |
 | This analysis: `words`, `clauses`, `features` | bcv-commons | **CC BY 4.0** |
 | UBS lexicons' domains (SDBH; through bcv-commons/word-senses-ubs) and bcv-commons/noun-relations (the rule and the Greek pairs of `noun_relations`) | United Bible Societies; bcv-commons | CC BY-SA 4.0 |
-| This analysis: `pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, everything in `scheme/` | bcv-commons | **CC BY-SA 4.0** (ShareAlike, from the training and carried values) |
+| This analysis: `pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `greek_carried`, everything in `scheme/` | bcv-commons | **CC BY-SA 4.0** (ShareAlike, from the training and carried values) |
 | `clause-scheme.toml`, `validate_scheme.py` | bcv-commons | MIT |
 | The code (bcv-query) | bcv-commons | MIT |
 
 **Attribution** when you use this dataset:
 
-> Hebrew New Testament Analysis (@TAG@), bcv-commons, CC BY 4.0 (`pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `scheme/`: CC BY-SA 4.0). Analysis trained on
+> Hebrew New Testament Analysis (@TAG@), bcv-commons, CC BY 4.0 (`pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `greek_carried`, `scheme/`: CC BY-SA 4.0). Analysis trained on
 > MACULA Hebrew, Clear Bible / Biblica (CC BY 4.0).
 > Texts: Salkinson–Ginsburg Hebrew New Testament; Delitzsch's Hebrew New Testament (public domain).
 

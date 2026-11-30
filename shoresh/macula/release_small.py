@@ -7,7 +7,7 @@
 
 connectives     bcv-commons/clause-connectives v0.1 (macula/build_connectives.py): the opening connective and the kind of link of
                 every layout clause
-noun-relations  bcv-commons/noun-relations v0.1 (macula/build_noun_relations.py): the relation in every Hebrew construct /
+noun-relations  bcv-commons/noun-relations v0.2 (macula/build_noun_relations.py): the relation in every Hebrew construct /
                 suffix and Greek genitive pair
 Rebuilds the layer, checks clause keys against the pinned layouts where the table has them, writes DIR/data/{hebrew,greek-nt}.parquet,
 checks.md, README.md, build.json, SHA256SUMS. Nothing is uploaded.
@@ -122,6 +122,10 @@ configs:
 "The son of Jesse", "the hand of Moses", "the king of Babylon", "an altar of gold", "all the kingdoms", "the mountain of holiness":
 Hebrew and Greek join two nouns the same way for all of these, and many languages do not. This dataset gives each pair its relation:
 {nh:,} Hebrew pairs (construct + noun, pronominal suffix on a noun) and {ng:,} Greek (a genitive under a noun).
+
+New in v0.2: Greek pairs from MACULA Greek's tree for the genitives the constituents did not pair (a genitive noun or pronoun in
+a node of the rule NPofNP or ofNPNP, its head the first noun or pronoun of the other side): 1,002 more Greek pairs. The Hebrew
+rows and the 6,255 Greek pairs of v0.1 are unchanged, row for row.
 
 | column | description |
 |---|---|
@@ -282,7 +286,7 @@ LAYERS = {
                       "count_col": "mood"},
     "connectives": {"repo": "bcv-commons/clause-connectives", "version": "v0.3", "build": C, "file": "clauses.tsv", "card": CONN_CARD, "keyed": True,
                     "count_col": "link"},
-    "noun-relations": {"repo": "bcv-commons/noun-relations", "build": R, "file": "pairs.tsv", "card": NR_CARD, "keyed": False,
+    "noun-relations": {"repo": "bcv-commons/noun-relations", "version": "v0.2", "build": R, "file": "pairs.tsv", "card": NR_CARD, "keyed": False,
                        "count_col": "relation"},
 }
 

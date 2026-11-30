@@ -20,6 +20,9 @@ One row per pair, keyed by the DEPENDENT part (book, chapter, verse, i, part; a 
              the relation of a Greek genitive pair of noun-relations (the Greek NT rows) whose head and dependent are linked to
              this pair's head and dependent part by the Hebrew-Greek part links (hebrew-nt-part-links, 5 aligner runs);
              carried_p = the smaller of the two links' share of runs (0.2 .. 1.0); empty where no Greek pair is linked.
+  carried_by `pair`: the Greek pair's head and dependent are linked to this pair's head and dependent; `dependent` (v0.16): only
+             the dependent is linked to the Greek pair's dependent (the Hebrew head is linked to another Greek word, or to none),
+             carried_p then the dependent link's share of runs; empty where nothing is carried.
 Nothing is read from BHSA, TBTA or any English text; no model is called.
 """
 from __future__ import annotations
@@ -76,12 +79,16 @@ def lemma_kinds():
 
 
 def greek_pairs():
-    """(Greek head key, Greek dependent key) -> relation, from noun-relations pairs.tsv"""
+    """(Greek head key, Greek dependent key) -> relation, from noun-relations pairs.tsv (a Greek dependent has one head)"""
     out = {}
     for r in csv.DictReader(open(DATA / "noun-relations/pairs.tsv", encoding="utf-8"), delimiter="\t"):
         if r["corpus"] == "grc":
             out[(r["head"], r["dependent"])] = r["relation"]
     return out
+
+
+def by_dependent(gpairs):
+    return {d: rel for (_, d), rel in gpairs.items()}
 
 
 def relation(hk, dk, hlem, de_place):
@@ -121,6 +128,7 @@ def relation(hk, dk, hlem, de_place):
 
 
 def build(ed, analysis, links, by_lemma, by_strong, proper, gpairs):
+    gdep = by_dependent(gpairs)
     words = pq.read_table(analysis / ed / "words.parquet").to_pylist()
     feats = {tuple(r[k] for k in KEYS): r for r in pq.read_table(analysis / ed / "features.parquet").to_pylist()}
     pieces = {tuple(r[k] for k in KEYS): r for r in pq.read_table(analysis / ed / "pieces.parquet").to_pylist()}
@@ -180,14 +188,19 @@ def build(ed, analysis, links, by_lemma, by_strong, proper, gpairs):
             a = ("deity" if "deity" in dk else "person" if dk & {"person", "group"} else "place" if dk & {"place", "name"}
                  else "animal" if who == "fauna" else "thing" if (dk or who in ("realia", "flora")) else "")
             hkey = vk + (h["i"], h["part"])
-            carried, cp = None, None
+            carried, cp, by = None, None, None
             for gh, rh in link.get(hkey, []):
                 for gd, rd in link.get(dkey, []):
                     g = gpairs.get((gh, gd))
                     if g and (cp is None or min(rh, rd) / 5 > cp):
-                        carried, cp = g, min(rh, rd) / 5
+                        carried, cp, by = g, min(rh, rd) / 5, "pair"
+            if carried is None:
+                for gd, rd in link.get(dkey, []):
+                    g = gdep.get(gd)
+                    if g and (cp is None or rd / 5 > cp):
+                        carried, cp, by = g, rd / 5, "dependent"
             rows.append({**dict(zip(KEYS, dkey)), "head_i": h["i"], "head_part": h["part"], "form": form, "relation": rel,
-                         "relation_basis": "rule", "animacy": a, "relation_carried": carried, "carried_p": cp,
+                         "relation_basis": "rule", "animacy": a, "relation_carried": carried, "carried_p": cp, "carried_by": by,
                          "carried_agree": None if carried is None else carried == rel})
     rows.sort(key=lambda r: tuple(r[k] for k in KEYS))
     return rows
@@ -196,7 +209,7 @@ def build(ed, analysis, links, by_lemma, by_strong, proper, gpairs):
 SCHEMA = pa.schema([("book", pa.string()), ("chapter", pa.int16()), ("verse", pa.int16()), ("i", pa.int16()), ("part", pa.int8()),
                     ("head_i", pa.int16()), ("head_part", pa.int8()), ("form", pa.string()), ("relation", pa.string()),
                     ("relation_basis", pa.string()), ("animacy", pa.string()), ("relation_carried", pa.string()),
-                    ("carried_p", pa.float32()), ("carried_agree", pa.bool_())])
+                    ("carried_p", pa.float32()), ("carried_by", pa.string()), ("carried_agree", pa.bool_())])
 
 
 def main() -> int:
@@ -219,7 +232,7 @@ def main() -> int:
         stats[ed] = {"rows": len(rows), "by_form": dict(collections.Counter(r["form"] for r in rows)),
                      "by_relation": dict(collections.Counter(r["relation"] for r in rows).most_common()),
                      "by_animacy": dict(collections.Counter(r["animacy"] or "-" for r in rows).most_common()),
-                     "carried": len(c), "carried_agree": round(sum(r["carried_agree"] for r in c) / max(len(c), 1), 3),
+                     "carried": len(c), "carried_by": dict(collections.Counter(r["carried_by"] for r in c)), "carried_agree": round(sum(r["carried_agree"] for r in c) / max(len(c), 1), 3),
                      "carried_agree_p1": round(sum(r["carried_agree"] for r in c if r["carried_p"] == 1) /
                                                max(sum(1 for r in c if r["carried_p"] == 1), 1), 3)}
     code = subprocess.run(["git", "log", "-1", "--format=%h"], cwd=HERE, capture_output=True, text=True).stdout.strip()

@@ -7,7 +7,8 @@ are not built yet, so this is the rule-based first version). For Indonesian -nya
 
 One row per pair (head noun, dependent):
   corpus, head, dependent, form      construct (Hebrew noun in construct + the next noun), suffix (Hebrew pronominal suffix on a
-                                     noun), genitive (Greek genitive noun / pronoun after or before a noun in the same constituent)
+                                     noun), genitive (Greek genitive noun / pronoun after or before a noun in the same constituent;
+                                     v0.2: else in a MACULA tree node NPofNP / ofNPNP, the head the other side's first noun or pronoun)
   relation  quantity     the head is a quantifier (כֹּל, רֹב, πλῆθος …)                  (all the kingdoms)
             kin          the head is a kin term                                        (son of Jesse, his brother)
             part         the head is a body part or a part noun, the dependent a person / thing (hand of Moses)
@@ -45,6 +46,7 @@ DATA = HERE / "data"
 OUT = DATA / "noun-relations"
 MSPINE = HERE / "macula-spine.db"
 LOWFAT = HERE / "lowfat-hbo.db"
+TREES = HERE / "trees-macula.db"
 N = lambda x: unicodedata.normalize("NFC", x or "")  # noqa: E731
 BODY = {N(x) for x in ("יָד", "רֹאשׁ", "עַיִן", "פֶּה", "לֵב", "לֵבָב", "רֶגֶל", "פָּנֶה", "פָּנִים", "אֹזֶן", "נֶפֶשׁ", "זְרוֹעַ", "כַּף", "לָשׁוֹן",
                                 "שָׂפָה", "בֶּטֶן", "אַף", "צַוָּאר", "כָּתֵף", "בָּשָׂר", "עֶצֶם", "יָמִין", "אֶצְבַּע", "שֵׁן", "קֶרֶב", "תָּוֶךְ",
@@ -116,6 +118,42 @@ def dom_kind(lang, doms):
     return ks
 
 
+def tree_genitives(W, paired):
+    """("grc", head, dependent, "genitive") for each NPofNP / ofNPNP node of MACULA Greek whose genitive side has a genitive noun or
+    pronoun not in `paired`; the head is the first noun or pronoun of the other side, the dependent the first genitive noun or
+    pronoun of its side"""
+    t = sqlite3.connect(f"file:{TREES}?mode=ro", uri=True)
+    nodes = {i: (rule, parent) for i, rule, parent in t.execute("select id, rule, parent from nodes where corpus = 'grc'")}
+    kids = collections.defaultdict(list)                     # node -> [(first word seq, 'n'|'w', id)]
+    span = {i: lo for i, lo in t.execute("select id, lo from nodes where corpus = 'grc'")}
+    for i, (_, parent) in nodes.items():
+        if parent in nodes:
+            kids[parent].append((span[i], "n", i))
+    words = {}
+    for seq, key, parent in t.execute("select seq, key, parent from words where corpus = 'grc'"):
+        words[seq] = key
+        kids[parent].append((seq, "w", seq))
+
+    def leaves(x):
+        kind, i = x
+        if kind == "w":
+            return [words[i]]
+        return [k for c in sorted(kids[i]) for k in leaves((c[1], c[2]))]
+    out = []
+    for i, (rule, _) in nodes.items():
+        if rule not in ("NPofNP", "ofNPNP") or len(kids[i]) < 2:
+            continue
+        ch = sorted(kids[i])
+        head_side, gen_side = (ch[:1], ch[1:]) if rule == "NPofNP" else (ch[-1:], ch[:-1])
+        hw = [k for c in head_side for k in leaves((c[1], c[2])) if W.get(k, ("",) * 5)[2] in ("noun", "pron")]
+        gw = [k for c in gen_side for k in leaves((c[1], c[2])) if W.get(k, ("",) * 5)[2] in ("noun", "pron")]
+        gen = [k for k in gw if W[k][3] == "genitive"] or gw
+        if hw and gen and gen[0] not in paired and gen[0] != hw[0]:
+            out.append(("grc", hw[0], gen[0], "genitive"))
+            paired.add(gen[0])
+    return sorted(out)
+
+
 def main() -> int:
     m = sqlite3.connect(f"file:{MSPINE}?mode=ro", uri=True)
     W = {}
@@ -163,6 +201,9 @@ def main() -> int:
             h = before[-1] if before else (after[0] if after else "")
             if h:
                 pairs.append(("grc", h, w, "genitive"))
+    # Greek, v0.2: a genitive noun / pronoun the constituents above did not pair, inside a MACULA tree node of the rule NPofNP
+    # (head first) or ofNPNP (genitive first): its head is the first noun or pronoun of the head side (trees-macula.db)
+    pairs += tree_genitives(W, {d for c, _, d, _ in pairs if c == "grc"})
     rows, st = [], collections.Counter()
     seen = set()
     for corpus, h, d, form in pairs:
