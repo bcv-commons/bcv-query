@@ -269,7 +269,23 @@ No text is carried: words are ids of MACULA Hebrew. No English: meaning categori
 `clause-scheme.toml` is the whole definition: every table, column, kind of column, value set and join.
 `python validate_scheme.py clause-scheme.toml data` checks the tables against it (needs pyarrow only).
 
-**Changes in v0.4.** One: the scheme file is version {scheme_version} (v0.3 had 0.6), and `clauses` has three new
+**Changes in v0.5.** Values only: the scheme file, the columns, the codes and every row and key are those of v0.4. Four
+input fixes and newer argument roles change these values:
+- `voice`, 868 clauses passive -> active: a niphal is active where bcv-commons/hebrew-verb-frame-labels settles its
+  subject as the one acting (A0), 32 lexemes; a niphal of seeing (נִרְאָה) stays passive.
+- `time`, `time_abs`, `aspect` and their `_basis` columns, 414 to 529 clauses: v0.4 carried time-aspect v0.2 by mistake;
+  it now carries time-aspect v0.4. With them `mood` and `mood_basis` change in 392 clauses (325 emptied, 67 filled): where
+  the time-aspect basis reads the Septuagint, the values rest on a model and are left empty (see *Values that would rest
+  on a model are left empty*).
+- `added`: `who`, `who_reason`, `who_basis` in 10 rows, from a cleanup of the entity table (lemma lists, prefix links, ties
+  broken the same way on every build).
+- `constituents`: `sem_role` in 4,768 rows and `sem_role_basis` in 1,608, from bcv-commons/argument-roles as it now stands
+  (v0.4 read an older build).
+Today's code on v0.4's inputs gives v0.4 value for value; the build changes nothing outside these columns. The Tanakh
+build was run on bcv-query 4b366ce with changes since committed as 78c063a: each of its 164 builder files is, byte for
+byte, that of 78c063a.
+
+**Changes in v0.4.** One: the scheme file is version 0.7 (v0.3 had 0.6), and `clauses` has three new
 columns, the place of a wayyiqtol clause in its chain: `wayyiqtol_pos` (with `wayyiqtol_pos_basis` and `wayyiqtol_pos_p`),
 `wayyiqtol_chain` and `wayyiqtol_ord` (see *Wayyiqtol chains*). Every other column of `clauses` and the other five tables are
 those of v0.3, value for value and in the same order.
