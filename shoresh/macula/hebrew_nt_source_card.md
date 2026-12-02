@@ -32,6 +32,7 @@ MACULA chose it ({words_macula} of {words} words are `macula`).
 |---|---|
 | `heb_scg/words.parquet` | {words} words in {verses} verses, {books} books |
 | `heb_scg/parts.parquet` | {level1_parts} level-1 parts, {level2_pieces} level-2 pieces |
+| `heb_scg/split.parquet` | the word table in the bcv-split shape (`book`, `chapter`, `verse`, `i`, `part`, `text`, `class`, `p_split`), verse-number rows kept (`i` 0): `i` = `words.position`, `part` = the rank of the level-1 part in its word (new in v0.2) |
 | `heb_scg/verse_map.tsv` | {verse_map_rows} verses whose number is not the Greek's, or that the Greek does not have |
 | `heb_scg/new_lexemes.tsv` | {new_keys_in_table} keys minted for parts with no Strong's number |
 | `heb_scg/fingerprints.tsv` | one row per book and per chapter: the fingerprint of the verse text the ids are built on |
@@ -39,6 +40,9 @@ MACULA chose it ({words_macula} of {words} words are `macula`).
 | `heb_scg/id_map.tsv`, `changed_words.tsv`, `churn.md` | the level-1 part ids of hebrew-nt-analysis v0.14 mapped to these |
 | `heb_scg/level2_checks.md` | how each level-1 part got its level-2 cut |
 | `build.json`, `validate.py`, `SHA256SUMS` | inputs with hashes, counts; the validator (`python -I validate.py .`: ALL PASS) |
+
+**Changes in v0.2.** One file added, `heb_scg/split.parquet` (the word table in the bcv-split shape, for an
+aligner that reads that shape); every other file is that of v0.1, byte for byte.
 
 ## Ids
 

@@ -58,6 +58,20 @@ check("words: lexeme shape", all(w["lexeme"] and LEX.fullmatch(w["lexeme"]) for 
 check("words: is_content = the carrier is a noun, verb or adjective", all(w["is_content"] == int(w["class"] in ("noun", "verb", "adj")) for w in W))
 
 l1 = [p for p in P if p["level"] == 1]
+if (E / "split.parquet").exists():
+    S = pq.read_table(E / "split.parquet").to_pylist()
+    by_w = collections.defaultdict(list)
+    for p in l1:
+        by_w[p["word_id"]].append(p["text"])
+    sp = collections.defaultdict(list)
+    for r in sorted(S, key=lambda r: (r["book"], r["chapter"], r["verse"], r["i"], r["part"])):
+        if r["class"] != "verse-number":
+            sp[(r["book"], r["chapter"], r["verse"], r["i"])].append(r["text"])
+    wpos = {(w["book"], w["chapter"], w["verse"], w["position"]): w["id"] for w in W}
+    check("split: every word of the split is a word of words.parquet, and back", set(sp) == set(wpos))
+    check("split: the parts of each word are its level-1 parts, in order", all(sp[k] == by_w[wpos[k]] for k in sp))
+    check("split: one verse-number row per verse", sum(r["class"] == "verse-number" for r in S)
+          == len({(w["book"], w["chapter"], w["verse"]) for w in W}))
 l2 = [p for p in P if p["level"] == 2]
 pid = [p["part_id"] for p in P]
 check("parts: ids unique", len(pid) == len(set(pid)))
