@@ -30,6 +30,7 @@ import pyarrow.parquet as pq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.join(HERE, "data")
+ROLES = None    # build_examples.py --arg-roles: the roles.tsv read in place of data/arg-roles/roles.tsv
 B1 = os.path.join(D, "source-examples", "b1")
 # the 1.1 master (c builds); from SPEC 1.2 on, terms.tsv is the 1.2 master that examples_terms12.py writes
 MASTER = os.path.join(HERE, "..", "..", "internal-docs", "source-examples-spec", "terms-v1.1.tsv")
@@ -89,7 +90,7 @@ def dataset_values():
         for cat, col in (("time", "time"), ("aspect", "aspect"), ("line_kind", "band")):
             if r[col]:
                 occ[(cat, r["corpus"])][c0(r[col])] += 1
-    for r in tsv(os.path.join(D, "arg-roles", "roles.tsv")):
+    for r in tsv(ROLES or os.path.join(D, "arg-roles", "roles.tsv")):
         if r["role"] not in ("", "-"):
             occ[("sem_role", r["corpus"])][c0(r["role"])] += 1
     for lang in ("hbo", "arc", "grc"):
@@ -107,7 +108,7 @@ def marker_counts(cnt):
                                   ("sem_role", "arg-roles/roles.tsv", "role", "prep_lemma")):
         pair = {lg: C.Counter() for lg in out}
         tot = {lg: C.Counter() for lg in out}
-        for r in tsv(os.path.join(D, path)):
+        for r in tsv(ROLES if ROLES and path == "arg-roles/roles.tsv" else os.path.join(D, path)):
             lg, val = r["corpus"], r[vcol]
             if val in ("", "-"):
                 continue

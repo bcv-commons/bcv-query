@@ -29,6 +29,17 @@ V18 = False
 # SPEC 1.8, stage 52 (report 52): j1 is i1 with the mends; two inputs of i1 are gone from the disk, so the sub-stages the
 # mends reach are replayed on a sha-checked copy of i1 (build_examples.replay18), and a guard of a lost input counts
 REPLAY18 = False
+# build_examples.py's input options (--nt-layout, --addressees, --noun-relations; 2026-11-30): a file read from another
+# copy keeps its usual name in the pins of categories.toml (the sha256 beside it names the copy); sources.json names the
+# copy's own path
+PIN_AS = {}
+
+
+def pin_rel(p, base):
+    """the name a read file is pinned under: its path relative to `base`, or the usual name of an input read elsewhere"""
+    return PIN_AS.get(os.path.abspath(p)) or os.path.relpath(p, base)
+
+
 REPLAY18_DRIFT = []
 # SPEC 1.9 (k builds, stage 55): the mends N1 to N6 (CHANGES-1.9.md): N1 in examples_v17 (D39), N2 in examples_links12
 # (form_near), N3 and N4 in examples_v15 (D18 step W), N5 by the pin of examples_v18, N6 by build_examples.replay19.

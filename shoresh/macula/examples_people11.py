@@ -494,7 +494,7 @@ def build(outdir, langs, counts):
             if added13 is not None:
                 EX13.write_added(d, added13[lang])
                 EX13M.write_account(d, wa13[lang])
-            pins.update({os.path.relpath(p, S.HERE): S.sha256(p) for p in (
+            pins.update({X.pin_rel(p, S.HERE): S.sha256(p) for p in (
                 os.path.join(EP.ENT, "entity_words.tsv"), os.path.join(EP.ENT, "entities.tsv"),
                 os.path.join(EP.ENT, "characters.tsv"), os.path.join(EP.ENT, "kinship.tsv"), EP.ADDR)})
             pins["resources/speaker_layer/corrections.tsv"] = S.sha256(CORRECTIONS)

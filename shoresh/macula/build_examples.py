@@ -270,6 +270,16 @@ N6_FROM = {"28.16": ("hbo/source_errors.tsv", "arc/source_errors.tsv", "grc/sour
            "28.19": ("hbo/facts.parquet", "arc/facts.parquet"),
            "28.13": ("hbo/map.tsv", "arc/map.tsv", "grc/map.tsv")}
 STRONG18_SHA = "585a53c3"
+# The wide reach (2026-11-30, the user's route "b"; SPEC section 13, "the reach of a k rebuild after input fixes"): with
+# `--reach wide` a stage-55 replay keeps what its sub-stages write, instead of putting back j's copy, for every file of
+# the three languages that the clause, people and statement builders compute from our input datasets (time-aspect,
+# clause-columns, connectives, clause-extras, entities, arg-roles): the clause marks, the constituents (sem_role), the
+# pieces (`who`), the participants, the who account and the counts over them. The Greek NT links and what is read off
+# them alone (grc links.parquet, link_account.parquet, facts.parquet) stay out: the replay reads the republished aligner
+# pair only to let the stage run (REPLAY18_DRIFT), so they are put back as before.
+REACH_WIDE = {f"{lg}/{f}" for lg in ("hbo", "arc", "grc")
+              for f in ("clauses.parquet", "constituents.parquet", "pieces.parquet", "participants.tsv",
+                        "who_account.parquet", "map.tsv", "source_errors.tsv")} | {"hbo/facts.parquet", "arc/facts.parquet"}
 
 
 def strong18(cdir):
@@ -290,7 +300,7 @@ def strong18(cdir):
     raise SystemExit(f"strong_fixes.tsv {STRONG18_SHA}… not found in the history")
 
 
-def replay19(outdir, base, mends, langs):
+def replay19(outdir, base, mends, langs, wide=False):
     import shutil
     from pathlib import Path
     import examples_v14
@@ -327,7 +337,8 @@ def replay19(outdir, base, mends, langs):
         if name in examples_v17.CACHE_COPIED:
             p = os.path.join(base, "cache", name)
             (shutil.copytree if os.path.isdir(p) else shutil.copyfile)(p, os.path.join(cdir, name))
-    log = {"base": os.path.basename(os.path.normpath(base)), "mends": mends, "copied": len(jsh), "steps": []}
+    log = {"base": os.path.basename(os.path.normpath(base)), "mends": mends, "copied": len(jsh), "steps": [],
+           "reach": "wide (REACH_WIDE)" if wide else "1.9 (section 13)"}
     if not mends:
         q, c = strong18(cdir)
         SF.FIXES = Path(q)
@@ -344,7 +355,7 @@ def replay19(outdir, base, mends, langs):
         now = _files(outdir)
         wrote, back = {}, []
         for rel, p in sorted(now.items()):
-            reach = in_reach18(rel) or rel in n6
+            reach = in_reach18(rel) or rel in n6 or (wide and rel in REACH_WIDE)
             if rel not in jsh:
                 wrote[rel] = {"j1": None, "built": _sha(p), "reach": reach}
                 continue
@@ -383,6 +394,71 @@ def replay19(outdir, base, mends, langs):
     print(f"stage 55 (1.9 mends {'on' if mends else 'off'}) built in {time.time() - t0:.0f} s -> {outdir}")
 
 
+def other_inputs(nt_layout, addressees, noun_relations):
+    """--nt-layout, --addressees, --noun-relations (2026-11-30, the --reach wide replays): the copies of three inputs that
+    k1 read, in place of today's; read from the copy, pinned in categories.toml under the usual name
+    (examples_common.PIN_AS) with the copy's sha256, named by the copy's path in sources.json"""
+    import examples_people
+    import examples_values
+    import examples_reading
+    import examples_close13
+    import examples_v13
+    root = os.path.dirname(os.path.dirname(HERE))
+    rel = lambda p: os.path.relpath(p, root)
+
+    def paths(key, new):
+        for lst in (examples_reading.SOURCES, examples_close13.NEW13):
+            for s in lst:
+                if s["key"] == key:
+                    s["paths"] = new
+    if nt_layout:
+        d = os.path.abspath(nt_layout)
+        if not os.path.isdir(os.path.join(d, "clauses")):
+            raise SystemExit(f"--nt-layout: no clauses/ in {d}")
+        examples_people.GRC_LAYOUT = examples_values.GRC_LAYOUT = os.path.join(d, "clauses")
+        paths("nt-clause-layout", [rel(d) + "/clauses/**/*"])
+    if addressees:
+        f = os.path.abspath(addressees)
+        if not os.path.isfile(f):
+            raise SystemExit(f"--addressees: {f} is no file")
+        examples_common.PIN_AS[f] = "data/addressees/quotations.tsv"
+        examples_people.ADDR = f
+        paths("addressees", [rel(f)])
+    if noun_relations:
+        f = os.path.abspath(noun_relations)
+        if not os.path.isfile(f):
+            raise SystemExit(f"--noun-relations: {f} is no file")
+        examples_common.PIN_AS[f] = "data/noun-relations/pairs.tsv"
+        examples_v13.NR = f
+        paths("noun-relations", [rel(f)])
+
+
+def inputs(arg_roles, terms_master):
+    """--arg-roles, --terms-master: other copies of two inputs, set in every module that reads or pins them (2026-11-30,
+    the control chain A); the defaults are unchanged"""
+    import examples_values
+    import examples_reading
+    import examples_v13
+    import examples_v17
+    import examples_v17doc
+    root = os.path.dirname(os.path.dirname(HERE))
+    if arg_roles:
+        d = os.path.abspath(arg_roles)
+        if not os.path.exists(os.path.join(d, "roles.tsv")):
+            raise SystemExit(f"--arg-roles: no roles.tsv in {d}")
+        examples_terms.ROLES = os.path.join(d, "roles.tsv")
+        examples_values.FILES[("*", "arg-roles")] = os.path.join(d, "roles.tsv")    # absolute: os.path.join(D, ...) keeps it
+        for s in examples_reading.SOURCES:
+            if s["key"] == "arg-roles":
+                s["paths"] = [os.path.relpath(os.path.join(d, f), root) for f in ("roles.tsv", "build.json")]
+    if terms_master:
+        t = os.path.abspath(terms_master)
+        if not os.path.exists(t):
+            raise SystemExit(f"--terms-master: {t} does not exist")
+        examples_v13.MASTER = examples_terms12.MASTER = examples_v17.TERMS = examples_v17doc.TERMS = t
+        examples_shared11.TERMS_PATH = os.path.relpath(t, root)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True, choices=sorted(STAGES) + ["23", "24", "27", "28", "29", "13", "32", "32.new", "35", "38", "49", "52", "55"])
@@ -391,8 +467,20 @@ def main():
     ap.add_argument("--root", default=os.path.join(HERE, "data/source-examples"))
     ap.add_argument("--cache", help="folder for the source parse cache (default: examples_src.CACHE)")
     ap.add_argument("--mends", choices=("on", "off"), default="on", help="stage 52: the 1.8 switch (off: the proof run)")
-    ap.add_argument("--base", help="stage 52: the build replayed (default: i1 beside the build)")
+    ap.add_argument("--base", help="stage 52: the build replayed (default: i1 beside the build); stage 55: j1; stage 49 of an i build: the h build copied (default h1)")
+    ap.add_argument("--reach", choices=("1.9", "wide"), default="1.9",
+                    help="stage 55: the files kept from the replay (wide: REACH_WIDE too, the files our input datasets feed)")
+    ap.add_argument("--arg-roles", help="a folder whose roles.tsv (and build.json) is read in place of data/arg-roles "
+                                        "(e.g. data/arg-roles-4c494ac9, the file h1 read, recreated)")
+    ap.add_argument("--terms-master", help="the terms master read in place of internal-docs/source-examples-spec/terms.tsv")
+    ap.add_argument("--nt-layout", help="the Greek NT clause layout folder read in place of data/nt-clause-layout")
+    ap.add_argument("--addressees", help="the addressees quotations.tsv read in place of data/addressees/quotations.tsv")
+    ap.add_argument("--noun-relations", help="the pairs.tsv read in place of data/noun-relations/pairs.tsv")
     a = ap.parse_args()
+    if a.arg_roles or a.terms_master:
+        inputs(a.arg_roles, a.terms_master)
+    if a.nt_layout or a.addressees or a.noun_relations:
+        other_inputs(a.nt_layout, a.addressees, a.noun_relations)
     if a.cache:
         import examples_src
         examples_src.CACHE = a.cache
@@ -403,7 +491,7 @@ def main():
         # and builds heb_mod/, heb_scg/ by D29 to D44 (examples_v17*.py); Greek is read only from <build>/grc
         import examples_v17
         outdir = os.path.join(a.root, a.build)
-        src = os.path.join(a.root, "h1")
+        src = a.base or os.path.join(a.root, "h1")         # --base: a rebuilt h build in place of h1
         t0 = time.time()
         counts = {}
         ex = examples_v17.build(outdir, src, counts)
@@ -416,7 +504,7 @@ def main():
         if set(langs) != set(LANGS):
             raise SystemExit("a k build (SPEC 1.9) takes --stage 55, the three languages together")
         replay19(os.path.join(a.root, a.build), a.base or os.path.join(HERE, "data/source-examples", "j1"),
-                 a.mends == "on", langs)
+                 a.mends == "on", langs, wide=a.reach == "wide")
         return
     if kb:
         # one sub-stage of 28 for a check (the strict view of stage 17): the 1.8 and 1.9 switches on, N3 reads j1

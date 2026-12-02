@@ -80,6 +80,7 @@ def glossed_dir(outdir):
         base, os.path.join(outdir, "cache", "glossed"))
 
 
+TERMS_PATH = "internal-docs/source-examples-spec/terms.tsv"     # build_examples.py --terms-master: another master
 MARKER = "# ---- the shared part (build_examples.py --stage 20) ----"
 LANGS = ("hbo", "arc", "grc")
 OTHER = {"hbo": ["lxx"], "arc": ["lxx"], "grc": ["heb_mod", "heb_scg"]}
@@ -427,7 +428,7 @@ def _sources11():
                     repository="bcv-commons/bcv-query (internal-docs/source-examples-spec)", pin="the file as hashed here",
                     licence="CC BY-SA 4.0 (as the example)", licence_from="SPEC 4.10",
                     reads="stage 14 (copied unchanged into each language folder); a model named the terms (named_by), "
-                          "unchecked", paths=["internal-docs/source-examples-spec/terms.tsv"]))
+                          "unchecked", paths=[TERMS_PATH]))
     return out
 
 

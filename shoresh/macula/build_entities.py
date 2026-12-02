@@ -21,9 +21,20 @@ Output (shoresh/macula/data/entities/, git-ignored):
   form (the ACAI record of the name form, when it is not the primary one: person:Abram under person:Abraham), kind (`explicit`,
   `pronominal`, `subject`, `speech`), instance (the first word of ACAI's instance: a phrase or a speech), quote_type (speech only,
   ACAI's / FCBH's code), source_word (ACAI's own word id: WLC or SBLGNT), map (Greek: `lemma` aligned on the lemma, `position`
-  paired inside a block of the same length; Hebrew: `same`).
+  paired inside a block of the same length; Hebrew: `same`; `past_prefix`: ACAI points an explicit or pronominal link at
+  a preposition, conjunction, article or relative part of a word (בְּ, וְ, הַ ...), carried to the word's next part that can
+  name (explicit: a part of another class; pronominal: a pronoun part); `article_in_prefix`, `nearest_part`: see the code).
 - entities.tsv: entity (ACAI id, opaque), primary, type, subtype (ACAI's type field per kind as a lower-case code), gender,
-  lemmas (Hebrew / Aramaic / Greek, from ACAI), apocrypha_only, non_biblical, characters (our character ids joined to it), counts.
+  lemmas (Hebrew / Aramaic / Greek, from ACAI), apocrypha_only, non_biblical, characters (our character ids joined to it), counts,
+  lemmas_dropped, lemmas_basis. Lemma check (2026-11-30): ACAI's Hebrew / Aramaic lemma lists are shifted to a neighbouring
+  record for some names (place:Eglon carries עֶגְלַת שְׁלִשִׁיָּה, place:Thebez תַּבְעֵרָה) and list bare particles (בְּ, וְ, הַ) for
+  some records (deity:Lord: אֶל, בְּ, וְ, לְ, לֹא ...). A Hebrew / Aramaic lemma is dropped (to `lemmas_dropped`) when it is a
+  particle (a lemma MACULA gives to prepositions, conjunctions, articles, relatives, particles in at least 90% of its words; the
+  negators לֹא, אַל), has no Hebrew letters, or, for a name record (person, place, group, deity) with explicit Hebrew instances,
+  when none of its words has the consonants (matres ו י left out; ה א too where two letters remain) of a MACULA lemma of those
+  instances.
+  When a name record's Hebrew lemmas are all dropped, the instances' MACULA lemmas take their place (`lemmas_basis` macula;
+  otherwise acai). Greek lemmas are kept as ACAI gives them.
 - kinship.tsv: entity, relation (father, mother, partner, offspring, sibling, tribe, group_origin, birth_place, death_place,
   possibly_same_as), other.
 - characters.tsv: our character id -> ACAI entity, the rule(s) that joined it, the votes, conflicts.
@@ -70,6 +81,10 @@ RELATIONS = [("father", "father"), ("mother", "mother"), ("partners", "partner")
              ("siblings", "sibling"), ("tribe", "tribe"), ("group_origin", "group_origin"),
              ("possibly_same_as", "possibly_same_as")]
 CONFLICT_SHARE = 0.5     # another entity tops a rule with at least this share of the rule's votes: a conflict
+PREFIX_CLASSES = {"prep", "cj", "art", "rel"}      # MACULA classes of a word part that cannot name an entity
+PARTICLE_CLASSES = PREFIX_CLASSES | {"ptcl"}
+FINALS = str.maketrans("ךםןףץ", "כמנפצ")
+NAME_TYPES = {"person", "place", "group", "deity"}  # records whose Hebrew lemma is the name itself (the lemma check)
 
 
 def code(s: str) -> str:
@@ -102,6 +117,66 @@ def spine_words() -> tuple[dict[str, str], list[str], dict[str, str], list[str]]
     for k, lang, lemma in con.execute("SELECT key, lang, lemma FROM macula_words"):
         (heb if lang == "hbo" else grc)[k] = lemma or ""
     return heb, sorted(heb), grc, sorted(grc)
+
+
+def spine_classes() -> dict[str, str]:
+    """Hebrew key -> MACULA class (noun, verb, prep, cj, art, rel, ...)."""
+    con = sqlite3.connect(f"file:{SPINE}?mode=ro", uri=True)
+    return {k: c or "" for k, lang, c in con.execute("SELECT key, lang, class FROM macula_words") if lang == "hbo"}
+
+
+def skeleton(s: str) -> set[str]:
+    """The words of a Hebrew lemma as consonants, the matres ו and י left out (spelling-tolerant: דָּוִד = דָּוִיד); a lone
+    directional or article ה is no word."""
+    s = re.sub(r"[\s\u05be-]+", " ", unicodedata.normalize("NFD", s or ""))
+    s = "".join(c for c in s if c == " " or "\u05d0" <= c <= "\u05ea")
+    s = s.translate(FINALS)
+    return {re.sub(r"[וי]", "", w) or w for w in s.split()} - {"ה"}     # a word of matres only keeps its letters
+
+
+def same_name(a: set[str], b: set[str]) -> bool:
+    """A word of lemma a is a word of lemma b, also when they differ only by ה and א (יְהוֹנָתָן = יוֹנָתָן) or by a final ה or
+    א (אֱלִיהוּא = אֱלִיהוּ), if two letters are left (so that אֶל, לֹא do not meet אֵל on ל alone)."""
+    for f in (lambda w: w, lambda w: re.sub(r"[הא]", "", w), lambda w: re.sub(r"[הא]+$", "", w)):
+        bb = {f(w) for w in b if len(f(w)) >= 2}
+        if any(len(f(w)) >= 2 and f(w) in bb for w in a) or a & b:
+            return True
+    return False
+
+
+def particle_lemmas() -> set[str]:
+    """Hebrew lemmas (NFD) that MACULA gives to prepositions, conjunctions, articles, relatives or particles in at least 90%
+    of their words, and the negators לֹא, אַל."""
+    con = sqlite3.connect(f"file:{SPINE}?mode=ro", uri=True)
+    n, p = collections.Counter(), collections.Counter()
+    for lemma, c in con.execute("SELECT lemma, class FROM macula_words WHERE lang = 'hbo'"):
+        k = unicodedata.normalize("NFD", lemma or "")
+        n[k] += 1
+        p[k] += c in PARTICLE_CLASSES
+    return {k for k in n if p[k] >= 0.9 * n[k]} | {unicodedata.normalize("NFD", x) for x in ("לֹא", "אַל")}
+
+
+def checked_lemmas(d: dict, heb: dict[str, str], particles: set[str]) -> tuple[dict, list[str], str]:
+    """ACAI's lemmas of a record after the lemma check (see the module text): (lemmas, dropped, basis)."""
+    lem = {lg: list(v) for lg, v in (d.get("lemmas") or {}).items()}
+    words = [w[1:] for kind, ed, inst, _ in links(d) if kind == "explicit" for w in inst if w.startswith("o") and w[1:] in heb]
+    own = set().union(*(skeleton(heb[w]) for w in words)) if words else set()
+    name = d["type"] in NAME_TYPES and own
+    dropped = []
+    for lg in [x for x in lem if x != "el"]:
+        keep = []
+        for x in lem[lg]:
+            if unicodedata.normalize("NFD", x) in particles or not skeleton(x) or (name and not same_name(skeleton(x), own)):
+                dropped.append(f"{lg}:{x}")
+            else:
+                keep.append(x)
+        lem[lg] = keep
+    basis = "acai"
+    if name and dropped and not any(lem.get(lg) for lg in lem if lg != "el"):
+        lem["he"] = [x for x, _ in collections.Counter(heb[w] for w in words if unicodedata.normalize("NFD", heb[w]) not in particles
+                                                        and skeleton(heb[w])).most_common()]
+        basis = "macula"
+    return {lg: v for lg, v in lem.items() if v}, dropped, basis
 
 
 def norm(s: str) -> str:
@@ -165,6 +240,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.parse_args()
     heb, heb_sorted, grc, grc_sorted = spine_words()
+    hcls = spine_classes()
+    particles = particle_lemmas()
     g_map, g_fig, sbl_ids = sblgnt_to_nestle(grc)
     recs = read_acai()
     primary = {i: (d.get("primary_id") or i) for i, d in recs.items()}
@@ -215,6 +292,13 @@ def main() -> None:
                         cov[(lang, kind, "missing")] += 1
                         bad["heb"].append((i, kind, w))
                         continue
+                    if kind in ("explicit", "pronominal") and hcls.get(key) in PREFIX_CLASSES:
+                        # ACAI's link on a prefix part (בְּ, וְ, הַ, ...): the word's next part that can name the entity
+                        later = [key[:11] + str(p) for p in range(int(key[11]) + 1, 10) if key[:11] + str(p) in heb]
+                        to = next((x for x in later if (hcls[x] == "pron" if kind == "pronominal"
+                                                        else hcls[x] not in PREFIX_CLASSES)), None)
+                        if to:
+                            key, how = to, "past_prefix"
                     if how != "same":
                         cov[(lang, kind, how)] += 1
                 elif lang == "grc":
@@ -305,7 +389,7 @@ def main() -> None:
 
     def votes(words: set, kinds: tuple) -> collections.Counter:
         v = collections.Counter()
-        for w in words:
+        for w in sorted(words):      # sorted: ties between entities fall the same way in every run (set order follows the hash seed)
             for kd in kinds:
                 for e in w_ent.get((w, kd), ()):
                     v[e] += 1
@@ -354,7 +438,8 @@ def main() -> None:
     n_by = collections.Counter((r[1], r[3]) for r in rows)
     with open(OUT / "entities.tsv", "w", encoding="utf-8") as fh:
         fh.write("entity\tprimary\ttype\tsubtype\tgender\tlemmas\tapocrypha_only\tnon_biblical\tcharacters\t"
-                 "explicit\tpronominal\tsubject\tspeech\n")
+                 "explicit\tpronominal\tsubject\tspeech\tlemmas_dropped\tlemmas_basis\n")
+        lem_fig = collections.Counter()
         for i in sorted(recs):
             d = recs[i]
             sub = d.get(SUBTYPE.get(d["type"], ""), "") or ""
@@ -362,11 +447,16 @@ def main() -> None:
                 sub = " ".join(code(x) for x in (d.get("place_types") or {}).get("acai", []))
             else:
                 sub = code(sub)
-            lem = " | ".join(f"{lg}:{x}" for lg, v in sorted((d.get("lemmas") or {}).items()) for x in v)
+            lemmas, dropped, lbasis = checked_lemmas(d, heb, particles)
+            lem = " | ".join(f"{lg}:{x}" for lg, v in sorted(lemmas.items()) for x in v)
+            lem_fig["records with a lemma dropped"] += bool(dropped)
+            lem_fig["lemmas dropped"] += len(dropped)
+            lem_fig["records whose Hebrew lemmas come from MACULA"] += lbasis == "macula"
             fh.write("\t".join([i, primary[i], d["type"], sub, d.get("gender") or "", lem,
                                 "Y" if d.get("only_mentioned_in_apocrypha") else "", "Y" if d.get("non_biblical") else "",
                                 " ".join(sorted(ent_chars.get(i, []))),
-                                *(str(n_by[(i, k)]) for k in ("explicit", "pronominal", "subject", "speech"))]) + "\n")
+                                *(str(n_by[(i, k)]) for k in ("explicit", "pronominal", "subject", "speech")),
+                                " | ".join(dropped), lbasis]) + "\n")
     kin, dangling = [], collections.Counter()
     for i in sorted(recs):
         d = recs[i]
@@ -439,6 +529,7 @@ def main() -> None:
         "licence": "CC BY-SA 4.0 (ACAI's ShareAlike)",
         "records": dict(typ), "primary_records": dict(prim_typ),
         "entity_words": len(rows), "entity_words_by_kind": dict(kind_n),
+        "lemma_check": dict(lem_fig),
         "kinship": len(kin), "kinship_by_relation": dict(collections.Counter(r for _, r, _ in kin)),
         "characters": stats,
     }
@@ -460,7 +551,7 @@ def main() -> None:
     L += ["", f"Greek bridge SBLGNT -> Nestle 1904: {g_fig['sbl_words']} SBLGNT words, {g_fig['mapped_lemma']} aligned on the lemma, "
           f"{g_fig['mapped_position']} paired by position, {g_fig['same_id']} keep the same id number.", "",
           "Hebrew ids MACULA does not have, carried to a MACULA word: " + ", ".join(
-              f"{kd} {how} {cov[('heb', kd, how)]}" for kd in KINDS.values() for how in ("article_in_prefix", "nearest_part")
+              f"{kd} {how} {cov[('heb', kd, how)]}" for kd in KINDS.values() for how in ("article_in_prefix", "nearest_part", "past_prefix")
               if cov[("heb", kd, how)]) + ".", "",
           "Lemma check: explicit-instance words whose MACULA lemma is one of the entity's ACAI lemmas (a phrase's other words "
           "and name forms ACAI lists only on the alias record count as misses):", "",
@@ -468,7 +559,8 @@ def main() -> None:
     for t_ in sorted({k[1] for k in lem_check}):
         L.append(f"| {t_} | " + " | ".join(
             f"{lem_check[(lg, t_, 'lemma_match')]} / {lem_check[(lg, t_, 'checked')]}" for lg in ("heb", "grc")) + " |")
-    L += [""]
+    L += ["", "Lemma check of entities.tsv (ACAI lemmas dropped: particles, and name lemmas none of the record's explicit words "
+          "has): " + ", ".join(f"{k} {v}" for k, v in sorted(lem_fig.items())) + ".", ""]
     for k, v in bad.items():
         L.append(f"- examples, {k}: " + "; ".join(f"{e} {kd} {w}" for e, kd, w in v[:8]))
     L += ["", "## Kinship", "", "| relation | rows | target not an ACAI record |", "|---|---|---|"]

@@ -21,7 +21,10 @@ Columns (research's names and value names; the definition is research's unless "
                  Greek: the segment's first word (the layout's `first`)
   ref            BOOK c:v.seg of the clause's first segment
   verb, conj, voice, neg   the main verb (first finite verb, else participle / infinitive), its form (Hebrew qatal | wayyiqtol | ...;
-                 Greek <tense>_<mood>), voice, and the clause's negator class (research's clause_features.py rules)
+                 Greek <tense>_<mood>), voice, and the clause's negator class (research's clause_features.py rules). Hebrew voice
+                 is the stem's (passive: niphal, pual, hophal ...; middle: hitpael ...), but from 2026-11-30 a niphal whose
+                 lexeme has its subject settled as A0 in our frame table (hebrew-verb-frame-labels, the `verb` row for the
+                 lexeme, niphal, role s) is active (נִלְחַם, נִשְׁבַּע ...); the replica for the contract check keeps the stem's
   speech         Hebrew: the speaker layer's quotation level (0 narration); Greek: 1 inside a quotation (the layout's `quotation`)
   speaker        Hebrew: the layer's speaker (MACULA lemma[s] of the naming words); Greek: the layout's speaker_id
   speaker_id     (ours, Hebrew) the layer's character id of the quotation's speaker, the id the Greek layout also uses
@@ -57,8 +60,13 @@ Columns (research's names and value names; the definition is research's unless "
   kind           the layout's clause kind (VC / NC), carried because consumers filter on it
   force          prohibitive | imperative | jussive | cohortative | hortatory | interrogative | declarative: the strongest of the
                  layout's force codes over the clause's segments (macula.segment_columns `force`: fc.proh, fc.imp, fc.jus, fc.coh,
-                 fc.hort, fc.q), declarative when none (ours: research reads the verb form and a few particles)
-  interrog       true when the clause has the question code fc.q
+                 fc.hort, fc.q), declarative when none (ours: research reads the verb form and a few particles). Greek, from
+                 2026-11-30: the question code reaches every word from the stop before to the question mark, so the clauses
+                 embedded in a question carried it too (Matt 19:4 ὁ κτίσας, ὅτι ... ἐποίησεν); a clause with a role in its parent
+                 clause (the layout's `role`: s, o, adv, ...) whose parent, in the same quotation, has fc.q does not take fc.q into
+                 its force: the question is the parent's (the Hebrew code stands on the interrogative word itself; not changed)
+  interrog       true when the clause has the question code fc.q (also on an embedded clause whose force the rule above leaves
+                 declarative)
   person, number, gender, stem, causative, strong   the main verb's (Hebrew from MACULA's morph code and Strong's number; Greek from
                  the spine's morphology, stem null, causative false); causative = hiphil, hophal and the causative stems of both languages
 Not rebuilt: research's copies of layout columns (rule, relation, discourse, via, role, junction, parent, depth: read the layout),
@@ -92,6 +100,16 @@ LOWFAT, LSPINE, MSPINE, TREES = (HERE / "lowfat-hbo.db", HERE / "lexeme-spine-ma
 LXX = HERE.parent / "lxx" / "data" / "lxx-glaux.db"
 HBO_LOWFAT = HERE / ".lowfat-src" / "WLC" / "lowfat"           # Clear-Bible/macula-hebrew WLC/lowfat (CC BY 4.0)
 OUT = HERE / "data" / "clause-columns"
+# our verb frame table (bcv-commons/hebrew-verb-frame-labels, build_frame_labels.py): a niphal whose subject MACULA labels A0
+# throughout the Tanakh (the `verb` row of its lexeme and stem, role s, settled) is read as active, not passive (2026-11-30)
+FRAME_LABELS = HERE / "data" / "frame-labels" / "frames.parquet"
+
+
+def active_niphals(path: Path = FRAME_LABELS) -> dict[str, str]:
+    """`hbo:<strong>` -> lemma for the niphals whose subject is settled as A0 (the actor) in our frame table"""
+    import pyarrow.parquet as pq
+    return {r["lexeme"]: r["lemma"] for r in pq.read_table(path).to_pylist()
+            if r["step"] == "verb" and r["stem"] == "niphal" and r["role"] == "s" and r["settled"] and r["label"] == "A0"}
 RESEARCH_REV = "8a132e44"
 NEVER = {("GEN", 22), ("GEN", 37), ("GEN", 44)}          # research's closed chapters: its table has no layer columns there
 
@@ -171,6 +189,7 @@ class Stores:
         self.refs = collections.defaultdict(lambda: collections.defaultdict(list))   # key -> kind -> [targets]
         for s, t, k in m.execute("select src_key, tgt_key, kind from refs order by rowid"):
             self.refs[s][k].append(t)
+        self.active_niphal = active_niphals()
         self.wlang, mstrong = {}, {}
         for k, wl, st in m.execute("select key, wlang, strong from macula_words where lang='hbo'"):
             self.wlang[k], mstrong[k] = wl, st
@@ -412,6 +431,8 @@ def hebrew(S: Stores, replica: bool = False) -> list[dict]:
             conj = vd["conj"] if vd else None
             stem = vd["stem"] if vd else None
             voice = (("passive" if stem in H_PASS else "middle" if stem in H_MID else "active") if stem else None)
+            if not replica and stem == "niphal" and f"hbo:{info(v)[2]}" in S.active_niphal:
+                voice = "active"                               # the frame table: its subject is the actor (A0), settled
             lv, spk, frm, sid = seg.get(k, (0, "", "", ""))
             args = S.hframes.get(v, []) if v else []           # [(label, [words])], MACULA's order; a label may have no word
             labs = [a for a, _ in args]
@@ -515,6 +536,8 @@ def greek(S: Stores) -> list[dict]:
     for book, rows in _layout(GRC_LAYOUT).items():
         last_subj, last_part = {}, {}
         fc = _force(book, rows, lambda r: r["first"])
+        asked = {r["clause"] for r in rows if "fc.q" in fc.get(r["first"], [])}       # layout clause ids with a question segment
+        quote_of = {r["clause"]: r.get("quotation") for r in rows}
         for r in rows:
             k, ws = r["first"], list(r["words"])
             neg, cand, prev = None, [], None
@@ -582,8 +605,12 @@ def greek(S: Stores) -> list[dict]:
                        args="+".join(labs), subj=subj, subj_switch=sw)
             row.update(_extra_greek(ws, v, voice, neg, finite, info, S, last_part, ch))
             codes = fc.get(k, [])
+            fcodes = codes
+            if "fc.q" in codes and r.get("role") and r.get("parent") in asked and r["parent"] != r["clause"] \
+                    and quote_of.get(r["parent"]) == r.get("quotation"):
+                fcodes = [c for c in codes if c != "fc.q"]                  # an embedded clause: the question is its parent's
             x = info(v) if v else None
-            row.update(kind=r.get("kind"), force=_force_word(codes), interrog="fc.q" in codes,
+            row.update(kind=r.get("kind"), force=_force_word(fcodes), interrog="fc.q" in codes,
                        person=G_PNG.get(x[8]) if x else None, number=G_PNG.get(x[9]) if x else None,
                        gender=G_PNG.get(x[10]) if x else None, stem=None, causative=False, strong=(x[1] or None) if x else None)
             out.append(row)
@@ -696,6 +723,10 @@ def build(out: Path) -> dict:
             "macula-hebrew lowfat XML (frame attribute)": {"path": "macula/.lowfat-src/WLC/lowfat", "git": subprocess.run(
                 ["git", "-C", str(HERE / ".lowfat-src"), "log", "-1", "--format=%H"], text=True, capture_output=True).stdout.strip()
                 or None, "licence": "CC BY 4.0"},
+            "hebrew-verb-frame-labels": {"path": "macula/data/frame-labels/frames.parquet", "sha256": _sha(FRAME_LABELS),
+                                         "release": "v0.1 (HF 307ef7df)", "licence": "CC BY-SA 4.0",
+                                         "used_by": ["voice (a niphal whose subject is settled A0: active)"],
+                                         "active_niphals": len(S.active_niphal)},
             "lxx-glaux.db": {"sha256": _sha(LXX), "release": "spine-releases lxx-glaux-2026-10-10", "licence": "CC BY-SA 4.0 (GLAUx)",
                              "used_by": ["lxx_tense", "lxx_mood"]},
         },

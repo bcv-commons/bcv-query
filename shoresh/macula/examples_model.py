@@ -377,7 +377,7 @@ def build(outdir, langs, counts):
     terms = {lg: V11.read_terms(outdir, lg) for lg in langs}
     E = EP.Entities(cnt)
     chars = EP.characters(E, C.Counter())
-    pins = {os.path.relpath(p, S.HERE): S.sha256(p) for p in (
+    pins = {X.pin_rel(p, S.HERE): S.sha256(p) for p in (
         os.path.join(EP.ENT, "entity_words.tsv"), EP.ADDR)}
     su_files = checked_release(SUBJECTS["folder"])
     with open(os.path.join(DOCS, SUBJECTS["folder"], "README.md"), encoding="utf-8") as fh:
@@ -412,7 +412,7 @@ def build(outdir, langs, counts):
                           "applied them",
                       files={"resources/speaker_quotations/nt_review.tsv": S.sha256(NT_REVIEW),
                              "data/addressees/quotations.tsv": pins["data/addressees/quotations.tsv"],
-                             "data/nt-clause-layout/build.json": S.sha256(os.path.join(EP.D, "nt-clause-layout",
+                             "data/nt-clause-layout/build.json": S.sha256(os.path.join(os.path.dirname(EP.GRC_LAYOUT),
                                                                                        "build.json"))},
                       source="the published Greek layout's quotation and speaker_id; every data/addressees row")
         else:

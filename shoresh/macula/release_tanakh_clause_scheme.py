@@ -65,12 +65,20 @@ def renamed(v):
 
 
 def main() -> int:
+    global VERSION
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--no-rebuild", action="store_true")
     ap.add_argument("--src", type=Path, help="package the tables of this folder (built elsewhere; no rebuild)")
     ap.add_argument("--allow-dirty", action="store_true")
+    ap.add_argument("--k1", type=Path, help="the Tanakh build read in place of data/source-examples/k1 (a rebuild's folder)")
+    ap.add_argument("--version", help=f"the version written on the card and build.json (default {VERSION}; a candidate)")
+    ap.add_argument("--export-dir", type=Path, help="rebuild the tables (and the scheme file) into this new folder instead of "
+                                                     "data/clause-scheme/tanakh (with --k1: nothing of the live scheme is touched)")
     a = ap.parse_args()
+    VERSION = a.version or VERSION
+    if a.k1:
+        CS.K1 = a.k1.resolve()
     release_guard.check(a)
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "shoresh/macula"], cwd=ROOT, text=True).strip()
     if dirty and not a.allow_dirty:
@@ -83,7 +91,13 @@ def main() -> int:
         raise SystemExit(f"the Tanakh build was made by other code than the repository has now: {moved[:5]}")
     SRC = a.src or CS.SCHEME_OUT / "tanakh"
     SCHEME_FILE = SRC / "clause-scheme.toml" if a.src and (SRC / "clause-scheme.toml").exists() else CS.SCHEME_OUT / "clause-scheme.toml"
-    if not a.no_rebuild and not a.src:
+    if a.export_dir and not a.src:
+        a.export_dir.mkdir(parents=True, exist_ok=False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            CS.scheme_file(a.export_dir)
+            CS.tanakh_export(a.export_dir)
+        SRC, SCHEME_FILE = a.export_dir, a.export_dir / "clause-scheme.toml"
+    elif not a.no_rebuild and not a.src:
         with contextlib.redirect_stdout(io.StringIO()):
             CS.tanakh_export()
     scheme = tomllib.loads(SCHEME_FILE.read_text(encoding="utf-8"))

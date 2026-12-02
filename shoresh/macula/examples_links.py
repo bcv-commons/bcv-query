@@ -78,7 +78,7 @@ ADDITIONS = ("DAN", 3, 24, 90)
 EDITIONS = ("heb_scg", "heb_mod")
 NT_CONTENT = {"noun", "verb", "adj"}          # the classes the compact alignment links (CHANGES B1)
 HOW_NT = {"E": "eflomal_09", "e": "eflomal_06", "G": "gloss_strong", "g": "gloss_weak", "f": "gapfill",
-          "x": "spanext", "r": "residual"}
+          "x": "spanext", "r": "residual", "w": "function_rule"}  # w: aligner 1d9355f (2026-11-28), function-word window rule
 NAW_SHARE = 0.05
 GREEK_SIGNS = {0x02B9}                          # the Greek numeral sign (U+0374 becomes U+02B9 under NFC)
 

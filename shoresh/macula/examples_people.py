@@ -482,7 +482,7 @@ def build(outdir, langs, counts):
         counts[f"{lang} words with who by basis (a word counts once per basis)"] = \
             {b: len(v) for b, v in sorted(tb.items())}
         cnt[f"{lang} words with who"] = len({t for t, w in zip(Pd["t"], Pd["who"]) if w})
-    counts["pins"] = {os.path.relpath(p, S.HERE): S.sha256(p) for p in (
+    counts["pins"] = {X.pin_rel(p, S.HERE): S.sha256(p) for p in (
         os.path.join(ENT, "entity_words.tsv"), os.path.join(ENT, "entities.tsv"), os.path.join(ENT, "characters.tsv"),
         os.path.join(ENT, "kinship.tsv"), ADDR)}
     for k in sorted(cnt):

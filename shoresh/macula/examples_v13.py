@@ -208,7 +208,7 @@ def hook16(gl, greek, T, V, E, terms, cnt, ex, counts, pins):
     corpus = "grc" if greek else "hbo"
     pre = "n" if greek else "o"
     for p in (NP, IA, WE, WE_VOTES, NR):
-        pins[os.path.relpath(p, HERE)] = sha256(p)
+        pins[X.pin_rel(p, HERE)] = sha256(p)
     piece = {}                                   # pid -> (lg, i, t, n, kind, class)
     for lg in gl:
         P = T[lg]["P"]
@@ -595,7 +595,7 @@ def cat_part(lang, tabs, terms_lg, pins, pfiles):
             L += ["values = ["] + _vals(counter) + ["]", ""]
 
     def dsx(path):
-        return (f"dataset_file = {X.toml_str(os.path.relpath(path, HERE))}", f"sha256 = {X.toml_str(pins[os.path.relpath(path, HERE)])}")
+        return (f"dataset_file = {X.toml_str(X.pin_rel(path, HERE))}", f"sha256 = {X.toml_str(pins[X.pin_rel(path, HERE)])}")
     cl = C.Counter(v for v in P["clusivity"] if v)
     if cl:
         sec("pieces.clusivity", "linked, derived (clusivity_basis)", "rule D21 from inclusive-we words.tsv value",
@@ -702,7 +702,7 @@ def close(outdir, langs, counts):
                     A=_read(os.path.join(d, "added.parquet")),
                     S=_read(os.path.join(d, "passages.parquet"), ["passage", "source", "kind"]))
         terms_lg = V11.read_terms(outdir, lg)
-        pins = {os.path.relpath(p, HERE): sha256(p) for p in (NP, IA, WE, WE_VOTES, NR)}
+        pins = {X.pin_rel(p, HERE): sha256(p) for p in (NP, IA, WE, WE_VOTES, NR)}
         path = os.path.join(d, "categories.toml")
         with open(path, encoding="utf-8") as fh:
             text = fh.read().split(MARKER)[0].rstrip("\n") + "\n\n"
@@ -764,7 +764,7 @@ def close(outdir, langs, counts):
                                         os.path.relpath(WE_VOTES, HERE): pins[os.path.relpath(WE_VOTES, HERE)]},
                                  basis="linked (votes), derived (rules)", build="local build fc06571; release v0.1 d2d67cf4",
                                  model="none named"),
-            "noun-relations": dict(file=os.path.relpath(NR, HERE), sha256=pins[os.path.relpath(NR, HERE)], basis="derived",
+            "noun-relations": dict(file=X.pin_rel(NR, HERE), sha256=pins[X.pin_rel(NR, HERE)], basis="derived",
                                    build="local build 75dc6e1; release v0.1", model="none named"),
             "passage-facts": dict(folder=os.path.relpath(PF, HERE), pin_sha256=sha256(os.path.join(PF, "PIN.json")),
                                   files={os.path.relpath(f, HERE): sha256(f) for f in pfiles}, basis="given",
