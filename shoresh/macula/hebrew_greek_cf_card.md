@@ -168,14 +168,22 @@ The whole is CC BY-SA 4.0. Each feature's metadata names its source and licence,
   20,916 -> 9,627, not placed 19,758 -> 13,528; 255 more carried lines. The layers clause-columns (v1.3, up from v1.1, so
   also v1.2's Greek `subj` fix) and argument-roles (v0.4) carry the same fix in their Septuagint columns (cc_lxx_*, ar_prep_lxx,
   ar_lxx_case).
-- v0.4: every layer at its newest published version (the layers table names the version v0.3 had), and the speech inside
-  speech. Word numbers are those of v0.3 in all five texts (the texts are the same); the units whose count moved:
+- v0.4: every layer at its newest published version of 2026-11-29, and the speech inside speech.
+  Word numbers are those of v0.3 in all five texts (the texts are the same); the units whose count moved:
 
-@MOVED@
+| Unit | v0.3 | v0.4 |
+|---|---|---|
+| `phrase` | 203,505 | 203,502 |
+| `line` | 200,102 | 200,118 |
+| `clause` | 187,486 | 187,502 |
+| `quotation` | 6,782 | 11,148 |
+| `concept` | 6,759 | 8,331 |
+| `person` | 536 | 532 |
+| `fact` | 62,663 | 71,113 |
 
-  - **Quotations.** A quotation unit now holds the lines of the quotations inside it, with the `around` edge (@AROUND@), the
+  - **Quotations.** A quotation unit now holds the lines of the quotations inside it, with the `around` edge (2,284), the
     level and `own_lines`; the Greek New Testament's speech inside speech comes in with its layout, and each Hebrew New
-    Testament has quotation units, which it had none of (section Quotations, with the counts per text). @NOAROUND@ quotations
+    Testament has quotation units, which it had none of (section Quotations, with the counts per text). 5 quotations
     above the first level have no `around` edge: no layer names the quotation around them.
   - **The Hebrew New Testaments** (hebrew-nt-analysis; its word and clause tables are those v0.3 read, so no word part moved):
     number, gender, state and stem on the word parts under the Tanakh's names; the features, pieces and referents tables on
@@ -193,3 +201,11 @@ The whole is CC BY-SA 4.0. Each feature's metadata names its source and licence,
     under `pf_`.
   - The inputs are fetched from Hugging Face at their tags; a card with two licences is read by its `license_name`
     (hebrew-nt-analysis: CC BY 4.0 and CC BY-SA 4.0 by table, stated on each feature).
+- v0.5: the fix round of 2026-12-02. clause-columns v1.6 (Hebrew `voice` active on 878 niphal clauses whose subject the
+  verb frames settle as the one acting, with `subj_role` and `undergoer_basis` following; Greek `force` declarative on 736
+  clauses embedded in a question), reference-status v0.4 (11 Hebrew phrases, an ACAI link moved off a prefix part) and
+  addressees v0.7 (character joins break ties the same way every run: `speaker` on 20 quotations, hearers on 3,607). Every
+  other layer is that of v0.4 (the layers table names the version v0.4 had); word numbers are those of v0.4. The units whose
+  count moved:
+
+@MOVED@

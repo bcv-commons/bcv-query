@@ -25,8 +25,8 @@
    ]
   },
   "clause-columns": {
-   "tag": "v1.5",
-   "revision": "f206abce",
+   "tag": "v1.6",
+   "revision": "f9b6bfed",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -65,8 +65,8 @@
    ]
   },
   "reference-status": {
-   "tag": "v0.3",
-   "revision": "968d696b",
+   "tag": "v0.4",
+   "revision": "f00a571b",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -97,8 +97,8 @@
    ]
   },
   "addressees": {
-   "tag": "v0.6",
-   "revision": "a443a761",
+   "tag": "v0.7",
+   "revision": "d375e35b",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"

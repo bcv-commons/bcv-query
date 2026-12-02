@@ -46,12 +46,9 @@ LAYER_PREFIX = {"hebrew-clause-layout": "lay", "greek-nt-clause-layout": "lay", 
                 "hebrew-nt-bridge": "heb_scg, heb_mod, quotes, hnb", "word-parts": "wp", "hebrew-phrase-types-model": "m_pt", "passage-facts": "pf"}
 
 
-BEFORE = ("v0.3", {"hebrew-clause-layout": "v0.37.1", "greek-nt-clause-layout": "v0.7", "clause-columns": "v1.3", "clause-connectives": "v0.1",   # the release before: its layers' tags
-                   "clause-extras": "v0.1", "time-aspect": "v0.2", "argument-roles": "v0.4", "reference-status": "v0.2", "noun-relations": "v0.1",
-                   "word-senses": "v0.1", "inclusive-we": "v0.1", "addressees": "v0.1", "hebrew-word-concepts-model": "v0.5", "hebrew-nt-analysis": "v0.2",
-                   "hebrew-nt-bridge": "v0.3", "word-parts": "v0.1", "hebrew-phrase-types-model": "v0.1", "passage-facts": "v0.1"},
-          {"word": 1450126, "token": 530420, "phrase": 203505, "line": 200102, "clause": 187486, "quotation": 6782, "verse": 70364, "chapter": 2652,   # and its units
-           "book": 160, "text": 5, "lexeme": 23294, "concept": 6759, "person": 536, "fact": 62663, "sentence": 31224, "wordgroup": 442131})
+BEFORE = ("v0.4",   # the release before: its layers' tags (its pins.json) and its units (its build.json)
+          {"hebrew-clause-layout": "v0.37.2", "greek-nt-clause-layout": "v0.10", "clause-columns": "v1.5", "clause-connectives": "v0.3", "clause-extras": "v0.2", "time-aspect": "v0.4", "argument-roles": "v0.5", "reference-status": "v0.3", "noun-relations": "v0.1", "word-senses": "v0.1", "inclusive-we": "v0.2", "addressees": "v0.6", "hebrew-word-concepts-model": "v0.6", "hebrew-nt-analysis": "v0.14", "hebrew-nt-bridge": "v0.3", "word-parts": "v1.1", "hebrew-phrase-types-model": "v0.1", "passage-facts": "v0.3.6"},
+          {"word": 1450126, "token": 530420, "phrase": 203502, "line": 200118, "clause": 187502, "quotation": 11148, "verse": 70364, "chapter": 2652, "book": 160, "text": 5, "lexeme": 23294, "concept": 8331, "person": 532, "fact": 71113, "sentence": 31224, "wordgroup": 442131})
 
 
 def quotations(api) -> list[list]:
@@ -167,7 +164,8 @@ def main() -> int:
         "@BRIDGES@": table(["Edge", "Pairs", "Links"], [[f"`{e}`", f"{pairs.get(e, 0):,}", d] for e, d in BRIDGES.items()]),
         "@UNITS@": table(["Unit", "Count"], [[f"`{t}`", f"{nodes[t]:,}"] for t in ("word", *B.TYPES) if t in nodes]),
         "@LAYERS@": table(["Layer", "Tag", "Revision", f"In {BEFORE[0]}", "Prefix", "Licence", "Model-made"], layers),
-        "@MOVED@": table(["Unit", BEFORE[0], a.version], [[f"`{t}`", f"{BEFORE[2][t]:,}", f"{nodes[t]:,}"] for t in ("word", *B.TYPES) if nodes[t] != BEFORE[2][t]]),
+        "@MOVED@": table(["Unit", BEFORE[0], a.version], moved) if (moved := [[f"`{t}`", f"{BEFORE[2][t]:,}", f"{nodes[t]:,}"] for t in ("word", *B.TYPES) if nodes[t] != BEFORE[2][t]])
+                   else f"  none: every unit's count is that of {BEFORE[0]}.",
         "@NOAROUND@": str(rep["layers"]["quotations"].get("above the first level and the one around not known", 0)),
         "@AROUND@": f"{pairs.get('around', 0):,}",
         "@QUOTATIONS@": table(["Text", "Quotations", "Inside another", "With one inside", "Deepest level", "No line of their own"], quotations(api)),
