@@ -31,20 +31,26 @@ ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "internal-docs"
 REV_V03 = "9a3adbb96468469ce1f5c5955dd2924316732ca3"     # part-alignments: heb v0.3 layers (2026-11-23)
 REV_V04 = "2dfd37d067cc630862c5b9b6a2cf103d09f58300"     # part-alignments: heb v0.4 layers + the aligner's fix pass (2026-11-23)
-RELEASE = {"pieces": ("v0.2", REV_V04), "tree": ("v0.2", REV_V04), "tree-sa": ("v0.2", REV_V04), "lxx": ("v0.1", REV_V03)}
-PINNED = {"piece_rule.parquet": "e80618f4", "fixed_pairs.tsv": "56fec4d9",          # as the aligner's manifest names them
-          "tables/heb_mod/words.parquet": "82e34d23", "tables/heb_scg/words.parquet": "31886dd8"}
+REV_MENDED = "9f54363a0e05023687726652035c4d1fb94e1030"  # part-alignments: heb_scg on hebrew-nt-source ids, GAL 4:27-31 again (2026-12-02)
+META_MENDED = "62ce5b5f7d1a6c542d55341ada314dfdaa6ceab2"  # part-alignments-meta of the same update
+SOURCE_MENDED = {"dataset": "bcv-commons/hebrew-nt-source", "version": "v0.2", "revision": "2a8ef2a5288a8621af065c8b36c9b6b161c184bb"}
+RELEASE = {"pieces": ("v0.3", REV_MENDED), "tree": ("v0.2", REV_V04), "tree-sa": ("v0.2", REV_V04), "lxx": ("v0.1", REV_V03)}
+PINNED = {"fixed_pairs.tsv": "56fec4d9", "tables/heb_mod/words.parquet": "82e34d23"}    # as the aligner's manifest names them
+# (v0.2 also pinned piece_rule e80618f4 and heb_scg words 31886dd8; in v0.3 Salkinson is on hebrew-nt-source ids, which the
+# aligner pins itself, and the piece rule's heb_scg rows are new)
 VERSION, ALIGNER_REV = RELEASE["pieces"]      # set per dataset in main()
 
 FILES = {
     "pieces": {
-        "tables/heb_scg/words.parquet": "aligner-tables/v0.4/heb_scg/words.parquet",
-        "tables/heb_scg/_split.json": "aligner-tables/v0.4/heb_scg/_split.json",
+        "tables/heb_scg/words.parquet": "aligner-tables/v0.5/heb_scg/words.parquet",
+        "tables/heb_scg/_split.json": "aligner-tables/v0.5/heb_scg/_split.json",
         "tables/heb_mod/words.parquet": "aligner-tables/v0.4/heb_mod/words.parquet",
         "tables/heb_mod/_split.json": "aligner-tables/v0.4/heb_mod/_split.json",
-        "piece_rule.parquet": "aligner-piece-rule/v0.3/piece_rule.parquet",
-        "piece_rule_report.json": "aligner-piece-rule/v0.3/report.json",
+        "piece_rule.parquet": "aligner-piece-rule/v0.4/piece_rule.parquet",
+        "piece_rule_report.json": "aligner-piece-rule/v0.4/report.json",
         "fixed_pairs.tsv": "aligner-fixed-pairs/v0.2/pairs.tsv",
+        "rule_links/heb_scg/rule_links.parquet": "nt-part-level/v0.2/heb_scg/rule_links.parquet",
+        "rule_links/heb_scg/report.json": "nt-part-level/v0.2/heb_scg/report.json",
     },
     "tree": {f"data/{n}.parquet": f"nt-tree-join/v0.3/by/{n}.parquet" for n in ("parts", "part_links", "nodes", "node_links")}
             | {"report.json": "nt-tree-join/v0.3/report.json"},
@@ -63,6 +69,12 @@ REPO = {"pieces": "hebrew-nt-pieces-model", "tree": "nt-tree-join", "tree-sa": "
 LICENCE = {"pieces": "cc-by-4.0", "tree": "cc-by-4.0", "tree-sa": "cc-by-sa-4.0", "lxx": "cc-by-sa-4.0"}
 
 def pre() -> str:
+    if VERSION == "v0.3" and ALIGNER_REV == REV_MENDED:
+        return f"""**Pre-release ({VERSION}, 2026-12-02).** Built on the lexeme-aligner's
+[bcv-commons/part-alignments](https://huggingface.co/datasets/bcv-commons/part-alignments) at revision `{ALIGNER_REV[:8]}`
+(meta `{META_MENDED[:8]}`), where its Salkinson layers stand on the part ids of
+[hebrew-nt-source](https://huggingface.co/datasets/bcv-commons/hebrew-nt-source) ({SOURCE_MENDED['version']}, `{SOURCE_MENDED['revision'][:8]}`).
+Column names may still change before v1.0."""
     return f"""**Pre-release ({VERSION}, 2026-11-23).** Built on the lexeme-aligner's pre-release of
 [bcv-commons/part-alignments](https://huggingface.co/datasets/bcv-commons/part-alignments) at revision `{ALIGNER_REV[:8]}`.
 When the aligner's full release comes, this dataset is rebuilt on it; column names may still change before v1.0."""
@@ -101,6 +113,8 @@ configs:
   data_files: tables/heb_mod/words.parquet
 - config_name: piece_rule
   data_files: piece_rule.parquet
+- config_name: rule_links
+  data_files: rule_links/heb_scg/rule_links.parquet
 ---
 
 # Hebrew NT parts and pieces ({VERSION})
@@ -109,9 +123,17 @@ configs:
 
 The units the lexeme-aligner links in its Hebrew layers: every word of two Hebrew translations of the New Testament,
 Salkinson-Ginsburg (`heb_scg`, pointed) and Delitzsch (`heb_mod`, unpointed), cut into level-1 parts (prefixes, the word,
-suffixes) and level-2 pieces (stem, person/number/state endings, prefixed person letters). These are the files the aligner's
-manifest pins, byte for byte: tables v0.4 (`words.parquet` sha `{PINNED['tables/heb_scg/words.parquet']}` Salkinson, `{PINNED['tables/heb_mod/words.parquet']}` Delitzsch), `piece_rule.parquet` (sha `{PINNED['piece_rule.parquet']}`) and `fixed_pairs.tsv`
-(sha `{PINNED['fixed_pairs.tsv']}`).
+suffixes) and level-2 pieces (stem, person/number/state endings, prefixed person letters); the piece rule, the fixed pairs
+and our rule links.
+
+**Changes in v0.3.** Salkinson (`heb_scg`) moves to the mended word table of
+[hebrew-nt-source](https://huggingface.co/datasets/bcv-commons/hebrew-nt-source) {SOURCE_MENDED['version']}, as the aligner's
+Salkinson layers did: `tables/heb_scg` is that table's level-2 cut in this format (ids `scg:` from hebrew-nt-source; `i` its
+`position`, `part` the rank of the piece in its word in id order, the aligner's numbering); the piece rule's Salkinson rows are
+made again on the aligner's layer as published at `{ALIGNER_REV[:8]}`, Galatians 4:27-31 included (Salkinson 4:28-32);
+`rule_links/` is new: our rule links on the new ids. Delitzsch (`heb_mod`) is unchanged: its table, its piece-rule rows and the
+fixed pairs are those of v0.2, byte for byte (`tables/heb_mod/words.parquet` sha `{PINNED['tables/heb_mod/words.parquet']}`,
+`fixed_pairs.tsv` sha `{PINNED['fixed_pairs.tsv']}`, as the aligner pins them).
 
 **Model data.** Part of the cut was made with model help, and those rows say so:
 - `level1_source` = `model`: {n['l1_model_scg']:,} Salkinson / {n['l1_model_mod']:,} Delitzsch rows, from the clause
@@ -130,9 +152,19 @@ No person checked the model rows. Rows with `level2_basis` `tanakh` follow MACUL
 |---|---|
 | `tables/<ed>/words.parquet` | one row per level-2 piece: `book chapter verse i token word part slot text class lemma lexeme strong basis p_split`, `part_id` (level 1: `scg:`/`del:` + word id + part digit), `part2_id` (+ piece digit), `level1_part level1_source level2_kind level2_features level2_basis`, `fault_fix fault_fixed` (our text faults) |
 | `tables/<ed>/_split.json` | format header (bcv-split/0.1, tokenizer 3) |
-| `piece_rule.parquet` | `edition greek_part_id` ([word-parts](https://huggingface.co/datasets/bcv-commons/word-parts) v1.1) `hebrew_part_id hebrew_piece_id basis table_version`: which piece(s) of a Hebrew part a single Greek part takes ({n['rule_rows']:,} rows: only the links that still differ after the aligner folded in the earlier rule versions; the full table of 63,849 rows is in v0.1 of this dataset) |
+| `piece_rule.parquet` | `edition greek_part_id` ([word-parts](https://huggingface.co/datasets/bcv-commons/word-parts) v1.1) `hebrew_part_id hebrew_piece_id basis table_version`: which piece(s) of a Hebrew part a single Greek part takes ({n['rule_rows']:,} rows: only the links that still differ in the aligner's layer; Salkinson {n['rule_rows_scg']:,} on tables v0.5, Delitzsch {n['rule_rows_mod']:,} on v0.4; the full table of 63,849 rows on the old ids is in v0.1 of this dataset) |
 | `piece_rule_report.json` | counts per basis |
 | `fixed_pairs.tsv` | 52 Greek words rendered by two Hebrew words (`greek_lemma greek_strong hebrew_pair hebrew_strongs tanakh_pairs lxx_with_greek_lemma support`) |
+| `rule_links/heb_scg/rule_links.parquet` | {n['rule_links']:,} Greek part -> Salkinson level-1 part links by rule: `greek_id greek_part_id greek_kind hebrew_part_id book chapter verse i part hebrew_class word_link basis carried source` |
+| `rule_links/heb_scg/report.json` | counts and inputs |
+
+Rule links (`basis`): `rule:one_greek_part` (the Greek word has one part: it goes to every Hebrew part of the word's link),
+`rule:one_hebrew_part` (the link has one Hebrew part: every Greek part goes to it), `rule:verb_government` (a preposition or
+אֵת in the link of a finite verb or infinitive renders the verb's government: the word as a whole), `rule:om_case` (אֵת in the
+link of a nominal: the case ending). The links of 2026-11-23 (on hebrew-nt-analysis v0.2) carried to the new ids (`carried`:
+same, same_letters, moved, split, merged) with the two word rules applied again; {n['rule_split']:,} words whose one Hebrew part
+the mend split are no longer settled by rule and have no row. Galatians 4:27-31 (`carried` = `new`): made from the aligner's
+layer at `{ALIGNER_REV[:8]}`, Salkinson 4:28-32, except γέγραπται γάρ -> his 4:27 כִּי כָתוּב, kept from 2026-11-23.
 
 Piece rule bases: `rule:piece_stem` (a Greek stem takes the Hebrew stem), `rule:piece_person` (a Greek person ending takes the
 Hebrew piece(s) of the same person), `rule:piece_number` (a plural/dual case ending takes a plural/dual Hebrew ending, else the
@@ -281,6 +313,12 @@ def counts(kind: str, out: Path) -> dict:
             n[f"l1_model_{k}"] = sum(1 for v in t.column("level1_source").to_pylist() if v == "model")
             n[f"l2_jev_{k}"] = sum(1 for v in t.column("level2_basis").to_pylist() if (v or "").startswith("jev"))
         n["rule_rows"] = pq.read_metadata(out / "piece_rule.parquet").num_rows
+        eds = pq.read_table(out / "piece_rule.parquet", columns=["edition"]).column("edition").to_pylist()
+        n["rule_rows_scg"], n["rule_rows_mod"] = eds.count("heb_scg"), eds.count("heb_mod")
+        if (out / "rule_links/heb_scg/rule_links.parquet").exists():
+            n["rule_links"] = pq.read_metadata(out / "rule_links/heb_scg/rule_links.parquet").num_rows
+            rep = json.loads((out / "rule_links/heb_scg/report.json").read_text())
+            n["rule_split"] = rep["counts"].get("words: one_hebrew_part no more (a Hebrew part split; no row)", 0)
     elif kind in ("tree", "tree-sa"):
         for f in (out / "data").glob("*.parquet"):
             n[f.stem] = pq.read_metadata(f).num_rows
@@ -320,7 +358,9 @@ def main() -> int:
     n = counts(a.kind, a.out)
     (a.out / "README.md").write_text(card(a.kind, n), encoding="utf-8")
     build = {"dataset": f"bcv-commons/{REPO[a.kind]}", "version": VERSION, "schema": 1, "code": code,
-             "licence": LICENCE[a.kind], "aligner": {"repo": "bcv-commons/part-alignments", "revision": ALIGNER_REV},
+             "licence": LICENCE[a.kind], "aligner": {"repo": "bcv-commons/part-alignments", "revision": ALIGNER_REV,
+                                                     **({"meta_revision": META_MENDED} if ALIGNER_REV == REV_MENDED else {})},
+             **({"hebrew_nt_source": SOURCE_MENDED} if ALIGNER_REV == REV_MENDED else {}),
              "inputs": inputs, "counts": n}
     (a.out / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     files = sorted(p for p in a.out.rglob("*") if p.is_file() and p.name != "SHA256SUMS")

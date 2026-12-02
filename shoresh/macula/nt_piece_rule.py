@@ -64,16 +64,20 @@ def main() -> None:
     ap.add_argument("--greek-parts", type=Path, required=True)
     ap.add_argument("--carry", action="store_true", help="the join's links are on an older table version: carry their piece "
                     "ids over through <tables>/<edition>/piece_map_<old>.parquet (every new piece sharing letters)")
+    ap.add_argument("--editions", default="heb_scg,heb_mod", help="the editions to build (default both)")
+    ap.add_argument("--keep-rows", type=Path, help="an earlier piece_rule.parquet: its rows of the editions not built are kept as "
+                    "they are (2026-12-02: heb_scg on the mended table, heb_mod's v0.3 rows unchanged)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
+    eds = a.editions.split(",")
     a.out.mkdir(parents=True, exist_ok=False)
-    version = json.loads((a.tables / "heb_scg" / "_split.json").read_text())["table_version"]
+    version = json.loads((a.tables / eds[0] / "_split.json").read_text())["table_version"]
     gk = {}
     with open(a.greek_parts, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
             gk[r["part_id"]] = (r["kind"], r["features"] or "", r["word_id"])
     rows, st, sample = [], collections.Counter(), []
-    for ed in ("heb_scg", "heb_mod"):
+    for ed in eds:
         piece = {}                                           # part2_id -> (part_id, kind, features, text)
         pieces_of = collections.defaultdict(list)
         for r in pq.read_table(a.tables / ed / "words.parquet").to_pylist():
@@ -135,8 +139,13 @@ def main() -> None:
                                  "table_version": version})
                 if len(sample) < 4000:
                     sample.append((ed, g, hp, sorted(G[g]), choice, basis))
+    kept = 0
+    if a.keep_rows:
+        old = [r for r in pq.read_table(a.keep_rows).to_pylist() if r["edition"] not in eds]
+        kept, rows = len(old), rows + old
     pq.write_table(pa.Table.from_pylist(rows), a.out / "piece_rule.parquet")
-    rep = {"join": str(a.join), "tables": str(a.tables), "table_version": version, "rows": len(rows), **dict(sorted(st.items()))}
+    rep = {"join": str(a.join), "tables": str(a.tables), "table_version": version, "editions": eds, "rows": len(rows),
+           **({"kept_rows": {"from": str(a.keep_rows), "rows": kept}} if a.keep_rows else {}), **dict(sorted(st.items()))}
     (a.out / "report.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps(rep, indent=1, ensure_ascii=False))
 
