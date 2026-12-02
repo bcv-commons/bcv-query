@@ -32,6 +32,10 @@ from the Greek New Testament: `greek_carried` and `noun_relations` (below). No G
 are GLAUx's, a corpus analysed automatically for the most part, reached through an aligner's links; they are not checked
 by hand.
 
+v0.3 reads tanakh-clause-scheme v0.5 and its source-examples tables. Only `pieces` changes: `sem_role` on 4,756 pieces
+(the argument roles as they now stand, as in the scheme's v0.5; `sem_role_basis` on 1,598 of them) and `who_kind` on 38
+(the entity cleanup). Rows, keys, `macula_id`, `clause`, `seg` and every other table are those of v0.2.
+
 Built by bcv-query `@CODE@` (`macula/release_tanakh_analysis.py`). `build.json` names every input with its SHA-256.
 
 | | |
@@ -79,7 +83,7 @@ The columns of hebrew-nt-analysis, then five of the Tanakh's own.
 | `p_split` | empty (no model cut the word) |
 | `form` | MACULA lowfat's verb `type`, on the verb part, in the New Testament set: qatal, yiqtol, wayyiqtol, weqatal, imperative, jussive, cohortative, participle active, participle passive, infinitive construct, infinitive absolute. The @NOTFORM@ verb parts whose lowfat type is another (common, adjective, relative, proper) or missing have none, as in the taggers' training. |
 | `person` | the person of that verb (MACULA's spine: first, second, third), on the parts with a `form` |
-| `seg` | the clause segment of the verse the word stands in, 1-based, from the cut of [tanakh-clause-scheme](https://huggingface.co/datasets/bcv-commons/tanakh-clause-scheme) v0.4, the segments of a verse numbered in their order (a word the cut left out would take the segment before it, as in the taggers' training: @NOSEG@ words) |
+| `seg` | the clause segment of the verse the word stands in, 1-based, from the cut of [tanakh-clause-scheme](https://huggingface.co/datasets/bcv-commons/tanakh-clause-scheme) @SCHEME_VERSION@, the segments of a verse numbered in their order (a word the cut left out would take the segment before it, as in the taggers' training: @NOSEG@ words) |
 | `macula_id` | the key (above) |
 | `lang` | `hbo` or `arc` (MACULA's `H` / `A`) |
 | `surface` | the part as MACULA writes it, with accents |
@@ -108,7 +112,7 @@ Aramaic stems keep MACULA's names (peal, haphel, pael …): they are among the v
 
 One row per part. The letterless article is no piece, as in hebrew-nt-analysis.
 
-The values come from the source-examples tables `k1` (format 1.9, bcv-query `9a08db3`), the tables the New Testament
+The values come from the source-examples tables `k1` (format @K1_FORMAT@, bcv-query `@K1_CODE@`), the tables the New Testament
 layer tagger was trained on (`hebrew_nt_layers.py prep`). They are mapped the same way as in that training.
 
 | Column | Value |
@@ -200,7 +204,7 @@ pieces, against the New Testament tagger's label set:
 | Part | Source | Licence |
 |---|---|---|
 | Parts, classes, lemmas, lexemes, Strong's numbers, roles, verb types, morphology, the tree behind `head` and `rel` | [MACULA Hebrew](https://github.com/Clear-Bible/macula-hebrew) (Clear Bible / Biblica), WLC | CC BY 4.0 |
-| The clause cut behind `seg`, `clause` | bcv-commons/tanakh-clause-scheme v0.4 (its `segments`, from bcv-commons/hebrew-clause-layout, rules on MACULA) | CC BY 4.0 for these fields |
+| The clause cut behind `seg`, `clause` | bcv-commons/tanakh-clause-scheme @SCHEME_VERSION@ (its `segments`, from bcv-commons/hebrew-clause-layout, rules on MACULA) | CC BY 4.0 for these fields |
 | `sem_role`, `ref_status`, `who_kind` | bcv-commons argument-roles, reference-status, our entities on [ACAI](https://github.com/Clear-Bible/ACAI), through the source-examples tables | CC BY-SA 4.0 |
 | `greek_carried`, `carried_by`: the Septuagint's morphology and trees | [GLAUx](https://github.com/alekkeersmaekers/glaux) (KU Leuven), through bcv-commons/spine-releases `lxx-glaux-2026-10-10` | CC BY-SA 4.0 |
 | The links to the Septuagint | bcv-commons/tanakh-lxx-part-links v0.1 (lexeme-aligner's part alignments; Brenton's Septuagint) | CC BY-SA 4.0 |

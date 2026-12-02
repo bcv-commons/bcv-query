@@ -42,7 +42,7 @@ roles. Lemmas are Hebrew, Aramaic and Greek.
 | `agree` | `same`, `differs`, `acai_only`, `chain_only` |
 
 `entities.parquet` (@ENTS@: @TYPES@): `entity`, `type`, `gender` (`m`, `f` or empty), `lemmas` (`he:` / `arc:` / `el:` + the
-lemma, from ACAI), `characters` (the speaker layers' character ids joined to it), `apocrypha_only`, `non_biblical`, `mentions`
+lemma: ACAI's, after a check (v0.2) that drops a lemma ACAI files under a neighbouring record or a particle in a lemma list; where all of a name's Hebrew lemmas are dropped, the MACULA lemmas of its mentions), `characters` (the speaker layers' character ids joined to it), `apocrypha_only`, `non_biblical`, `mentions`
 (rows here).
 
 `kinship.parquet` (@KIN@ rows): `entity`, `relation` (father, mother, partner, offspring, sibling, tribe, group_origin,
@@ -61,6 +61,15 @@ birth_place, death_place, possibly_same_as: ACAI's relation codes), `other`.
 
 The chain can only reach entities that ACAI links somewhere nearby. Where it reaches none, the word has no chain row.
 Pronouns that neither route resolves are not here. bcv-commons/reference-status lists them as `unresolved`.
+
+## Changes in v0.2 (2026-12-02)
+
+- Lemma check: ACAI's Hebrew and Aramaic lemma lists are in places shifted to a neighbouring record (Eglon carried
+  Eglath-shelishiyah's lemma, Thebez Taberah's) and the Lord's list held particles (בְּ, וְ, לְ ...). Such lemmas are dropped;
+  where a name's Hebrew lemmas are all dropped, its mentions' MACULA lemmas stand in. 270 entities' lemmas change.
+- An ACAI link on a prefix part moves to the word's next part.
+- Joins of the speaker layers' characters break ties the same way every run: 29 `characters` lists change.
+- mentions.parquet: 138,428 -> 138,433 rows (17 gone, 22 new).
 
 ## Sources and licence
 

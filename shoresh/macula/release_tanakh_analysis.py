@@ -48,9 +48,9 @@ from macula.clause_tagger import FORMS, PERSONS, pointed, unpointed
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-K1 = HERE / "data" / "source-examples" / "k1"
-SCHEME = {"dataset": "bcv-commons/tanakh-clause-scheme", "version": "v0.4", "revision": "9098b561e6b9c2f126bc57566130a62d1bc5b9fd"}
-SCHEME_DIR = HERE / "data" / "releases-2026-11-29" / "tanakh-clause-scheme-v0.4"
+K1 = HERE / "data" / "source-examples" / "k1-c-2026-11-30"   # the k1 of tanakh-clause-scheme v0.5 (stage 55 replay, 2026-11-30)
+SCHEME = {"dataset": "bcv-commons/tanakh-clause-scheme", "version": "v0.5", "revision": "9ade3f46b38a911a2309431f0bd7f0b5ce2c690a"}
+SCHEME_DIR = HERE / "data" / "releases-2026-12-02" / "tanakh-clause-scheme-v0.5"
 NT = {"dataset": "bcv-commons/hebrew-nt-analysis", "version": "v0.14", "revision": "5f413a3fc90a83bb2174f2e2235f2dc45b3cdf02"}
 NT_DIR = HERE / "data" / "releases-2026-11-29" / "hebrew-nt-analysis-v0.14"
 EDITION = "hbo"
@@ -308,7 +308,8 @@ def main() -> None:
              "greek_carried": {"path": str(a.greek_carried.resolve().relative_to(ROOT)), **gc}}
     (a.out / "build.json").write_text(json.dumps(build, ensure_ascii=False, indent=1) + "\n")
     card = CARD.read_text()
-    for k, v in {"@VERSION@": a.tag, "@CODE@": code, "@PARTS@": f"{counts['parts']:,}", "@WORDS@": f"{counts['words']:,}",
+    for k, v in {"@VERSION@": a.tag, "@CODE@": code, "@SCHEME_VERSION@": SCHEME["version"],
+                 "@K1_FORMAT@": k1["specification"]["version"], "@K1_CODE@": k1["builder"]["commit"][:7], "@PARTS@": f"{counts['parts']:,}", "@WORDS@": f"{counts['words']:,}",
                  "@VERSES@": f"{counts['verses']:,}", "@ARAMAIC@": f"{counts['aramaic_parts']:,}",
                  "@HIDDEN@": f"{counts['hidden_article']:,}", "@FORM@": f"{counts['form']:,}", "@PERSON@": f"{counts['person']:,}",
                  "@SEM@": f"{counts['sem_role']:,}", "@REF@": f"{counts['ref_status']:,}", "@WHO@": f"{counts['who_kind']:,}",

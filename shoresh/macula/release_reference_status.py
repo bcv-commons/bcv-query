@@ -28,7 +28,7 @@ from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys, layo
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.3"
+VERSION = "v0.4"
 REPO = "bcv-commons/reference-status"
 
 
@@ -121,6 +121,9 @@ Clause keys: {pins_text()}.
 
 ## Changes
 
+- v0.4: the entity cleanup of ACAI's links. An ACAI link on a prefix part (the בְּ of a name) moves to the word's next
+  part. Hebrew only, 11 phrases in the verses those links touch: the referent's source moves
+  from the lemma to ACAI on 3, `status` given -> new on 7, `distance` on 1. Greek is identical.
 - v0.3: keyed to greek-nt-clause-layout v0.9 (v0.1 and v0.2: v0.7). Greek only; Hebrew is identical. The Greek layout has 16
   more lines: a short quotation inside a quotation that began in the middle of a line is a line of its own from v0.8 on (no key
   is gone). 14 phrases move to the new line's `clause_key`; `distance`, which counts clauses back to the last mention, changes

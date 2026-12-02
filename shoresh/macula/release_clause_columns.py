@@ -32,7 +32,7 @@ from macula import release_guard  # refuses TBTA and private inputs
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(__file__).resolve().parent / "data" / "clause-columns"
 SCHEMA = 1
-VERSION = "v1.5"
+VERSION = "v1.6"
 REPO = "bcv-commons/clause-columns"
 RESEARCH_REV = "8a132e44224c83cdaa92fadd93cf440c58552354"
 # The Greek layout's pin: its version and the revision it was published as. A new layout release moves these two values and
@@ -212,6 +212,12 @@ Join a row to its layout by `clause_key` (Hebrew `clause_key`; Greek `first`). E
 layouts' own columns (rule, relation, parent, depth and so on) are not copied here: read them from the layout.
 
 ## What changed from the previous version
+
+**v1.6:** two fixes, keys and rows those of v1.5. Hebrew: a niphal is active where hebrew-verb-frame-labels settles its
+subject as the one acting (A0), so `voice` changes from passive to active on 878 clauses (32 lexemes; נִרְאָה stays passive),
+and with it `subj_role` on 425 and `undergoer_basis` on 9. Greek: a question's force reached clauses embedded in it (the
+clause about the Creator in Matthew 19:4); `force` changes from interrogative to declarative on 736 clauses. The Hebrew's 24
+similar cases are real indirect questions and are left.
 
 **v1.5:** keyed to greek-nt-clause-layout v0.10, which has the same lines as v0.9 (no key added, gone or renumbered; `ref` the
 same on every row). Greek only; Hebrew is the same file as in v1.4, byte for byte. The layout's speech columns changed (seven

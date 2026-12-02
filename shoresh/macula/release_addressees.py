@@ -27,7 +27,7 @@ from macula.release_reference_status import code, sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.6"
+VERSION = "v0.7"
 REPO = "bcv-commons/addressees"
 ENTITY_COLS = {"speaker", "addressee", "second_person", "member_of_plural"}
 INTS = {"spoke", "addressed", "father", "mother", "partners", "children"}
@@ -134,6 +134,13 @@ person to a crowd. This dataset gives each quotation of the Hebrew Bible ({h['qu
 | `member_of_plural` | v0.2: where the inquit's hearer is plural ("to them") but its entity lookup gave one person, that person; the hearer is then a group the second-person words point to, or the inquit word's lemma |
 | `level`, `around` | v0.4: 1 for a quotation in the narrative, 2 and deeper for one inside another, and the `quote` of the quotation it stands in (empty at level 1). A quotation's second-person words are its own: those of a quotation inside it are not counted with it |
 | `relation` | `parent_to_child`, `child_to_parent`, `spouse`, `sibling` (from ACAI's kinship), `divine_to_human`, `human_to_divine`, `to_group`, or empty |
+
+## Changes in v0.7 (2026-12-02)
+
+**Character joins made deterministic, with the entity cleanup.** Where a speaker layer's character joins two ACAI entities
+equally well, the tie is now broken the same way every run (15 joins flip), and 2 characters gain a join. `speaker` changes on 20 quotations
+and the `addressee_id` list on 3,607 (most of them one code swapped for another in the same list); in persons.parquet 21
+`characters` lists change. Keys and rows are those of v0.6.
 
 ## Changes in v0.6 (2026-11-29)
 
