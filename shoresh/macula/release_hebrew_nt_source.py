@@ -13,7 +13,8 @@ Writes DIR/heb_scg/:
                    verse renders, MACULA Greek's numbering), position, surface (pointed, as written), token (as the tokenizer
                    gives it), lexeme / strong / lemma / class / form / person of the carrying part, carrier (its part id),
                    is_content, basis
-  split.parquet    the same table in the bcv-split shape (book, chapter, verse, i, part, text, class, p_split), the
+  split.parquet    the same table in the bcv-split shape (book, chapter, verse, i, part, token, text, class, lemma,
+                   source, p_split), the
                    verse-number rows kept (i 0, class verse-number): i = words' position, part = the level-1 rank
   parts.parquet    one row per part, level 1 (prefixed particles, stem, suffix: the tagger's cut) and level 2 (the Tanakh's
                    inflection cut inside a level-1 part, as in word-parts v1.1): part_id, level, parent_id, word_id, n,
@@ -311,7 +312,9 @@ def build(out: Path, tag: str, allow_dirty: bool):
     pq.write_table(pa.Table.from_pylist(P), d / "parts.parquet", compression="zstd")
     # split.parquet (v0.2, lexeme-aligner's ask of 2026-12-02): the word table in the bcv-split shape, the verse-number
     # rows kept, so an aligner can pin this release instead of exporting its own from parts + words
-    SPLIT = ("book", "chapter", "verse", "i", "part", "text", "class", "p_split")
+    # v0.3: token, lemma and source added (lexeme-aligner's loader reads them: token guards against a moved text, source
+    # decides how the p_split threshold applies)
+    SPLIT = ("book", "chapter", "verse", "i", "part", "token", "text", "class", "lemma", "source", "p_split")
     pq.write_table(pa.Table.from_pylist([{k: r[k] for k in SPLIT} for r in rows]), d / "split.parquet", compression="zstd")
 
     with open(d / "verse_map.tsv", "w", encoding="utf-8") as f:

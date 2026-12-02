@@ -70,6 +70,9 @@ if (E / "split.parquet").exists():
     wpos = {(w["book"], w["chapter"], w["verse"], w["position"]): w["id"] for w in W}
     check("split: every word of the split is a word of words.parquet, and back", set(sp) == set(wpos))
     check("split: the parts of each word are its level-1 parts, in order", all(sp[k] == by_w[wpos[k]] for k in sp))
+    check("split: token on every row, source macula | model | empty on verse-number rows",
+          all(r["token"] for r in S) and all((r["source"] is None) == (r["class"] == "verse-number") for r in S)
+          and {r["source"] for r in S} <= {"macula", "model", None})
     check("split: one verse-number row per verse", sum(r["class"] == "verse-number" for r in S)
           == len({(w["book"], w["chapter"], w["verse"]) for w in W}))
 l2 = [p for p in P if p["level"] == 2]
