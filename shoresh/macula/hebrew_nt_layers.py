@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -48,7 +49,7 @@ from macula.clause_tagger import pointed, unpointed, split_of
 HERE = Path(__file__).resolve().parent
 K1 = HERE / "data" / "source-examples" / "k1"
 OUT = HERE / "data" / "hebrew-nt-layers"
-ANALYSIS = HERE / "data" / "clause-tagger" / "export"
+ANALYSIS = Path(os.environ.get("HNT_EXPORT", HERE / "data" / "clause-tagger" / "export"))   # HNT_EXPORT: another export (the mended table, 2026-12-02)
 ENCODER = "dicta-il/dictabert"
 MARKS = ("force", "polarity", "mood", "time", "time_abs", "aspect", "relation", "voice", "negator", "connective")
 PIECE_HEADS = ("rel", "sem_role", "ref_status", "who_kind")

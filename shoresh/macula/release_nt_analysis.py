@@ -33,8 +33,13 @@ them: every key of features.parquet and pieces.parquet a word part of words.parq
 clauses.parquet, and those of speech.parquet clause segments. The scheme's tables must pass validate_scheme.py as packaged, their
 segments must be the clause segments of clauses.parquet one for one, and every word id in them a word of words.parquet.
 
-`heb_scg/words.parquet` is pinned by sha256 in lexeme-aligner (the part numbers of bcv-commons/alignments-by-id are its). The release
-refuses another file than the pinned one, unless --allow-heb-scg-change (then tell lexeme-aligner before publishing).
+`heb_scg/words.parquet` is pinned by sha256 (PINNED): up to v0.16 lexeme-aligner pinned it (the part numbers of
+bcv-commons/alignments-by-id are its); from v0.17 it is the mended table of bcv-commons/hebrew-nt-source with `part_id`
+(--source), the ids the aligner now uses. The release refuses another file than the pinned one, unless --allow-heb-scg-change
+(then tell lexeme-aligner and make-tanakh-research before publishing).
+
+v0.17: python -m macula.release_nt_analysis --tag v0.17 --out DIR --source macula/data/releases-2026-12-02/hebrew-nt-source-v0.3
+    --scheme-file macula/data/releases-2026-11-30/hebrew-nt-analysis-v0.16/clause-scheme.toml   (every other input: the defaults)
 """
 from __future__ import annotations
 
@@ -69,7 +74,7 @@ KEYS = ("book", "chapter", "verse", "i", "part")
 EDITIONS = {"heb_scg": "Salkinson–Ginsburg Hebrew New Testament (1885/86), public domain; text from bible.helloao.org (from eBible.org, hebsg)",
             "heb_mod": "Delitzsch's Hebrew New Testament as eBible's \"Modern Hebrew Bible\" has it, without vowel points, public domain; text from "
                        "bible.helloao.org (from eBible.org, heb)"}
-PINNED = {"heb_scg/words.parquet": "bf6aebcc96dcb330984b9ffc2d44a12b77f24aa91c8d7b654ef4f040a62224b5"}    # lexeme-aligner config/target_parts.json
+PINNED = {"heb_scg/words.parquet": "0e1b4f1869860367f01bd77e36145d0d37c68587d8215cdb0805e13fe97bc7b7"}    # v0.17: the mended table with part_id (v0.2-v0.16: bf6aebcc…, lexeme-aligner config/target_parts.json)
 FIELD = {"heb_scg": "SCG", "heb_mod": "MOD"}
 
 
@@ -96,22 +101,52 @@ def chain_counts(sch) -> dict:
             "longest": max(size.values() or [0])}
 
 
+def source_ids(ed_out: Path, ed_src: Path) -> dict:
+    """heb_scg on the mended table (v0.17): words.parquet gains `part_id`, the hebrew-nt-source level-1 part id of the row
+    (`scg:` + book, chapter, verse, word position + 1, part + 1; empty on the verse-number rows), checked part for part against
+    hebrew-nt-source's parts.parquet (the same parts, text, class and lemma); its id_map.tsv (old part id -> new) is copied"""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from macula.build_text_ids import wid
+    t = pq.read_table(ed_out / "words.parquet")
+    rows = t.to_pylist()
+    src = {p["part_id"]: p for p in pq.read_table(ed_src / "parts.parquet", columns=["part_id", "level", "text", "class", "lemma"]).to_pylist()
+           if p["level"] == 1}
+    ids = []
+    for r in rows:
+        if r["class"] == "verse-number":
+            ids.append(None)
+            continue
+        pid = wid("scg", r["book"], r["chapter"], r["verse"], r["i"]) + str(r["part"] + 1)
+        p = src.get(pid)
+        if p is None or (p["text"] or "") != (r["text"] or "") or p["class"] != r["class"] or (p["lemma"] or "") != (r["lemma"] or ""):
+            raise SystemExit(f"heb_scg {pid}: not the part of hebrew-nt-source ({r['text']!r} / {p and p['text']!r})")
+        ids.append(pid)
+    if len({x for x in ids if x}) != len(src):
+        raise SystemExit(f"heb_scg: {len({x for x in ids if x}):,} part ids, hebrew-nt-source has {len(src):,}")
+    pq.write_table(t.append_column(pa.field("part_id", pa.string()), pa.array(ids, pa.string())), ed_out / "words.parquet")
+    shutil.copy(ed_src / "id_map.tsv", ed_out / "id_map.tsv")
+    return {"rows with a part id": sum(x is not None for x in ids), "id_map sha256": hashlib.sha256((ed_src / "id_map.tsv").read_bytes()).hexdigest()}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tag", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--editions", default="heb_scg,heb_mod")
-    ap.add_argument("--src", default=str(HERE / "data" / "clause-tagger" / "export"))
-    ap.add_argument("--features", default=str(HERE / "data" / "hebrew-nt-features" / "2026-11-26c"))
-    ap.add_argument("--speech", default=str(HERE / "data" / "hebrew-nt-speech" / "2026-11-28d"))
-    ap.add_argument("--referents", default=str(HERE / "data" / "hebrew-nt-referents" / "2026-11-28d"))
-    ap.add_argument("--noun-relations", dest="noun_relations", default=str(HERE / "data" / "hebrew-nt-noun-relations" / "2026-11-30b"))
-    ap.add_argument("--greek-carried", dest="greek_carried", default=str(HERE / "data" / "hebrew-nt-greek-carried" / "2026-11-30"))
-    ap.add_argument("--scheme", default=str(HERE / "data" / "clause-scheme" / "nt"))
-    ap.add_argument("--layers", default=str(HERE / "data" / "hebrew-nt-layers" / "2026-11-26"))
+    ap.add_argument("--src", default=str(HERE / "data" / "clause-tagger" / "export-mended-2026-12-02"))   # v0.17: heb_scg mended, heb_mod as before
+    ap.add_argument("--features", default=str(HERE / "data" / "hebrew-nt-features" / "2026-12-02-mended"))
+    ap.add_argument("--speech", default=str(HERE / "data" / "hebrew-nt-speech" / "2026-12-02-mended"))
+    ap.add_argument("--referents", default=str(HERE / "data" / "hebrew-nt-referents" / "2026-12-02-release"))
+    ap.add_argument("--noun-relations", dest="noun_relations", default=str(HERE / "data" / "hebrew-nt-noun-relations" / "2026-12-02-mended"))
+    ap.add_argument("--greek-carried", dest="greek_carried", default=str(HERE / "data" / "hebrew-nt-greek-carried" / "2026-12-02-mended"))
+    ap.add_argument("--scheme", default=str(HERE / "data" / "clause-scheme" / "nt-2026-12-02-release"))
+    ap.add_argument("--layers", default=str(HERE / "data" / "hebrew-nt-layers" / "2026-12-02-release"))
     ap.add_argument("--scheme-file", default=str(SCHEME_FILE), help="the scheme file packaged with the tables (default %(default)s)")
     ap.add_argument("--allow-dirty", action="store_true")
     ap.add_argument("--allow-heb-scg-change", action="store_true")
+    ap.add_argument("--source", help="a hebrew-nt-source release folder: heb_scg/words.parquet gains `part_id` (its level-1 part "
+                    "id) and its id_map.tsv is packaged (v0.17, the mended table)")
     a = ap.parse_args()
     release_guard.check(a)
     src, out = Path(a.src), Path(a.out)
@@ -124,6 +159,7 @@ def main() -> None:
         raise SystemExit(f"{out} exists; give a folder that does not exist yet")
     files = []
     stats = {}
+    ids_stats = {}                                                  # --source: the part ids added (v0.17)
     import sys
     import pyarrow.parquet as pq
     from macula.build_text_ids import TEXTS, wid
@@ -139,6 +175,9 @@ def main() -> None:
         for name in ("words.parquet", "clauses.parquet", "manifest.json"):
             shutil.copy(src / ed / name, out / ed / name)
             files.append(out / ed / name)
+            if name == "words.parquet" and ed == "heb_scg" and a.source:
+                ids_stats[ed] = source_ids(out / ed, Path(a.source) / ed)
+                files.append(out / ed / "id_map.tsv")
             want = PINNED.get(f"{ed}/{name}")
             if want and hashlib.sha256((out / ed / name).read_bytes()).hexdigest() != want and not a.allow_heb_scg_change:
                 raise SystemExit(f"{ed}/{name} is not the file lexeme-aligner pins (sha256 {want[:12]}…); see --allow-heb-scg-change")

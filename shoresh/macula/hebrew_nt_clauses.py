@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 import sys
 import tomllib
 from pathlib import Path
@@ -56,11 +57,12 @@ from macula.build_text_ids import NUMBER as CS_BOOK, TEXTS, wid
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
-ANALYSIS = DATA / "clause-tagger" / "export"
-LAYERS = DATA / "hebrew-nt-layers" / "2026-11-26"
-FEATURES = DATA / "hebrew-nt-features" / "2026-11-26c"
-REFERENTS = DATA / "hebrew-nt-referents" / "2026-11-28d"       # on the speech table with quotations inside quotations
-SPEECH = DATA / "hebrew-nt-speech" / "2026-11-28d"             # the quotations a wayyiqtol chain stays within (scheme 0.7)
+# each input can be given another folder in the environment (HNT_EXPORT, HNT_LAYERS, ...; the mended table, 2026-12-02)
+ANALYSIS = Path(os.environ.get("HNT_EXPORT", DATA / "clause-tagger" / "export"))
+LAYERS = Path(os.environ.get("HNT_LAYERS", DATA / "hebrew-nt-layers" / "2026-11-26"))
+FEATURES = Path(os.environ.get("HNT_FEATURES", DATA / "hebrew-nt-features" / "2026-11-26c"))
+REFERENTS = Path(os.environ.get("HNT_REFERENTS", DATA / "hebrew-nt-referents" / "2026-11-28d"))   # on the speech table with quotations inside quotations
+SPEECH = Path(os.environ.get("HNT_SPEECH", DATA / "hebrew-nt-speech" / "2026-11-28d"))            # the quotations a wayyiqtol chain stays within (scheme 0.7)
 K1 = CS.K1
 OUT = CS.SCHEME_OUT / "nt"
 SCHEME_FILE = [CS.SCHEME_OUT / "clause-scheme.toml"]      # the scheme file read and validated against (--scheme-file)
