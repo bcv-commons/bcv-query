@@ -50,6 +50,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 import math
 import sqlite3
 from difflib import SequenceMatcher
@@ -59,7 +60,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "resources" / "hebrew_nt_bridge"
 DATA = HERE / "data" / "hebrew-nt-bridge"
-ANALYSIS = HERE / "data" / "clause-tagger" / "export"
+ANALYSIS = Path(os.environ.get("HNT_EXPORT", HERE / "data" / "clause-tagger" / "export"))   # HNT_EXPORT: another export (the mended table, 2026-12-02)
 TIERS = ROOT / "resources" / "lxx_bridge_tiers"
 MIN = 3
 HEADER = "hebrew_strong\tgreek_strong\ttier\tcount\tkept\tscore\tquoted\n"

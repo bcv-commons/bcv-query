@@ -21,13 +21,14 @@ import argparse
 import collections
 import functools
 import json
+import os
 import sqlite3
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 TREES = HERE / "trees-macula.db"
-ANALYSIS = HERE / "data" / "bridge-corpus" / "inputs" / "hebrew-nt-analysis@v0.2"
+ANALYSIS = Path(os.environ.get("HNT_EXPORT", HERE / "data" / "bridge-corpus" / "inputs" / "hebrew-nt-analysis@v0.2"))   # HNT_EXPORT: the mended table (2026-12-02)
 RECORDS = ROOT / "internal-docs" / "hebrew-nt-release" / "review-v0.1.1" / "records"
 LINKS = HERE / "data" / "hebrew-nt-bridge"
 CONTENT = {"noun", "adj", "verb", "num", "pron"}

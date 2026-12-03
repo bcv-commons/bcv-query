@@ -1,6 +1,6 @@
 {
  "inputs": {
-  "by_id": "bcv-commons/alignments-by-id@v1.1",
+  "by_id": "bcv-commons/alignments-by-id@v1.2",
   "compact": "bcv-commons/compact-alignments@11583082",
   "greek": "MACULA Greek, Nestle 1904 (macula-spine.db)",
   "septuagint_tiers": "resources/lxx_bridge_tiers",
@@ -22,64 +22,64 @@
     "epoch": 4
    },
    "compact_against_by_id": {
-    "greek content words with a Hebrew lexeme in both": 50491,
-    "same lexemes": 49453,
-    "share same": 0.9794,
-    "share with a lexeme in common": 0.9857
+    "greek content words with a Hebrew lexeme in both": 49427,
+    "same lexemes": 48433,
+    "share same": 0.9799,
+    "share with a lexeme in common": 0.986
    },
    "compact_figures": {
     "greek words linked (compact)": 63632,
-    "links with no part of a fitting class": 1188,
+    "links with no part of a fitting class": 1195,
     "links to a position the analysis lacks": 5,
     "links in a verse the analysis lacks": 6,
     "compact verses whose content words could not be matched": 2
    },
    "form": "by-id",
    "figures": {
-    "greek words linked (kept)": 79430,
-    "greek words linked (edited)": 6877,
-    "greek words linked (part)": 4103,
-    "greek words linked (inside)": 22440,
-    "links with no part of a fitting class": 1676,
-    "greek words linked (edited-wide)": 5316
+    "greek words linked (kept)": 79467,
+    "greek words linked (edited)": 6882,
+    "greek words linked (part)": 4100,
+    "greek words linked (inside)": 22446,
+    "links with no part of a fitting class": 1682,
+    "greek words linked (edited-wide)": 5314
    },
-   "link_rows": 123728,
+   "link_rows": 123761,
    "greek content words": 65264,
-   "greek content words linked to a Hebrew part": 61542,
-   "greek content words with a Hebrew lexeme": 51196,
-   "linked hebrew content parts": 72887,
-   "of them with a Strong's number": 68204,
+   "greek content words linked to a Hebrew part": 61558,
+   "greek content words with a Hebrew lexeme": 50151,
+   "linked hebrew content parts": 72908,
+   "of them with a Strong's number": 67009,
    "tier": {
-    "pairs": 3209,
-    "hebrew lexemes": 1154,
-    "greek lexemes": 1557,
-    "pairs of greek nouns, verbs and adjectives": 2337,
-    "of them also in a Septuagint tier": 1109,
-    "pairs also in a Septuagint tier": 1578,
-    "share of pairs": 0.4917,
-    "share of links on those pairs": 0.8645,
-    "pairs in macula tier": 1540,
-    "pairs in glaux tier": 615,
-    "pairs new to the Septuagint tiers": 1631,
-    "hebrew lexemes with no Septuagint pair that gain one": 118,
+    "pairs": 3171,
+    "hebrew lexemes": 1179,
+    "greek lexemes": 1592,
+    "pairs of greek nouns, verbs and adjectives": 2315,
+    "of them also in a Septuagint tier": 1125,
+    "pairs also in a Septuagint tier": 1592,
+    "share of pairs": 0.502,
+    "share of links on those pairs": 0.8684,
+    "pairs in macula tier": 1550,
+    "pairs in glaux tier": 626,
+    "pairs new to the Septuagint tiers": 1579,
+    "hebrew lexemes with no Septuagint pair that gain one": 133,
     "NT greek lexemes": 5346,
     "NT greek lexemes with a Septuagint pair": 2004,
-    "NT greek lexemes with no Septuagint pair that gain one": 448,
-    "NT words of those greek lexemes": 7702
+    "NT greek lexemes with no Septuagint pair that gain one": 466,
+    "NT words of those greek lexemes": 7772
    },
    "quotes": {
-    "pairs of verses listed": 739,
-    "NT verses listed": 496,
-    "NT verses with a marked stretch": 226,
-    "Tanakh verses they follow": 184,
-    "hebrew parts in a marked stretch": 1450,
-    "counted links in a marked stretch": 1302,
-    "content links in a marked stretch": 1146,
-    "of them on a Septuagint pair": 0.801,
-    "content links outside": 51026,
-    "of them on a Septuagint pair (outside)": 0.6576,
-    "pairs with fewer than 3 links outside the marked stretches": 68,
-    "pairs with a link in a marked stretch": 384
+    "pairs of verses listed": 759,
+    "NT verses listed": 514,
+    "NT verses with a marked stretch": 231,
+    "Tanakh verses they follow": 187,
+    "hebrew parts in a marked stretch": 1480,
+    "counted links in a marked stretch": 1341,
+    "content links in a marked stretch": 1179,
+    "of them on a Septuagint pair": 0.7981,
+    "content links outside": 49917,
+    "of them on a Septuagint pair (outside)": 0.6793,
+    "pairs with fewer than 3 links outside the marked stretches": 67,
+    "pairs with a link in a marked stretch": 398
    }
   },
   "heb_mod": {
@@ -156,11 +156,11 @@
    "heb_scg",
    "heb_mod"
   ],
-  "greek content words with a Hebrew lexeme in both": 45661,
-  "same lexemes": 33819,
-  "share same": 0.7407,
-  "share with a lexeme in common": 0.7486,
-  "NT verses with a marked stretch in both": 156,
-  "in either": 249
+  "greek content words with a Hebrew lexeme in both": 44705,
+  "same lexemes": 33597,
+  "share same": 0.7515,
+  "share with a lexeme in common": 0.7593,
+  "NT verses with a marked stretch in both": 157,
+  "in either": 253
  }
 }

@@ -209,7 +209,7 @@ tagger read wrongly, which is more often the case in `heb_mod`. A quotation that
 ## Quality
 
 **The links.** For `heb_scg` they are bcv-commons/alignments-by-id (`@BY_ID@`), whose card gives a check per class: `kept` 25 of
-25 right, `inside` 21 of 25, `part` 21 of 25, `edited` 25 of 39, `edited-wide` 17 of 36. For `heb_mod` (since v0.2) they are made the
+25 right, `inside` 21 of 25, `part` 21 of 25, `edited` 25 of 39, `edited-wide` 17 of 36. That check does not cover Salkinson's Galatians 4:28-32 (Greek 4:27-30), rebuilt in alignments-by-id v1.2 from a second paid word-level answer: lexeme-aligner reads a few of those links as doubtful (γεννηθείς on the second הנולד, κατά on כן, διό on כן alone, ἐχούσης unlinked). For `heb_mod` (since v0.2) they are made the
 same way: lexeme-aligner's own alignments-by-id builder, run by make-tanakh-research on 2026-10-31 on its alignment of Delitzsch
 (the statistical chain by word parts, then Jev v4 by clause; USD 5.61) and handed over to bcv-query, its parts mapped onto
 hebrew-nt-analysis v0.2 (141 words split differently; 10 links moved). Function words are linked too. v0.1 had only the coarser
@@ -289,3 +289,12 @@ the word, and what you expected.
 - v0.3: `articles/`: the Greek article linked by rule (the head's Hebrew word; the part that carries definiteness), with
   `status` primary / implied / not_rendered and `by` rule / aligner; `function_words/`: prepositions, pronouns and
   conjunctions linked by rule (`by` rule / aligner / none). Pairs, links and quotes are as in v0.2.
+- v0.4 (2026-12-03): `heb_scg` on its mended word table. The links come from alignments-by-id v1.2, where Salkinson's
+  Galatians 4:28-32 hold Greek 4:27-30 (before, his 4:28-31 held the Greek verses of the same number and his 4:32 had no
+  links): 31 word links out, 73 in, all in Galatians 4; elsewhere 9 links differ, the letter rule's reading in 2 Corinthians 8:6,
+  Hebrews 9:22 and 12:28, and John 4:24. The Hebrew parts and lexemes come from hebrew-nt-analysis v0.17 (the word table of
+  hebrew-nt-source: word positions unchanged, part numbers by rank in the word, the lexeme mends of 2026-11-28). On 4,197 links
+  the Hebrew lexeme changed: 2,239 lose a Tanakh lexeme (a wrong one removed, as μαθητής on יֶלֶד in 189 links, or a word the
+  mended table keys with a new key and no Strong's number, which gives no pair: תלמיד and its forms among them), 1,023 gain
+  one, the rest move to another. `heb_scg` pairs (count >= 3): 3,209 -> 3,171. `articles/` and `function_words/` of `heb_scg` are
+  on the new part numbers. `heb_mod` is unchanged.
