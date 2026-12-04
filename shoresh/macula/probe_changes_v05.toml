@@ -1,0 +1,20 @@
+# probe_changes_v05.toml: made probes of probe sets v0.5 (make-tanakh-research's ask 55, step 4b), read by
+# macula/probe_fields_v05.py `made` through probe_sets' change machinery (same keys as probe_changes.toml).
+# object_animacy has no real pairs: the object noun is replaced by a real noun of the edition (a Tanakh form, its kind
+# from the probe labels) of the other animacy. Animate kinds: אָדָם, עַם, אֱלֹוהַּ, חַיָּה.
+
+[family.object_to_animate]
+dimension = "swap_noun"
+how = "swap"
+slot = "object"
+to_kinds = ["אָדָם", "חַיָּה"]
+needs = ["one_word"]
+moves = [2, 3, 10]
+
+[family.object_to_inanimate]
+dimension = "swap_noun"
+how = "swap"
+slot = "object"
+to_kinds = ["כְּלִי", "מָקוֹם", "צֶמַח", "מַאֲכָל", "גּוּף", "בִּנְיָן", "חֹמֶר"]
+needs = ["one_word"]
+moves = [2, 3, 10]

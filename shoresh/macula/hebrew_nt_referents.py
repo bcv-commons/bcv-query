@@ -27,7 +27,7 @@ k1's strict word links tie to the same Greek word should have the same referent.
 edition's entity there (where both have an entity id), `editions_agree` whether they are the same.
 
   cd shoresh && .venv/bin/python -I macula/hebrew_nt_referents.py train --context   (the v0.7 ranker: 15 epochs, seed 1)
-  cd shoresh && .venv/bin/python -I macula/hebrew_nt_referents.py calibrate
+  cd shoresh && .venv/bin/python -I macula/hebrew_nt_referents.py calibrate [--by-kind FILE]
   cd shoresh && .venv/bin/python -I macula/hebrew_nt_referents.py export --release DIR --out OUT
 
 With `train --context` the ranker also reads the words: each word's vector from dicta-il/dictabert (frozen, the mean of its
@@ -647,13 +647,15 @@ ANALYSIS_OF = [None]
 CALIB_BINS = (0.0, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1.01)
 
 
-def calibrate():
+def calibrate(by_kind: Path | None = None):
+    """by_kind: instead of calibration.json, write BY_KIND (a new file): the right-share per target kind (mention class and
+    person) and per probability bin within it (research's ask 4, 2026-12-03); calibration.json is left as it is"""
     device = "cuda" if torch.cuda.is_available() else "cpu"
     ck = torch.load(WORK / "ranker.pt", map_location=device)
     model = Ranker(ck["nf"], ck["nt"], ck.get("ctx", 0)).to(device); model.load_state_dict(ck["state"])
     if ck.get("anim"):
         USE_ANIM[0] = True; ANIM.update(ck["anim"])
-    data = []
+    data, kinds = [], []
     books = tanakh_parts()
     if ck.get("ctx"):
         attach_vectors(books, "tanakh", tanakh_verses(), device, lambda p: p["w"])
@@ -661,7 +663,23 @@ def calibrate():
         for x in instances(parts):
             if split_of(b, parts[x[0]]["chapter"]) in ("dev", "test"):
                 data.append(x)
+                kinds.append(f"{parts[x[0]]['cls']} {parts[x[0]]['per'] or '-'}")
     pred = predict(model, data, device)
+    if by_kind is not None:
+        kc = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))
+        for x, (j, p), kd in zip(data, pred, kinds):
+            g = x[4]
+            ok = (not any(g)) if j is None else g[x[1].index(j)]
+            k = max(i for i, lo in enumerate(CALIB_BINS[:-1]) if p >= lo)
+            for key in ("all", f"{CALIB_BINS[k]}-{min(1.0, CALIB_BINS[k + 1])}"):
+                kc[kd][key][0] += ok; kc[kd][key][1] += 1
+            kc[kd]["new" if j is None else "antecedent"][0] += ok; kc[kd]["new" if j is None else "antecedent"][1] += 1
+        out = {kd: {key: {"n": n, "right": round(a / n, 4)} for key, (a, n) in sorted(v.items())}
+               for kd, v in sorted(kc.items(), key=lambda kv: -kv[1]["all"][1])}
+        by_kind.write_text(json.dumps({"targets": len(data), "split": "Tanakh dev + test", "by_kind": out}, indent=1) + "\n")
+        for kd, v in out.items():
+            print(kd, v["all"])
+        return
     bins = collections.defaultdict(lambda: [0, 0])
     for x, (j, p) in zip(data, pred):
         g = x[4]
@@ -698,13 +716,14 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     t = sub.add_parser("train"); t.add_argument("--epochs", type=int, default=15); t.add_argument("--seed", type=int, default=1)
     t.add_argument("--animacy", action="store_true"); t.add_argument("--context", action="store_true")
-    sub.add_parser("calibrate")
+    cal = sub.add_parser("calibrate")
+    cal.add_argument("--by-kind", type=Path, help="write the right-share per target kind to this new file instead")
     e = sub.add_parser("export"); e.add_argument("--release", type=Path, required=True); e.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     if a.cmd == "train":
         train(a.epochs, a.seed, a.animacy, a.context)
     elif a.cmd == "calibrate":
-        calibrate()
+        calibrate(a.by_kind)
     else:
         export(a.release, a.out)
 

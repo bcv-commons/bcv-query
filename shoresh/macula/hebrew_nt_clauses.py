@@ -63,6 +63,8 @@ LAYERS = Path(os.environ.get("HNT_LAYERS", DATA / "hebrew-nt-layers" / "2026-11-
 FEATURES = Path(os.environ.get("HNT_FEATURES", DATA / "hebrew-nt-features" / "2026-11-26c"))
 REFERENTS = Path(os.environ.get("HNT_REFERENTS", DATA / "hebrew-nt-referents" / "2026-11-28d"))   # on the speech table with quotations inside quotations
 SPEECH = Path(os.environ.get("HNT_SPEECH", DATA / "hebrew-nt-speech" / "2026-11-28d"))            # the quotations a wayyiqtol chain stays within (scheme 0.7)
+# the parent's calibrated certainty per segment (macula/nt_parent_p.py, 2026-12-03); unset = parent_p stays empty, as before
+PARENT_P = Path(os.environ["HNT_PARENT_P"]) if os.environ.get("HNT_PARENT_P") else None
 K1 = CS.K1
 OUT = CS.SCHEME_OUT / "nt"
 SCHEME_FILE = [CS.SCHEME_OUT / "clause-scheme.toml"]      # the scheme file read and validated against (--scheme-file)
@@ -170,6 +172,11 @@ def build(ed, books, out):
     with_row = set()                                                 # verbs that have their unsaid subject
     word_clause, og = {}, collections.defaultdict(lambda: ([], []))
     val = lambda x: None if x in (None, "", "-", "other") else x
+    parent_p = {}
+    if PARENT_P is not None:
+        import pyarrow.parquet as _pq
+        parent_p = {(r["book"], r["chapter"], r["verse"], r["seg"]): r["parent_p"]
+                    for r in _pq.read_table(PARENT_P / f"{ed}.parquet", columns=["book", "chapter", "verse", "seg", "parent_p"]).to_pylist()}
     for v in verses:
         b, ch, vs = v["key"]
         W = lambda wi: wid(text, b, ch, vs, v["words"][wi]["i"])
@@ -201,6 +208,9 @@ def build(ed, books, out):
             for k in ("parent", "rule"):
                 if row[k]:
                     row[k + "_basis"] = "model"
+            if par is not None and parent_p.get((b, ch, vs, sg0["seg"])) is not None:
+                row["parent_p"] = parent_p[(b, ch, vs, sg0["seg"])]
+                n["parents with parent_p"] += 1
             if row["pattern"]:
                 row["pattern_basis"] = "derived"
             row["pred_kind_basis"] = "derived"

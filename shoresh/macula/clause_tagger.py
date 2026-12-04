@@ -396,13 +396,14 @@ def predict(model, bat, verses: list[dict], device, batch: int = 32) -> list[dic
             top = {k: o[k].topk(LEMMA_TOPK, -1).indices.cpu() for k in o if k.startswith("lemma")}
             tl = o["tmpl"].float().cpu()
             prob = torch.softmax(o["start"].float(), -1)[..., 1].cpu()
+            pp = torch.softmax(o["parent"].float(), -1).max(-1).values.cpu()   # the parent head's own probability (2026-12-03)
             for b, v in enumerate(chunk):
                 ws = []
                 for j, w in enumerate(v["words"]):
                     st = int(am["start"][b, j]) if j else 1
                     ws.append({"text": w["text"], "start": st, "p_start": round(float(prob[b, j]), 3),
                                "depth": int(am["depth"][b, j]), "form": FORMS[am["form"][b, j]], "person": PERSONS[am["person"][b, j]],
-                               **({"seg": {h: bat.vocab[h][am[h][b, j]] for h in SEG_HEADS}} if st else {}),
+                               **({"seg": {h: bat.vocab[h][am[h][b, j]] for h in SEG_HEADS}, "parent_p": round(float(pp[b, j]), 4)} if st else {}),
                                "parts": parts_of(w["text"], tl[b, j], {h: int(am[h][b, j]) for h in PART_HEADS if h != "tmpl"}, bat.vocab,
                                                  {h: top[h][b, j].tolist() for h in top})})
                 out.append({"ref": v.get("ref"), "words": ws})
