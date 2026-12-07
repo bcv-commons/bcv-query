@@ -90,6 +90,14 @@ configs:
     data_files:
       - split: train
         path: heb_mod/greek_carried.parquet
+  - config_name: heb_scg-tense
+    data_files:
+      - split: train
+        path: heb_scg/tense.parquet
+  - config_name: heb_mod-tense
+    data_files:
+      - split: train
+        path: heb_mod/tense.parquet
   - config_name: heb_scg-noun_relations
     data_files:
       - split: train
@@ -123,6 +131,7 @@ each construct pair and each noun with a pronoun suffix has the relation between
 | New in v0.4 | `stem` in `features.parquet` (its other columns unchanged, value for value); `speech.parquet`, `entities.parquet` per edition |
 | New in v0.5 | `referents.parquet` per edition; every other file unchanged |
 | New in v0.6 | `speech.parquet` from the mended addressees layer (bcv-commons/addressees v0.2); `referents.parquet` rebuilt on it; every other file unchanged |
+| New in v0.19 | **The tense of a verb**: `tense.parquet` per edition (@SCG_TENSE_ROWS@ of @SCG_VERB_PARTS@ and @MOD_TENSE_ROWS@ of @MOD_VERB_PARTS@ verb parts): past, present or future by grammar rules, from the Hebrew form, the linked Greek verb's tense and mood, the clause and the quotations; see *The tense of a verb*. Every other data file is that of v0.18, byte for byte |
 | New in v0.18 | **How sure a clause's parent is.** `scheme/clauses.parquet` fills `parent_p` on every clause that has a parent (8,101 in `heb_scg`, 7,806 in `heb_mod`; it was empty). The parent comes from the clause tagger's parent head; its own probability is not a share right, so it is calibrated on the Tanakh chapters the tagger never saw: `parent_p` is the share of Tanakh segments whose parent the tagger got right with the same node rule (`rule`) and the head's probability in the same band (<0.5, 0.5-0.8, 0.8-0.9, 0.9-0.95, 0.95-0.99, ≥0.99), or in the band over all rules where the rule has fewer than 40 such segments. On the Tanakh test the tagger names 502 parents (Salkinson's model; 481 the unpointed model's) in verses it cuts exactly, 90% right; by band from 27-42% (<0.5) to 98-99% (≥0.99). Every other column and file is that of v0.17, byte for byte |
 | New in v0.17 | **`heb_scg` on the mended word table** of [hebrew-nt-source](https://huggingface.co/datasets/bcv-commons/hebrew-nt-source) (v0.2/v0.3, the table lexeme-aligner now aligns Salkinson on). Its words are the tagger's of v0.16 with the rule mends of 2026-11-28: lexeme on 4,431 parts, class on 74, a vowel point moved back to its letter on 1,037 parts, the cut of 2,266 parts (`moved` 2,069, `split` 165, `merged` 32: 186,994 rows -> 186,984). `words.parquet` gains `part_id`, the hebrew-nt-source level-1 part id of every row, and `heb_scg/id_map.tsv` (hebrew-nt-source v0.2's, unchanged) maps each part id of v0.16 to its new ids. Every `heb_scg` table is made again on these words with the same models and rules as v0.16 (the taggers are not retrained; their Tanakh test figures are those of v0.16): on the parts that kept their id, features change a value on up to 806 rows per feature (gender; the deciding table key on 2,277), pieces' heads on 172 and relations on 250, referents on 950, noun relations on 148, values carried from the Greek on 35 rows; clause marks on 2-11 segments per mark, speech's addressee number on 14. Clause segments, `seg` and the scheme's clause ids are those of v0.16 on every row; the scheme's clauses change `pattern` on 154, `kind` on 46, `pred` on 38, and its constituents 119 gone and 64 new (80,072 -> 80,016). The scheme tables are also built from today's inputs, where v0.16 carried v0.13's: on v0.16's own words this alone moves the scheme model's probabilities on about 3,000 clauses and its value on 10, and one constituent. `heb_mod` is that of v0.16, byte for byte |
 | New in v0.16 | **Information carried from the Greek**: `greek_carried.parquet` per edition (@SCG_GREEK_ROWS@ and @MOD_GREEK_ROWS@ word parts): on a Hebrew part linked to the Greek, the Greek verb's tense, mood and voice (@SCG_GREEK_TENSE@ and @MOD_GREEK_TENSE@ verb parts), the Greek nominal's case and whether it has an article (@SCG_GREEK_CASE@, @MOD_GREEK_CASE@), the Louw-Nida number and domain of the Greek word's sense (@SCG_GREEK_DOMAIN@, @MOD_GREEK_DOMAIN@), and inclusive or exclusive "we" (@SCG_GREEK_WE@, @MOD_GREEK_WE@); values only, no Greek word; see *Carried from the Greek*. **More relations carried from the Greek** in `noun_relations.parquet`: the Greek side has 1,002 more genitive pairs (bcv-commons/noun-relations v0.2, from MACULA Greek's tree), and a pair whose dependent alone is linked to a Greek genitive dependent now carries its relation too, marked in the new column `carried_by` (`pair` | `dependent`): @SCG_NOUN_REL_CARRIED@ and @MOD_NOUN_REL_CARRIED@ pairs carry one (v0.15: 2,924 and 3,042). `relation`, `animacy` and every row's key are those of v0.15; every other file is that of v0.15, byte for byte |
@@ -159,6 +168,7 @@ their form alone, and the tagger is less sure of lemmas (see *Quality*). Its tex
 | `<edition>/speech.parquet` | one per clause segment with a quotation: speaker, addressee, the addressee's number (v0.4; **CC BY-SA 4.0**) |
 | `<edition>/referents.parquet` | one per pronoun, pronoun suffix and finite verb: referent, basis, antecedent (v0.5; **CC BY-SA 4.0**) |
 | `<edition>/greek_carried.parquet` | one per word part linked to a Greek word that gives a value: the Greek tense, mood, voice, case, article, Louw-Nida sense and domain, inclusive or exclusive "we", each with the link's share of runs (v0.16; **CC BY-SA 4.0**) |
+| `<edition>/tense.parquet` | one per verb part that a tense rule reaches: the tense and the rule (v0.19; **CC BY-SA 4.0**) |
 | `<edition>/noun_relations.parquet` | one per dependent of a construct pair or a noun's pronoun suffix: its head, the form, the relation, animacy, the relation carried from the Greek (v0.15; **CC BY-SA 4.0**) |
 | `<edition>/entities.parquet` | one per entity id: its kind, Hebrew type word and name (v0.4; **CC BY-SA 4.0**) |
 | `<edition>/scheme/clauses.parquet` | one per clause (segments joined): parent, rule, pattern, predicate, 17 marks (v0.9; **CC BY-SA 4.0**, as all of `scheme/`) |
@@ -463,6 +473,30 @@ Where the translator wrote a construction of his own, the Greek value tells what
 wayyiqtol of `heb_scg` stands for a Greek aorist indicative or participle in 73% of its linked parts, and a Hebrew imperative for a
 Greek imperative in 81%.
 
+## The tense of a verb (v0.19, `tense.parquet`)
+
+A Hebrew yiqtol or participle does not say by its form alone whether it speaks of the present or the future. The Greek verb behind it often does. This
+table gives a verb part one tense, עָבָר (past), הֹוֶה (present) or עָתִיד (future), and the rule that gave it. Keyed as `words.parquet`. The
+first rule that applies decides:
+
+| `rule` | When | `tense` | `heb_scg` | `heb_mod` |
+|---|---|---|---|---|
+| `command` | a Hebrew imperative, jussive or cohortative, a Greek imperative, or the predicate of a clause whose `force` is directive | עָתִיד | @SCG_TENSE_COMMAND@ | @MOD_TENSE_COMMAND@ |
+| `grc_future` | a Greek future indicative | עָתִיד | @SCG_TENSE_GRC_FUTURE@ | @MOD_TENSE_GRC_FUTURE@ |
+| `grc_past` | a Greek aorist, imperfect or pluperfect indicative | עָבָר | @SCG_TENSE_GRC_PAST@ | @MOD_TENSE_GRC_PAST@ |
+| `narr_pres` | a Greek present or perfect indicative under a wayyiqtol or qatal, not negated, outside a quotation in the Gospels and Acts (the historical present) | עָבָר | @SCG_TENSE_NARR_PRES@ | @MOD_TENSE_NARR_PRES@ |
+| `grc_pres` | any other Greek present or perfect indicative | הֹוֶה | @SCG_TENSE_GRC_PRES@ | @MOD_TENSE_GRC_PRES@ |
+| `heb_past` | no Greek indicative: a wayyiqtol, or a qatal whose Greek verb is not a present or perfect | עָבָר | @SCG_TENSE_HEB_PAST@ | @MOD_TENSE_HEB_PAST@ |
+
+- **A verb without a row** has no tense of its own here: infinitives, participles and most verbs of dependent clauses.
+- **Commands** stand under עָתִיד because what is asked for lies ahead. For the tense form of statements, leave `rule = command` out. A
+  yiqtol or weqatal on a Greek imperative is a `command` here, while `force` in `scheme/clauses.parquet` calls its clause declarative: `force`
+  follows the Hebrew form, as it does in the Tanakh.
+- **`time` and `time_abs`** in the clause tables are a model's reading per clause and are unchanged; the two can differ.
+- **Not checked by hand.** The rules rest on the tagger's verb forms and the aligner's links, and are as good as these. Two details (the
+  negated verb in `narr_pres`, the exception in `heb_past`) were set after a comparison with another annotation and a translation; no
+  value in the table comes from either.
+
 ## Noun relations (v0.15, `noun_relations.parquet`)
 
 One row per pair of a head noun and what depends on it, keyed by the **dependent** part (`book`, `chapter`, `verse`, `i`, `part`;
@@ -718,13 +752,13 @@ verses the clause segments, which never cross a verse, are affected. The source 
 | Word links of the `_carried` values | bcv-commons/lexeme-aligner | CC0 1.0 |
 | This analysis: `words`, `clauses`, `features` | bcv-commons | **CC BY 4.0** |
 | UBS lexicons' domains (SDBH; through bcv-commons/word-senses-ubs) and bcv-commons/noun-relations (the rule and the Greek pairs of `noun_relations`) | United Bible Societies; bcv-commons | CC BY-SA 4.0 |
-| This analysis: `pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `greek_carried`, everything in `scheme/` | bcv-commons | **CC BY-SA 4.0** (ShareAlike, from the training and carried values) |
+| This analysis: `pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `greek_carried`, `tense`, everything in `scheme/` | bcv-commons | **CC BY-SA 4.0** (ShareAlike, from the training and carried values) |
 | `clause-scheme.toml`, `validate_scheme.py` | bcv-commons | MIT |
 | The code (bcv-query) | bcv-commons | MIT |
 
 **Attribution** when you use this dataset:
 
-> Hebrew New Testament Analysis (@TAG@), bcv-commons, CC BY 4.0 (`pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `greek_carried`, `scheme/`: CC BY-SA 4.0). Analysis trained on
+> Hebrew New Testament Analysis (@TAG@), bcv-commons, CC BY 4.0 (`pieces`, `clause_marks`, `speech`, `entities`, `referents`, `noun_relations`, `greek_carried`, `tense`, `scheme/`: CC BY-SA 4.0). Analysis trained on
 > MACULA Hebrew, Clear Bible / Biblica (CC BY 4.0).
 > Texts: Salkinson–Ginsburg Hebrew New Testament; Delitzsch's Hebrew New Testament (public domain).
 

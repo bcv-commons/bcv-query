@@ -5,7 +5,7 @@ written to a folder for review, and published by hand.
         [--features macula/data/hebrew-nt-features/2026-11-26c] [--layers macula/data/hebrew-nt-layers/2026-11-26]
         [--speech macula/data/hebrew-nt-speech/2026-11-28d] [--referents macula/data/hebrew-nt-referents/2026-11-28d]
         [--noun-relations macula/data/hebrew-nt-noun-relations/2026-11-30b]
-        [--greek-carried macula/data/hebrew-nt-greek-carried/2026-11-30] [--scheme macula/data/clause-scheme/nt] [--scheme-file macula/data/clause-scheme/clause-scheme.toml] [--allow-dirty]
+        [--greek-carried macula/data/hebrew-nt-greek-carried/2026-11-30] [--tense macula/data/hebrew-nt-tense/2026-12-07] [--scheme macula/data/clause-scheme/nt] [--scheme-file macula/data/clause-scheme/clause-scheme.toml] [--allow-dirty]
 
 DIR gets:
   README.md                  the dataset card (macula/nt_analysis_card.md with the version fields filled in)
@@ -19,6 +19,7 @@ DIR gets:
   <edition>/referents.parquet referent and antecedent per pronoun, suffix and finite verb (`hebrew_nt_referents.py`; v0.5)
   <edition>/noun_relations.parquet  the relation in construct pairs and noun suffixes (`hebrew_nt_noun_relations.py`; v0.15)
   <edition>/greek_carried.parquet  values carried from the Greek NT per word part (`hebrew_nt_greek_carried.py`; v0.16)
+  <edition>/tense.parquet    past, present or future per verb part, by grammar rules (`hebrew_nt_tense.py`; v0.19)
   <edition>/entities.parquet the entity ids of speech.parquet (and of k1's `who`): kind, Hebrew type word, name (v0.4)
   <edition>/scheme/{clauses,segments,constituents,added,orders,clause_join}.parquet, BUILD.json
                              the clause scheme's tables (`hebrew_nt_clauses.py build`; v0.9; the wayyiqtol chains of
@@ -28,7 +29,7 @@ DIR gets:
 
 The export must come from committed code (`git status` clean for macula/clause_tagger.py, macula/fetch_hebrew_nt.py,
 macula/vendor_bibles/, macula/hebrew_nt_morph.py, macula/hebrew_nt_features.py, macula/hebrew_nt_layers.py,
-macula/hebrew_nt_speech.py, macula/hebrew_nt_referents.py, macula/hebrew_nt_noun_relations.py, macula/build_noun_relations.py, macula/hebrew_nt_greek_carried.py, this script and the card), unless --allow-dirty. DIR must not exist yet. The v0.3 files must stand on the keys of the words and clauses released with
+macula/hebrew_nt_speech.py, macula/hebrew_nt_referents.py, macula/hebrew_nt_noun_relations.py, macula/build_noun_relations.py, macula/hebrew_nt_greek_carried.py, macula/hebrew_nt_tense.py, this script and the card), unless --allow-dirty. DIR must not exist yet. The v0.3 files must stand on the keys of the words and clauses released with
 them: every key of features.parquet and pieces.parquet a word part of words.parquet, the keys of clause_marks.parquet those of
 clauses.parquet, and those of speech.parquet clause segments. The scheme's tables must pass validate_scheme.py as packaged, their
 segments must be the clause segments of clauses.parquet one for one, and every word id in them a word of words.parquet.
@@ -40,6 +41,9 @@ bcv-commons/alignments-by-id are its); from v0.17 it is the mended table of bcv-
 
 v0.17: python -m macula.release_nt_analysis --tag v0.17 --out DIR --source macula/data/releases-2026-12-02/hebrew-nt-source-v0.3
     --scheme-file macula/data/releases-2026-11-30/hebrew-nt-analysis-v0.16/clause-scheme.toml   (every other input: the defaults)
+
+v0.19: python -m macula.release_nt_analysis --tag v0.19 --out DIR --source macula/data/releases-2026-12-02/hebrew-nt-source-v0.3
+    --scheme macula/data/clause-scheme/nt-2026-12-03-parent-p --scheme-file macula/data/releases-2026-12-02/hebrew-nt-analysis-v0.17/clause-scheme.toml
 """
 from __future__ import annotations
 
@@ -60,7 +64,7 @@ CARD = HERE / "nt_analysis_card.md"
 CODE = [HERE / "clause_tagger.py", HERE / "fetch_hebrew_nt.py", HERE / "vendor_bibles", HERE / "hebrew_nt_morph.py",
         HERE / "hebrew_nt_features.py", HERE / "hebrew_nt_layers.py", HERE / "hebrew_nt_speech.py",
         HERE / "hebrew_nt_referents.py", HERE / "clause_scheme.py", HERE / "validate_scheme.py", HERE / "hebrew_nt_clauses.py",
-        HERE / "build_text_ids.py", HERE / "hebrew_nt_noun_relations.py", HERE / "build_noun_relations.py", HERE / "hebrew_nt_greek_carried.py", HERE / "build_frame_labels.py", HERE / "frame_labels_lookup.py", HERE / "verb_stems_model.py",
+        HERE / "build_text_ids.py", HERE / "hebrew_nt_noun_relations.py", HERE / "build_noun_relations.py", HERE / "hebrew_nt_greek_carried.py", HERE / "hebrew_nt_tense.py", HERE / "build_frame_labels.py", HERE / "frame_labels_lookup.py", HERE / "verb_stems_model.py",
         Path(__file__).resolve(), CARD]
 FRAME_READ = HERE / "data" / "frame-labels"                           # as-read-<pointed|unpointed>.json (build_frame_labels --as-read)
 SCHEME_TABLES = ("clauses", "segments", "constituents", "added", "orders", "clause_join")
@@ -69,7 +73,7 @@ ADDED = {"features.parquet": ("features", "features.parquet"), "pieces.parquet":
          "clause_marks.parquet": ("layers", "clauses.parquet"), "speech.parquet": ("speech", "speech.parquet"),
          "entities.parquet": ("speech", "entities.parquet"), "referents.parquet": ("referents", "referents.parquet"),
          "noun_relations.parquet": ("noun_relations", "noun_relations.parquet"),
-         "greek_carried.parquet": ("greek_carried", "greek_carried.parquet")}    # released name -> (source folder, file there)
+         "greek_carried.parquet": ("greek_carried", "greek_carried.parquet"), "tense.parquet": ("tense", "tense.parquet")}    # released name -> (source folder, file there)
 KEYS = ("book", "chapter", "verse", "i", "part")
 EDITIONS = {"heb_scg": "Salkinson–Ginsburg Hebrew New Testament (1885/86), public domain; text from bible.helloao.org (from eBible.org, hebsg)",
             "heb_mod": "Delitzsch's Hebrew New Testament as eBible's \"Modern Hebrew Bible\" has it, without vowel points, public domain; text from "
@@ -140,6 +144,7 @@ def main() -> None:
     ap.add_argument("--referents", default=str(HERE / "data" / "hebrew-nt-referents" / "2026-12-02-release"))
     ap.add_argument("--noun-relations", dest="noun_relations", default=str(HERE / "data" / "hebrew-nt-noun-relations" / "2026-12-02-mended"))
     ap.add_argument("--greek-carried", dest="greek_carried", default=str(HERE / "data" / "hebrew-nt-greek-carried" / "2026-12-02-mended"))
+    ap.add_argument("--tense", default=str(HERE / "data" / "hebrew-nt-tense" / "2026-12-07"))
     ap.add_argument("--scheme", default=str(HERE / "data" / "clause-scheme" / "nt-2026-12-02-release"))
     ap.add_argument("--layers", default=str(HERE / "data" / "hebrew-nt-layers" / "2026-12-02-release"))
     ap.add_argument("--scheme-file", default=str(SCHEME_FILE), help="the scheme file packaged with the tables (default %(default)s)")
@@ -190,7 +195,7 @@ def main() -> None:
         added = {}
         for name, want_keys, cols in (("features.parquet", part_keys, KEYS), ("pieces.parquet", part_keys, KEYS),
                                       ("referents.parquet", part_keys, KEYS), ("noun_relations.parquet", part_keys, KEYS),
-                                      ("greek_carried.parquet", part_keys, KEYS),
+                                      ("greek_carried.parquet", part_keys, KEYS), ("tense.parquet", part_keys, KEYS),
                                       ("clause_marks.parquet", seg_keys, ("book", "chapter", "verse", "seg")),
                                       ("speech.parquet", seg_keys, ("book", "chapter", "verse", "seg"))):
             got = [tuple(r.values()) for r in pq.read_table(out / ed / name, columns=list(cols)).to_pylist()]
@@ -206,6 +211,7 @@ def main() -> None:
         noun_rel = {"carried": len(carried), "agree": sum(r["carried_agree"] for r in carried) / max(len(carried), 1)}
         gc = pq.read_table(out / ed / "greek_carried.parquet").to_pylist()
         greek_c = {f: sum(r[f] is not None for r in gc) for f in ("grc_tense", "grc_case", "grc_domain", "grc_we")}
+        tn = collections.Counter(r["rule"] for r in pq.read_table(out / ed / "tense.parquet", columns=["rule"]).to_pylist())
         tokens = {(r["book"], r["chapter"], r["verse"], r["i"]): r for r in words if r["class"] != "verse-number"}
         # the clause scheme: its tables as built, checked as packaged, standing on this release's words and segments
         sch = {}
@@ -238,7 +244,7 @@ def main() -> None:
         no_const = len({r["clause"] for r in sch["clauses"]} - {r["clause"] for r in sch["constituents"]})
         stats[ed] = {"parts": len(words), "words": len(tokens), "macula": sum(r["source"] == "macula" for r in tokens.values()),
                      "segments": pq.read_metadata(out / ed / "clauses.parquet").num_rows, "added": added,
-                     "word_parts": len(part_keys), "noun_rel": noun_rel, "greek_c": greek_c,
+                     "word_parts": len(part_keys), "noun_rel": noun_rel, "greek_c": greek_c, "tense": tn, "verbs": sum(r["class"] == "verb" for r in words),
                      "scheme": {**{t: len(sch[t]) for t in SCHEME_TABLES}, "no_constituent": no_const, "empty": len(seg_keys - written),
                                 "joined": len(sch["segments"]) - len(sch["clauses"]),
                                 "who": sum(1 for r in sch["added"] if r["who"]), "frame": frame_counts(sch),
@@ -263,6 +269,8 @@ def main() -> None:
                        f"@{f}_NOUN_REL_ROWS@": f"{e['added']['noun_relations.parquet']:,}",
                        f"@{f}_GREEK_ROWS@": f"{e['added']['greek_carried.parquet']:,}",
                        **{f"@{f}_GREEK_{k.upper()[4:]}@": f"{v:,}" for k, v in e["greek_c"].items()},
+                       f"@{f}_TENSE_ROWS@": f"{e['added']['tense.parquet']:,}", f"@{f}_VERB_PARTS@": f"{e['verbs']:,}",
+                       **{f"@{f}_TENSE_{k.upper()}@": f"{e['tense'][k]:,}" for k in ("command", "grc_future", "grc_past", "narr_pres", "grc_pres", "heb_past")},
                        f"@{f}_NOUN_REL_CARRIED@": f"{e['noun_rel']['carried']:,}", f"@{f}_NOUN_REL_AGREE@": f"{e['noun_rel']['agree']:.1%}",
                        f"@{f}_SCHEME_CLAUSES@": f"{e['scheme']['clauses']:,}", f"@{f}_SCHEME_JOINED@": f"{e['scheme']['joined']:,}",
                        f"@{f}_SCHEME_CONSTITUENTS@": f"{e['scheme']['constituents']:,}",
