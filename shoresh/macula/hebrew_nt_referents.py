@@ -60,6 +60,7 @@ import torch
 import torch.nn as nn
 
 from macula.clause_tagger import split_of
+from macula.k1_parts import part_map
 
 HERE = Path(__file__).resolve().parent
 K1 = HERE / "data" / "source-examples" / "k1"
@@ -118,11 +119,8 @@ def nt_parts(release: Path, ed: str):
     feats = {(r["book"], r["chapter"], r["verse"], r["i"], r["part"]): r for r in tab("features.parquet")}
     pieces = {(r["book"], r["chapter"], r["verse"], r["i"], r["part"]): r for r in tab("pieces.parquet")}
     speech = {(r["book"], r["chapter"], r["verse"], r["seg"]): r for r in tab("speech.parquet")}
-    an = collections.defaultdict(list)
     rows = [r for r in tab("words.parquet") if r["source"] is not None]
-    for r in rows:
-        if r["text"]:
-            an[(r["book"], r["chapter"], r["verse"], r["i"])].append(r["part"])
+    pm = part_map(ed, rows)                                # k1's part n -> this table's part, by letters (k1_parts)
     kwords = {w["t"]: w for w in pq.read_table(K1 / ed / "words.parquet", columns=["t", "book", "chapter", "verse", "w"]).to_pylist()}
     gsubj = collections.defaultdict(set)                 # Greek word -> referents it carries as a verb's subject
     for g in pq.read_table(K1 / "grc" / "pieces.parquet", columns=["t", "class", "who", "who_basis"]).to_pylist():
@@ -137,9 +135,8 @@ def nt_parts(release: Path, ed: str):
             dropped[p["who"].split(":")[0]] += 1
             continue
         wk = (w["book"], w["chapter"], w["verse"], w["w"] - 1)
-        parts = sorted(an.get(wk, []))
-        if 0 < p["n"] <= len(parts):
-            carried[wk + (parts[p["n"] - 1],)] = p["who"]
+        if wk + (p["n"],) in pm:
+            carried[wk + (pm[wk + (p["n"],)],)] = p["who"]
     print(f"[hebrew_nt_referents] {ed}: carried verb referents dropped (not a Greek verb's subject): {dict(dropped)}")
     import csv
     with open(K1 / ed / "participants.tsv", encoding="utf-8") as fh:
@@ -602,17 +599,13 @@ def cross_edition(out: Path, build: dict):
     for ed in eds:
         g = greek_of(ed)
         rows = tabs[ed].to_pylist()
-        # the analysis part number of a k1 piece n: the n-th part with letters (as nt_parts maps them)
-        parts = collections.defaultdict(list)
-        for r in pq.read_table(ANALYSIS_OF[0] / ed / "words.parquet", columns=["book", "chapter", "verse", "i", "part", "text", "source"]).to_pylist():
-            if r["source"] is not None and r["text"]:
-                parts[(r["book"], r["chapter"], r["verse"], r["i"])].append(r["part"])
+        # the analysis part number of a k1 piece n, as nt_parts maps them
+        pm = part_map(ed, pq.read_table(ANALYSIS_OF[0] / ed / "words.parquet", columns=["book", "chapter", "verse", "i", "part", "text", "source"]).to_pylist())
         m = collections.defaultdict(set)
         for (b, ch, v, i, n), gs in g.items():
-            ps = sorted(parts.get((b, ch, v, i), []))
-            if 0 < n <= len(ps):
+            if (b, ch, v, i, n) in pm:
                 for x in gs:
-                    m[(b, ch, v, i, ps[n - 1])].add(x)
+                    m[(b, ch, v, i, pm[(b, ch, v, i, n)])].add(x)
         by_greek[ed] = (rows, m)
     for ed in eds:
         other = eds[1] if ed == eds[0] else eds[0]

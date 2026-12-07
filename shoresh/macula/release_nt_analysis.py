@@ -65,6 +65,7 @@ CODE = [HERE / "clause_tagger.py", HERE / "fetch_hebrew_nt.py", HERE / "vendor_b
         HERE / "hebrew_nt_features.py", HERE / "hebrew_nt_layers.py", HERE / "hebrew_nt_speech.py",
         HERE / "hebrew_nt_referents.py", HERE / "clause_scheme.py", HERE / "validate_scheme.py", HERE / "hebrew_nt_clauses.py",
         HERE / "build_text_ids.py", HERE / "hebrew_nt_noun_relations.py", HERE / "build_noun_relations.py", HERE / "hebrew_nt_greek_carried.py", HERE / "hebrew_nt_tense.py", HERE / "build_frame_labels.py", HERE / "frame_labels_lookup.py", HERE / "verb_stems_model.py",
+        HERE / "k1_parts.py", HERE / "nt_words_from_source.py", HERE / "mended_part_links.py", HERE / "nt_source_id_map.py", HERE / "rebuild_nt_analysis.py", HERE / "hebrew_nt_level1_fixes.py",
         Path(__file__).resolve(), CARD]
 FRAME_READ = HERE / "data" / "frame-labels"                           # as-read-<pointed|unpointed>.json (build_frame_labels --as-read)
 SCHEME_TABLES = ("clauses", "segments", "constituents", "added", "orders", "clause_join")
@@ -78,7 +79,8 @@ KEYS = ("book", "chapter", "verse", "i", "part")
 EDITIONS = {"heb_scg": "Salkinson–Ginsburg Hebrew New Testament (1885/86), public domain; text from bible.helloao.org (from eBible.org, hebsg)",
             "heb_mod": "Delitzsch's Hebrew New Testament as eBible's \"Modern Hebrew Bible\" has it, without vowel points, public domain; text from "
                        "bible.helloao.org (from eBible.org, heb)"}
-PINNED = {"heb_scg/words.parquet": "0e1b4f1869860367f01bd77e36145d0d37c68587d8215cdb0805e13fe97bc7b7"}    # v0.17: the mended table with part_id (v0.2-v0.16: bf6aebcc…, lexeme-aligner config/target_parts.json)
+PINNED = {"heb_scg/words.parquet": "14536775e314b057d3493954b4c60652f1a3b00e4dc9e16adae6f1ca9b7ce09c"}    # v0.20: on hebrew-nt-source v0.6 (v0.17-v0.19: 0e1b4f18…, v0.2-v0.16: bf6aebcc…, lexeme-aligner config/target_parts.json)
+BEFORE = ("v0.19", HERE / "data" / "releases-2026-12-07" / "hebrew-nt-analysis-v0.19")          # the release whose part ids id_map_v0.19.tsv maps
 FIELD = {"heb_scg": "SCG", "heb_mod": "MOD"}
 
 
@@ -106,12 +108,15 @@ def chain_counts(sch) -> dict:
 
 
 def source_ids(ed_out: Path, ed_src: Path) -> dict:
-    """heb_scg on the mended table (v0.17): words.parquet gains `part_id`, the hebrew-nt-source level-1 part id of the row
-    (`scg:` + book, chapter, verse, word position + 1, part + 1; empty on the verse-number rows), checked part for part against
-    hebrew-nt-source's parts.parquet (the same parts, text, class and lemma); its id_map.tsv (old part id -> new) is copied"""
+    """an edition on hebrew-nt-source's words (heb_scg from v0.17, heb_mod from v0.20): words.parquet gains `part_id`, the hebrew-nt-source level-1 part id of the row
+    (`scg:` / `del:` + book, chapter, verse, word position + 1, part + 1; empty on the verse-number rows), checked part for part against
+    hebrew-nt-source's parts.parquet (the same parts, text, class and lemma); its id_map.tsv (old part id -> new) is copied, and
+    id_map_v0.19.tsv maps the part ids of v0.19 (nt_source_id_map, level 1)"""
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from macula.build_text_ids import wid
+    from macula import nt_source_id_map
+    from macula.build_text_ids import TEXTS, wid
+    ed = ed_out.name
     t = pq.read_table(ed_out / "words.parquet")
     rows = t.to_pylist()
     src = {p["part_id"]: p for p in pq.read_table(ed_src / "parts.parquet", columns=["part_id", "level", "text", "class", "lemma"]).to_pylist()
@@ -121,15 +126,22 @@ def source_ids(ed_out: Path, ed_src: Path) -> dict:
         if r["class"] == "verse-number":
             ids.append(None)
             continue
-        pid = wid("scg", r["book"], r["chapter"], r["verse"], r["i"]) + str(r["part"] + 1)
+        pid = wid(TEXTS[ed], r["book"], r["chapter"], r["verse"], r["i"]) + str(r["part"] + 1)
         p = src.get(pid)
         if p is None or (p["text"] or "") != (r["text"] or "") or p["class"] != r["class"] or (p["lemma"] or "") != (r["lemma"] or ""):
-            raise SystemExit(f"heb_scg {pid}: not the part of hebrew-nt-source ({r['text']!r} / {p and p['text']!r})")
+            raise SystemExit(f"{ed} {pid}: not the part of hebrew-nt-source ({r['text']!r} / {p and p['text']!r})")
         ids.append(pid)
     if len({x for x in ids if x}) != len(src):
-        raise SystemExit(f"heb_scg: {len({x for x in ids if x}):,} part ids, hebrew-nt-source has {len(src):,}")
+        raise SystemExit(f"{ed}: {len({x for x in ids if x}):,} part ids, hebrew-nt-source has {len(src):,}")
     pq.write_table(t.append_column(pa.field("part_id", pa.string()), pa.array(ids, pa.string())), ed_out / "words.parquet")
     shutil.copy(ed_src / "id_map.tsv", ed_out / "id_map.tsv")
+    def parts(rs):
+        for r in rs:
+            if r["class"] != "verse-number":
+                w = wid(TEXTS[ed], r["book"], r["chapter"], r["verse"], r["i"])
+                yield {"part_id": w + str(r["part"] + 1), "word_id": w, "parent_id": w, "level": 1, "n": r["part"] + 1, "text": r["text"] or ""}
+    old = pq.read_table(BEFORE[1] / ed / "words.parquet", columns=["book", "chapter", "verse", "i", "part", "class", "text"]).to_pylist()
+    print(ed, nt_source_id_map.write(list(parts(old)), list(parts(rows)), ed_out / f"id_map_{BEFORE[0]}.tsv"))
     return {"rows with a part id": sum(x is not None for x in ids), "id_map sha256": hashlib.sha256((ed_src / "id_map.tsv").read_bytes()).hexdigest()}
 
 
@@ -138,19 +150,19 @@ def main() -> None:
     ap.add_argument("--tag", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--editions", default="heb_scg,heb_mod")
-    ap.add_argument("--src", default=str(HERE / "data" / "clause-tagger" / "export-mended-2026-12-02"))   # v0.17: heb_scg mended, heb_mod as before
-    ap.add_argument("--features", default=str(HERE / "data" / "hebrew-nt-features" / "2026-12-02-mended"))
-    ap.add_argument("--speech", default=str(HERE / "data" / "hebrew-nt-speech" / "2026-12-02-mended"))
-    ap.add_argument("--referents", default=str(HERE / "data" / "hebrew-nt-referents" / "2026-12-02-release"))
-    ap.add_argument("--noun-relations", dest="noun_relations", default=str(HERE / "data" / "hebrew-nt-noun-relations" / "2026-12-02-mended"))
-    ap.add_argument("--greek-carried", dest="greek_carried", default=str(HERE / "data" / "hebrew-nt-greek-carried" / "2026-12-02-mended"))
-    ap.add_argument("--tense", default=str(HERE / "data" / "hebrew-nt-tense" / "2026-12-07"))
-    ap.add_argument("--scheme", default=str(HERE / "data" / "clause-scheme" / "nt-2026-12-02-release"))
-    ap.add_argument("--layers", default=str(HERE / "data" / "hebrew-nt-layers" / "2026-12-02-release"))
+    ap.add_argument("--src", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "export"))   # v0.20: rebuild_nt_analysis on hebrew-nt-source v0.6
+    ap.add_argument("--features", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "features"))
+    ap.add_argument("--speech", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "speech"))
+    ap.add_argument("--referents", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "referents"))
+    ap.add_argument("--noun-relations", dest="noun_relations", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "noun_relations"))
+    ap.add_argument("--greek-carried", dest="greek_carried", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "greek_carried"))
+    ap.add_argument("--tense", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "tense"))
+    ap.add_argument("--scheme", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "scheme"))
+    ap.add_argument("--layers", default=str(HERE / "data" / "nt-analysis-build" / "2026-12-07" / "layers"))
     ap.add_argument("--scheme-file", default=str(SCHEME_FILE), help="the scheme file packaged with the tables (default %(default)s)")
     ap.add_argument("--allow-dirty", action="store_true")
     ap.add_argument("--allow-heb-scg-change", action="store_true")
-    ap.add_argument("--source", help="a hebrew-nt-source release folder: heb_scg/words.parquet gains `part_id` (its level-1 part "
+    ap.add_argument("--source", help="a hebrew-nt-source release folder: words.parquet gains `part_id` (its level-1 part "
                     "id) and its id_map.tsv is packaged (v0.17, the mended table)")
     a = ap.parse_args()
     release_guard.check(a)
@@ -180,9 +192,9 @@ def main() -> None:
         for name in ("words.parquet", "clauses.parquet", "manifest.json"):
             shutil.copy(src / ed / name, out / ed / name)
             files.append(out / ed / name)
-            if name == "words.parquet" and ed == "heb_scg" and a.source:
+            if name == "words.parquet" and a.source:
                 ids_stats[ed] = source_ids(out / ed, Path(a.source) / ed)
-                files.append(out / ed / "id_map.tsv")
+                files += [out / ed / "id_map.tsv", out / ed / f"id_map_{BEFORE[0]}.tsv"]
             want = PINNED.get(f"{ed}/{name}")
             if want and hashlib.sha256((out / ed / name).read_bytes()).hexdigest() != want and not a.allow_heb_scg_change:
                 raise SystemExit(f"{ed}/{name} is not the file lexeme-aligner pins (sha256 {want[:12]}…); see --allow-heb-scg-change")

@@ -45,6 +45,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from macula.clause_tagger import pointed, unpointed, split_of
+from macula.k1_parts import part_map
 
 HERE = Path(__file__).resolve().parent
 K1 = HERE / "data" / "source-examples" / "k1"
@@ -469,10 +470,7 @@ def nt_verses(ed, plain):
 
 def carried(ed):
     """k1 v1.9 values on the analysis keys: pieces (i, part) -> dict; clauses: word (book, ch, v, i) -> clause marks"""
-    an = collections.defaultdict(list)
-    for r in pq.read_table(ANALYSIS / ed / "words.parquet").to_pylist():
-        if r["source"] is not None and r["text"]:
-            an[(r["book"], r["chapter"], r["verse"], r["i"])].append(r["part"])
+    pm = part_map(ed, pq.read_table(ANALYSIS / ed / "words.parquet").to_pylist())     # k1's part n -> this table's part, by letters (k1_parts)
     words = {w["t"]: w for w in pq.read_table(K1 / ed / "words.parquet").to_pylist()}
     pieces = collections.defaultdict(list)
     for p in pq.read_table(K1 / ed / "pieces.parquet").to_pylist():
@@ -480,8 +478,7 @@ def carried(ed):
 
     def key(t, n):
         w = words[t]; wk = (w["book"], w["chapter"], w["verse"], w["w"] - 1)
-        parts = sorted(an.get(wk, []))
-        return wk + (parts[n - 1],) if 0 < n <= len(parts) else None
+        return wk + (pm[wk + (n,)],) if wk + (n,) in pm else None
     cons = {}
     for c in pq.read_table(K1 / ed / "constituents.parquet").to_pylist():
         if c["head"] and c["head"] in pieces:
