@@ -150,6 +150,7 @@ def apply(ed: str, rows: list[dict]) -> list[dict]:
 
 
 PART_FIXES = Path(__file__).resolve().parent / "text_faults" / "heb_mod_part_fixes.tsv"
+MISFIT_FIXES = {ed: Path(__file__).resolve().parent / "text_faults" / f"{ed}_misfit_fixes.tsv" for ed in ("heb_scg", "heb_mod")}
 LEXEME_FIXES = {ed: Path(__file__).resolve().parent / "text_faults" / f"{ed}_lexeme_fixes.tsv" for ed in ("heb_scg", "heb_mod")}
 TANAKH_WORDS = Path(__file__).resolve().parent / "data" / "releases-2026-12-02" / "tanakh-analysis-v0.3" / "hbo" / "words.parquet"
 
@@ -160,8 +161,9 @@ def apply_parts(ed: str, rows: list[dict]) -> list[dict]:
     class, `cut` replaces a word's parts (text:class:strong|...). Ids are hebrew-nt-source v0.4 level-1 ids (del:...WWWn,
     WWW = i + 1, n = part + 1); `text` must match, else the build stops. Source of a changed part: `rule`.
     Then, for both editions, LEXEME_FIXES (nt_lexeme_fit, 2026-12-07; the same ids), with two more actions: `key` = `lexeme` with the part's own
-    class and form kept, `new` = no Tanakh lexeme (`to` is class:lemma; the build gives it a minted key)."""
-    files = [f for f in ([PART_FIXES] if ed == EDITION else []) + [LEXEME_FIXES.get(ed)] if f and f.exists()]
+    class and form kept, `new` = no Tanakh lexeme (`to` is class:lemma; the build gives it a minted key).
+    Last MISFIT_FIXES (nt_misfit_check; ids of v0.5), where the cuts come after the lexemes."""
+    files = [f for f in ([PART_FIXES] if ed == EDITION else []) + [LEXEME_FIXES.get(ed), MISFIT_FIXES.get(ed)] if f and f.exists()]
     if not files:
         return rows
     from macula.build_text_ids import NUMBER

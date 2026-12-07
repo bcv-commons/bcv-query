@@ -48,8 +48,25 @@ One folder per edition, `heb_scg/` and `heb_mod/`, with the same files:
 | `fingerprints.tsv` | one row per book and per chapter: the fingerprint of the verse text the ids are built on |
 | `faults.tsv` | the edition's known text faults; `drop` 1 marks a row to drop |
 | `id_map.tsv`, `changed_words.tsv`, `churn.md` | the level-1 part ids of hebrew-nt-analysis (v0.14 for `heb_scg`, v0.17 for `heb_mod`) mapped to these |
+| `id_map_v0.4.tsv` | the part ids of hebrew-nt-source v0.4, level 1 and level 2, mapped to these: `old_id`, `new_ids`, `change`, `old_text`, `new_text`, `level`, `old_id_now`. The level-1 ids of v0.5 are v0.4's |
 | `level2_checks.md` | how each level-1 part got its level-2 cut |
 | `build.json`, `validate.py`, `SHA256SUMS` | inputs with hashes, counts; the validator (`python -I validate.py .`: ALL PASS) |
+
+**Changes in v0.6.** Lexemes, and the cut of 207 words; no word, word id or surface changes. The parts v0.5 left open (a Tanakh
+lexeme that does not fit the part's letters) and the 455 lexemes v0.5 gave by rule were read in their verses by a model, Opus 5.5,
+with no Greek in the prompt and no human check (macula/nt_misfit_check.py; text_faults/<edition>_misfit_fixes.tsv; `basis` `rule`).
+An answer counts only if its lexeme fits the letters.
+- Lexemes: 328 parts of `heb_scg` and 554 of `heb_mod` whose cut is the same have another; 248 of them are the suffix כם,
+  which stood under מָה. 42 keys are new.
+- Cuts: 29 words of `heb_scg` and 178 of `heb_mod`: a prefix not cut off (ש|בשמים, now ש|ב|שמים), the suffix כם cut as כ|ם
+  (תורתכ|ם, now תורת|כם), a word cut too far. **In 17 and 91 of them the number of parts changes, so that the level-1 ids after
+  the change name another part**; in the others the ids stay and the texts of the parts change.
+- `id_map_v0.4.tsv` (new) maps every part id of v0.4. `change` is as in `id_map.tsv`; `old_id_now` says what the old id names in
+  this release: `same` (the same letters), `other` (the id exists and names other letters) or `none` (no such id). Carry data by id
+  alone only where it is `same`. A part without letters (an unwritten article) is never `same` when its place in the word changed.
+- On 100 controls, the model found 41 of 50 parts with a known fault, shown as they were in v0.4, and left 47 of 50 sound ones as
+  they were. Some of its misses were faults of the v0.5 fix, not of the answer.
+- Still open: 48 parts.
 
 **Changes in v0.5.** Lexemes only: no word, text, level-1 part or level-1 id changes. 620 parts of `heb_scg` and 666 of
 `heb_mod` stood under a lexeme that cannot be the word, and get another (text_faults/<edition>_lexeme_fixes.tsv, made by

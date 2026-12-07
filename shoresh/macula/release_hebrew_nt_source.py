@@ -27,6 +27,7 @@ Writes DIR/<edition>/ (heb_scg ids scg:..., heb_mod ids del:...):
   fingerprints.tsv one row per book and chapter: the text fingerprint of the verse text the ids are built on
   faults.tsv       the known text faults of the edition (none to drop in heb_scg)
   id_map.tsv, changed_words.tsv, churn.md   level-1 part ids of hebrew-nt-analysis (bf6aebcc) -> this release's
+  id_map_v0.4.tsv  part ids of hebrew-nt-source v0.4, level 1 and level 2 -> this release's (nt_source_id_map)
 DIR/README.md, DIR/validate.py, DIR/SHA256SUMS.
 
 The minted keys live in resources/hebrew_nt_source/new_lexemes.tsv: a key, once minted, is never renumbered or reused; a
@@ -53,7 +54,7 @@ import pyarrow.parquet as pq
 
 from macula import build_hebrew_nt_parts as bnp
 from macula import build_hebrew_parts as hp
-from macula import part_id_map
+from macula import nt_source_id_map, part_id_map
 from macula.build_text_ids import NUMBER, HERE as MACULA
 
 ROOT = MACULA.parents[1]
@@ -61,6 +62,7 @@ MENDED_DIR = MACULA / "data" / "clause-tagger" / "export-next-2026-11-28"
 GREEK_WORDS = MACULA / "data" / "bridge-corpus" / "inputs" / "word-parts@v1.1" / "greek" / "words.tsv"
 NEW_KEYS = ROOT / "resources" / "hebrew_nt_source" / "new_lexemes.tsv"
 FAULTS = MACULA / "text_faults" / "text_faults.tsv"
+PREVIOUS = ("v0.4", MACULA / "data" / "releases-2026-12-03" / "hebrew-nt-source-v0.4")   # the release the aligner is pinned to: id_map_v0.4.tsv
 CARD = MACULA / "hebrew_nt_source_card.md"
 VALIDATOR = MACULA / "hebrew_nt_source_validate.py"
 CONTENT = {"noun", "verb", "adj"}
@@ -449,6 +451,9 @@ def build_edition(out: Path, tag: str, ED: str, code: str, today: str, tanakh: d
     pv = cfg["published_release"][0]
     (d / "churn.md").write_text(f"# Part id churn: hebrew-nt-analysis {pv} ({ED}, words {cfg['published_sha'][:8]}) -> hebrew-nt-source {tag}\n\n{churn}\n", encoding="utf-8")
 
+    prev = PREVIOUS[1] / ED / "parts.parquet"
+    prev_map = nt_source_id_map.write(pq.read_table(prev).to_pylist(), P, d / f"id_map_{PREVIOUS[0]}.tsv")
+
     l1 = [p for p in P if p["level"] == 1]
     l2 = [p for p in P if p["level"] == 2]
     stats = {"words": len(W), "verses": len(hverses), "books": len({w["book"] for w in W}), "level1_parts": len(l1), "level2_pieces": len(l2),
@@ -459,7 +464,7 @@ def build_edition(out: Path, tag: str, ED: str, code: str, today: str, tanakh: d
              "parts_with_new_keys": sum(cnt_by_key.values()), "groups_on_more_than_one_part": sum(1 for v in cnt_by_key.values() if v > 1),
              "words_with_new_key": sum(1 for w in W if (w["lexeme"] or "").startswith("hbo:new-")),
              "words_whose_parts_differ_from_surface": len(letters_differ), "verses_with_other_tokens": len(bad_tok),
-             "verses_not_mapped": unmapped, "verse_map_rows": len(VERSE_MAP), "id_map": dict(moved),
+             "verses_not_mapped": unmapped, "verse_map_rows": len(VERSE_MAP), "id_map": dict(moved), f"id_map_{PREVIOUS[0]}": prev_map, f"id_map_{PREVIOUS[0]}_from_sha256": sha(prev),
              "jev_answers_kept": jev_kept, "jev_answers_dropped_cut_changed": jev_dropped, "faults": len(fr),
              "faults_to_drop": sum(1 for r in fr if r[-1] == "1")}
     stats["lexeme_basis"] = dict(collections.Counter(p["lexeme_basis"] for p in l1))

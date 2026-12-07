@@ -169,5 +169,14 @@ for ED in EDS:
     check("id_map: every new id named is a part of this release", all(x in newids for r in IM for x in r["new_ids"].split()))
     check("id_map: every unchanged id is the same part", all(r["old_id"] in newids for r in IM if r["change"] == "same"))
 
+    for lv in (1, 2):
+        ids = {p["part_id"]: p["text"] for p in P if p["level"] == lv}
+        PM = [r for r in tsv(E / "id_map_v0.4.tsv") if r["level"] == str(lv)]
+        check(f"id_map_v0.4 level {lv}: old ids unique", len({r["old_id"] for r in PM}) == len(PM))
+        check(f"id_map_v0.4 level {lv}: every new id named is a part of this level", all(x in ids for r in PM for x in r["new_ids"].split()))
+        check(f"id_map_v0.4 level {lv}: `same` = the same id and text", all(r["new_ids"] == r["old_id"] and ids[r["old_id"]] == r["old_text"] for r in PM if r["change"] == "same"))
+        check(f"id_map_v0.4 level {lv}: old_id_now none = no such id", all((r["old_id_now"] == "none") == (r["old_id"] not in ids) for r in PM))
+        check(f"id_map_v0.4 level {lv}: an id that names another part is never `same`", all(r["change"] not in ("same", "same_letters") for r in PM if r["old_id_now"] != "same"))
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED")
 sys.exit(1 if fails else 0)
