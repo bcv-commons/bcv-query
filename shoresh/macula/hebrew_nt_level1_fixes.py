@@ -150,6 +150,7 @@ def apply(ed: str, rows: list[dict]) -> list[dict]:
 
 
 PART_FIXES = Path(__file__).resolve().parent / "text_faults" / "heb_mod_part_fixes.tsv"
+LEXEME_FIXES = {ed: Path(__file__).resolve().parent / "text_faults" / f"{ed}_lexeme_fixes.tsv" for ed in ("heb_scg", "heb_mod")}
 TANAKH_WORDS = Path(__file__).resolve().parent / "data" / "releases-2026-12-02" / "tanakh-analysis-v0.3" / "hbo" / "words.parquet"
 
 
@@ -157,8 +158,11 @@ def apply_parts(ed: str, rows: list[dict]) -> list[dict]:
     """Delitzsch's part fixes of 2026-12-03 (PART_FIXES; lexeme-aligner's re-check of 563 links, and the same word elsewhere
     in the edition): `lexeme` gives a part a Strong's number (lemma and class the Tanakh's for it), `class` sets a part's
     class, `cut` replaces a word's parts (text:class:strong|...). Ids are hebrew-nt-source v0.4 level-1 ids (del:...WWWn,
-    WWW = i + 1, n = part + 1); `text` must match, else the build stops. Source of a changed part: `rule`."""
-    if ed != EDITION or not PART_FIXES.exists():
+    WWW = i + 1, n = part + 1); `text` must match, else the build stops. Source of a changed part: `rule`.
+    Then, for both editions, LEXEME_FIXES (nt_lexeme_fit, 2026-12-07; the same ids), with two more actions: `key` = `lexeme` with the part's own
+    class and form kept, `new` = no Tanakh lexeme (`to` is class:lemma; the build gives it a minted key)."""
+    files = [f for f in ([PART_FIXES] if ed == EDITION else []) + [LEXEME_FIXES.get(ed)] if f and f.exists()]
+    if not files:
         return rows
     from macula.build_text_ids import NUMBER
     inv = {v: k for k, v in NUMBER.items()}
@@ -168,7 +172,7 @@ def apply_parts(ed: str, rows: list[dict]) -> list[dict]:
 
     def tanakh(strong):
         if strong not in tk:
-            raise SystemExit(f"{PART_FIXES.name}: Strong's {strong} is not in the Tanakh")
+            raise SystemExit(f"{ed} part fixes: Strong's {strong} is not in the Tanakh")
         return tk[strong].most_common(1)[0][0]
 
     def key(i):
@@ -178,16 +182,18 @@ def apply_parts(ed: str, rows: list[dict]) -> list[dict]:
     by = collections.defaultdict(list)
     for r in rows:
         by[(r["book"], r["chapter"], r["verse"], r["i"])].append(r)
-    with open(PART_FIXES, encoding="utf-8", newline="") as f:
-        fixes = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    fixes = []
+    for path in files:
+        with open(path, encoding="utf-8", newline="") as f:
+            fixes += csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
     for fx in fixes:
         wk = key(fx["id"])
         ps = sorted(by.get(wk, []), key=lambda r: r["part"])
         if not ps:
-            raise SystemExit(f"{PART_FIXES.name}: {fx['id']} found no word")
+            raise SystemExit(f"{ed} part fixes: {fx['id']} found no word")
         if fx["action"] == "cut":
             if "".join(p["text"] for p in ps) != fx["text"]:
-                raise SystemExit(f"{PART_FIXES.name}: {fx['id']} is {''.join(p['text'] for p in ps)!r}, not {fx['text']!r}")
+                raise SystemExit(f"{ed} part fixes: {fx['id']} is {''.join(p['text'] for p in ps)!r}, not {fx['text']!r}")
             base = {**ps[0], "source": "rule", "form": None, "person": None, "p_split": None}
             new = []
             for n, spec in enumerate(fx["to"].split("|")):
@@ -199,9 +205,16 @@ def apply_parts(ed: str, rows: list[dict]) -> list[dict]:
         n = int(fx["id"][-1]) - 1
         p = next((q for q in ps if q["part"] == n), None)
         if p is None or p["text"] != fx["text"]:
-            raise SystemExit(f"{PART_FIXES.name}: {fx['id']} is {p and p['text']!r}, not {fx['text']!r}")
+            raise SystemExit(f"{ed} part fixes: {fx['id']} is {p and p['text']!r}, not {fx['text']!r}")
         if fx["action"] == "class":
             p.update({"class": fx["to"], "source": "rule"})
+        elif fx["action"] == "new":
+            cls, lm = fx["to"].split(":")
+            if cls != p["class"]:
+                p.update({"form": None, "person": None})
+            p.update({"strong": None, "lexeme": None, "lemma": lm, "class": cls, "source": "rule"})
+        elif fx["action"] == "key":
+            p.update({"strong": fx["to"], "lexeme": f"hbo:{fx['to']}", "lemma": tanakh(fx["to"])[0], "source": "rule"})
         else:
             lm, cls = tanakh(fx["to"])
             if cls != p["class"]:

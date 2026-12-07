@@ -51,6 +51,20 @@ One folder per edition, `heb_scg/` and `heb_mod/`, with the same files:
 | `level2_checks.md` | how each level-1 part got its level-2 cut |
 | `build.json`, `validate.py`, `SHA256SUMS` | inputs with hashes, counts; the validator (`python -I validate.py .`: ALL PASS) |
 
+**Changes in v0.5.** Lexemes only: no word, text, level-1 part or level-1 id changes. 620 parts of `heb_scg` and 666 of
+`heb_mod` stood under a lexeme that cannot be the word, and get another (text_faults/<edition>_lexeme_fixes.tsv, made by
+macula/nt_lexeme_fit.py; their `basis` is `rule`). Decided on the Hebrew alone:
+- `reviewed` (372 and 459 parts): words read in their verses by a model, with no human check: ישוע under יְשׁוּעָה or
+  יְהוֹשֻׁעַ, שד "demon" under שֹׁד, שַׁד or שִׂדִּים, כפר "village" under כֹּפֶר, גוף under גּוֹי, בשורה under בְּרִית, נצרי under יוֹצֵר,
+  צלב, שליח, אברים, שאור and others;
+- `tanakh` (183 and 118): the lexeme does not fit the part's letters, and the Tanakh has the form, in the same class, under
+  one lexeme that does (3 times or more, 90% of them);
+- `edition` (65 and 89): the same, by the two New Testaments' own use of the form (5 times or more, 90% of them).
+
+In a sample of 90 of the rule-made fixes, read by a model, about 85 were right and every lexeme replaced was wrong; the
+misses seen were then mended. A few level-2 pieces are cut differently where the new lexeme asks for it. One key is new,
+`hbo:new-4695` נצרי. Still open: 283 and 378 parts whose lexeme does not fit their letters and that no rule decides.
+
 **Changes in v0.4.**
 - `heb_mod/`: Delitzsch's New Testament, built like `heb_scg` on its mended word table (the rule mends of 2026-11-28) with
   the level-1 fixes of its unpointed אתם, ids `del:…`.
