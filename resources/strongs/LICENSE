@@ -18,12 +18,12 @@ Sources
     BibleAquifer (https://github.com/BibleAquifer), CC BY-SA 4.0.
   * method=lexicon, source=stepbible — STEPBible-Data
     (https://github.com/STEPBible/STEPBible-Data), CC BY 4.0.
-  * method=llm, source=inhouse-llm — generated for the bcv-query project,
+  * method=llm, source=inhouse-llm — generated for the geza project,
     anchored on the original-language lemma.
 
 Suggested attribution
 ---------------------
-"strongs_words (bcv-query), CC BY-SA 4.0, derived from Clear-Bible/Alignments,
+"strongs_words (geza), CC BY-SA 4.0, derived from Clear-Bible/Alignments,
 UBS dictionaries (via BibleAquifer), and STEPBible-Data."
 
-The code that produces this dataset (bcv-query) is separately licensed MIT.
+The code that produces this dataset (geza) is separately licensed MIT.

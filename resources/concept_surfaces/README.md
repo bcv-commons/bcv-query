@@ -28,11 +28,11 @@ rendering comes first.
 ## Using it (filter the noise)
 All pairs are kept (no build-time floor) so the table stays reusable. **Filter on
 `share`** to get a clean family — a ~`0.10` floor drops the function-word noise
-(matches the floor `bcv-RAG/query/concept_expand.py` already uses on the same
+(matches the floor `alim/query/concept_expand.py` already uses on the same
 underlying data). Example (eng, `G0026` agape): keep `love`, `love-feasts`; drop
 `of`, `and`, `the` (share ≈ 0).
 
 ## Source / license
 Derived from `resources/aligned_lex/<lang>.tsv` (Clear-Bible/Alignments manual
 word alignment). License inherits `aligned_lex`. Re-derivable:
-`python3 bcv-RAG/scripts/build_concept_surfaces.py`.
+`python3 alim/scripts/build_concept_surfaces.py`.

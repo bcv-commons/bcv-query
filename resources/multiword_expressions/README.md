@@ -2,7 +2,7 @@
 
 `<iso>.tsv` — for each language, **target phrases and the original-language lexeme(s) they render** —
 so the analyzer can recognize a multi-word concept in a query and map it to its Strong's. Built by
-`bcv-RAG/scripts/build_multiword.py` from `bcv-commons/lexeme-alignments` (the aligner's contiguous
+`alim/scripts/build_multiword.py` from `bcv-commons/lexeme-alignments` (the aligner's contiguous
 multi-word surfaces).
 
 ## Two kinds
@@ -40,7 +40,7 @@ languages (ind 368, swe 193, asm 123) surface more phrases than 1:1-aligning one
 
 ## Build
 ```bash
-python3 bcv-RAG/scripts/build_multiword.py            # all published langs
-python3 bcv-RAG/scripts/build_multiword.py eng spa    # subset
+python3 alim/scripts/build_multiword.py            # all published langs
+python3 alim/scripts/build_multiword.py eng spa    # subset
 ```
 Rebuild when `bcv-commons/lexeme-alignments` publishes new/updated partitions. CC0 (derived counts).

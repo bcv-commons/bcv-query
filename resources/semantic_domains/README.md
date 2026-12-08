@@ -3,7 +3,7 @@
 Lexeme-level **Strong's → semantic domain** tables, so concept retrieval can broaden a single
 Strong's to a whole semantic domain (e.g. "love" → the *Love/Affection* domain → every lexeme in it).
 
-Built by `shoresh/macula/build_ubs_open.py` from **UBS's open release**: the UBS Dictionary of
+Built by `datasets/macula/build_ubs_open.py` from **UBS's open release**: the UBS Dictionary of
 Biblical Hebrew (from SDBH) and the UBS Dictionary of the Greek New Testament (Louw-Nida), pinned to
 `github.com/ubsicap/ubs-open-license` @ `33dcc8c` (2026-09-22).
 
@@ -37,12 +37,12 @@ Localized Louw-Nida domain names, used by shoresh `/verse` (`_localize_domain`, 
 One file per language (`code · label`); a new language is a new file plus a `_DOMAIN_LANG_COL` entry in
 shoresh `data.py`.
 - `eng`, `spa`, `fra`, `cmn-Hans`: from the UBS open release's localized domain files (CC BY-SA 4.0).
-- `ind`, `deu`: our own translations of the English names (`bcv-RAG/scripts/build_domain_labels_{id,de}.py`);
+- `ind`, `deu`: our own translations of the English names (`alim/scripts/build_domain_labels_{id,de}.py`);
   as adaptations of the UBS names they are CC BY-SA 4.0 as well.
 
 ## Rebuild
 ```bash
-cd shoresh && .venv/bin/python3 -m macula.build_ubs_open
+cd datasets && ../shoresh/.venv/bin/python3 -m macula.build_ubs_open
 ```
-Downloads (cached, resumable) into `shoresh/macula/data/ubs_open/`. To move to a newer UBS release,
+Downloads (cached, resumable) into `datasets/macula/data/ubs_open/`. To move to a newer UBS release,
 change `COMMIT` (and file versions) in the script.

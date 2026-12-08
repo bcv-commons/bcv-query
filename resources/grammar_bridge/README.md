@@ -19,7 +19,7 @@ pairs. A few verbs that MACULA types `adjective`, `common`, `proper` or `relativ
 their own `hebrew_form` with small counts.
 
 Verses of both texts are converted to the English scheme with `shoresh/vrsmap.py`, as for `glaux.tsv`. The Hebrew key is MACULA's
-`strongnumberx`, as in the tier files. Built by `shoresh/macula/build_grammar_bridge.py`. Make-tanakh-grammar's
+`strongnumberx`, as in the tier files. Built by `datasets/macula/build_grammar_bridge.py`. Make-tanakh-grammar's
 `lab/bridge/grammar_bridge.py` is the reference (2026-10-30). With their simple verse map and the lexeme spine's `strong`
 (`--spine-strong`), the builder reproduces their 1,553 rows exactly. Two things set this table apart from theirs:
 - vrsmap's multi-verse rows add 47 verses;

@@ -12,12 +12,12 @@ Every function opens its own read-only connection (never a shared one: sqlite3 c
 from __future__ import annotations
 
 import collections
-import os
 import re
 import sqlite3
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+import stores
+
 _LEXEME = re.compile(r"^hbo:\d{4}[a-z]?$")
 
 
@@ -25,19 +25,12 @@ class NotAvailable(RuntimeError):
     """The MACULA lexeme databases are not on this host."""
 
 
-def _first(env: str, name: str) -> Path | None:
-    for c in (os.environ.get(env), f"/data/{name}", f"/data/public/{name}", str(HERE / "macula" / name)):    # /data/public: where the published spines (GET /files) live on the server
-        if c and Path(c).exists():
-            return Path(c)
-    return None
-
-
 def spine_path() -> Path | None:
-    return _first("LEXEME_SPINE_DB", "lexeme-spine-macula.db")
+    return stores.find("lexeme-spine-macula.db", "LEXEME_SPINE_DB")
 
 
 def senses_path() -> Path | None:
-    return _first("VERSE_SENSES_DB", "verse-senses.db")
+    return stores.find("verse-senses.db", "VERSE_SENSES_DB")
 
 
 def available() -> bool:

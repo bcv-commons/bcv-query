@@ -2,7 +2,7 @@
 # shoresh-base (see Dockerfile.base); this image only adds app code + the shared
 # resources/ and a tiny bit of config, so app-code rebuilds take seconds.
 #
-# BUILD CONTEXT IS THE REPO ROOT (like bcv-RAG) so the single-source-of-truth
+# BUILD CONTEXT IS THE REPO ROOT (like alim) so the single-source-of-truth
 # resources/ dir is reachable:
 #   docker build -f shoresh/Dockerfile -t shoresh:latest .
 # Build shoresh-base first if missing / after requirements|spine changes:

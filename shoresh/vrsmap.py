@@ -77,7 +77,7 @@ def _fetch(name: str, url: str, etag: str | None = None) -> tuple[bytes | None, 
         t0 = _failed.get(name)
         if t0 is not None and time.time() - t0 < _RETRY:
             return None, None
-    headers = {"User-Agent": "bcv-query"}
+    headers = {"User-Agent": "geza"}
     if etag:
         headers["If-None-Match"] = etag
     try:

@@ -1,5 +1,5 @@
-# Build context = repo ROOT (build with: docker build -f bcv-RAG/Dockerfile .).
-# The Dockerfile only COPYs bcv-RAG/{indexer,ingest,query,server,corpus,
+# Build context = repo ROOT (build with: docker build -f alim/Dockerfile .).
+# The Dockerfile only COPYs alim/{indexer,ingest,query,server,corpus,
 # resource_paths.py, */requirements.txt} and resources/. Everything else is
 # excluded so the context stays small (~5 GB → ~30 MB).
 
@@ -15,11 +15,17 @@
 
 # examples / docs / deploy tooling — not part of any image
 example/
+datasets/
+anaf-query/
+internal-scripts/
+# local links at old places (not in git)
+bcv-RAG
+shoresh/macula
 internal-docs/
 deploy/
-# NOTE: shoresh/ is intentionally NOT excluded — both bcv-RAG and shoresh build
+# NOTE: shoresh/ is intentionally NOT excluded — both alim and shoresh build
 # from this repo-root context (shoresh via `-f shoresh/Dockerfile`) so the shared
-# single-source-of-truth resources/ is reachable. bcv-RAG's Dockerfile COPYs only
+# single-source-of-truth resources/ is reachable. alim's Dockerfile COPYs only
 # its own dirs, so including shoresh source here just adds a few MB of context it
 # ignores. shoresh's heavy bits (spine.db/lxx.db, clause .npy, BEREL models) are
 # already excluded below / built into shoresh-base.
@@ -44,24 +50,24 @@ deploy/
 # re-derivable, published to Hugging Face, and NOT read at runtime (verified:
 # no resource_path("strongs") anywhere). ~443 MB — never ship it in the image.
 resources/strongs/
-# topic_strongs.tsv (~11 MB) is now read at runtime by bcv-RAG/query/topic_map.py (topic words in any
+# topic_strongs.tsv (~11 MB) is now read at runtime by alim/query/topic_map.py (topic words in any
 # language -> Strong's -> Nave's topic), so it ships in the images.
 
-# bcv-RAG bits not needed in the image
-# NOTE: "bcv-RAG/scripts/*" (not "bcv-RAG/scripts/") so the negation below can
+# alim bits not needed in the image
+# NOTE: "alim/scripts/*" (not "alim/scripts/") so the negation below can
 # re-include one file — Docker won't un-exclude a file whose parent DIRECTORY
 # (not just its contents) was excluded.
-bcv-RAG/scripts/*
-# ...except build_aligned_lex_hf.py, run at build time by bcv-RAG/Dockerfile to
+alim/scripts/*
+# ...except build_aligned_lex_hf.py, run at build time by alim/Dockerfile to
 # fetch bcv-commons/lexeme-alignments (HF) into resources/aligned_lex_hf/.
-!bcv-RAG/scripts/build_aligned_lex_hf.py
-bcv-RAG/tools/
-bcv-RAG/ingest/_staging/
-bcv-RAG/Dockerfile
-bcv-RAG/README.md
-bcv-RAG/.dockerignore
+!alim/scripts/build_aligned_lex_hf.py
+alim/tools/
+alim/ingest/_staging/
+alim/Dockerfile
+alim/README.md
+alim/.dockerignore
 
-# built inside the bcv-RAG image (build_aligned_lex_hf.py); never ship a local copy over it
+# built inside the alim image (build_aligned_lex_hf.py); never ship a local copy over it
 resources/aligned_lex_hf/
 
 # BHSA-keyed files (NC exit audit 2026-10-09): build inputs / dev data only, never read by the services;

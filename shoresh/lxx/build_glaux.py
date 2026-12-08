@@ -24,7 +24,7 @@ is_content is 1 for nouns, verbs, adjectives and numerals (the CATSS store count
 Book mapping: TLG 0527-0nn -> our book codes; Esdras II is split into EZR (chapters 1-10) and NEH (11-23, renumbered). Where GLAUx has two versions of a book
 (Tobit, Daniel, Susanna, Bel and the Dragon) the one whose words match the existing store best is used when the store is available (--compare), else the first.
 
-  cd shoresh && ../bcv-RAG/.venv/bin/python3 -m lxx.build_glaux [--xml DIR] [--out lxx/data/lxx-glaux.db] [--compare lxx/lxx.db]
+  cd shoresh && ../alim/.venv/bin/python3 -m lxx.build_glaux [--xml DIR] [--out lxx/data/lxx-glaux.db] [--compare lxx/lxx.db]
 """
 from __future__ import annotations
 
@@ -187,7 +187,7 @@ def strong_table() -> dict[str, int]:
         for lem, st in con.execute("SELECT lemma, strong FROM spine_words WHERE lemma IS NOT NULL AND strong IS NOT NULL AND book IN "
                                    "('MAT','MRK','LUK','JHN','ACT','ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD','REV')"):
             votes[nfc(lem)][int(st)] += 1
-    tr = SHORESH / "macula" / "trees-macula.db"
+    tr = SHORESH.parent / "datasets" / "macula" / "trees-macula.db"
     if tr.exists():
         con = sqlite3.connect(f"file:{tr}?mode=ro", uri=True)
         for lem, st in con.execute("SELECT lemma, strong FROM words WHERE corpus='grc' AND lemma IS NOT NULL AND strong IS NOT NULL"):

@@ -1,7 +1,7 @@
 # Overview: the semantic vector store
 
 What is in our vector store, how it was made, what has been built from it, and how well each use holds up. State: 2026-11-18.
-The store is a local working tool (`shoresh/macula/data/vector-store/`, about 2.4 GB, git-ignored), not a published dataset;
+The store is a local working tool (`datasets/macula/data/vector-store/`, about 2.4 GB, git-ignored), not a published dataset;
 what we publish from it are computed tables with the `-similar` ending.
 
 ## What is in it
@@ -23,7 +23,7 @@ One contextual vector for every word of five texts of the bridge corpus (local b
   book, chapter and verse. Search is a normalised matrix product; the store is small enough that no separate index is needed.
 - **Only native encoders.** One Hebrew model and one Greek model, each trained on its own language. No English-trained or
   multilingual encoder, and no English text, enters the store.
-- Built by `shoresh/macula/build_vector_store.py`; models, corpus build and counts in `build.json`.
+- Built by `datasets/macula/build_vector_store.py`; models, corpus build and counts in `build.json`.
 
 ## The shared Hebrew–Greek space
 

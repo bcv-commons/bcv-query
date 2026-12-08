@@ -7,27 +7,27 @@ practical integration guide; per-field detail lives in each service's OpenAPI (`
 
 | Service | Purpose | You call it for |
 |---|---|---|
-| **bcv-RAG** | Retrieval + RAG over Bible study content | Ask a question → a cited answer, plus study **cards** and **branches** |
+| **alim** | Retrieval + RAG over Bible study content | Ask a question → a cited answer, plus study **cards** and **branches** |
 | **shoresh** | Original-language (Hebrew/Greek) data | Per-word glosses, senses, lexemes, verse structure — the **drill-in** target behind cards |
 
-The normal flow: your client sends a question to **bcv-RAG**; the response includes
+The normal flow: your client sends a question to **alim**; the response includes
 `cards[]`, each with a relative `drill` path into **shoresh**; your client fetches those
 paths (with the reader's language) to render deeper study views.
 
-> Building an **AI assistant** rather than a REST client? bcv-RAG also speaks **MCP** at `/mcp`.
+> Building an **AI assistant** rather than a REST client? alim also speaks **MCP** at `/mcp`.
 
 ## Connecting
 
 Both services are plain HTTP + JSON. Use the base URLs your deployment gives you:
 
 ```
-{BCV_RAG_BASE}     e.g. https://api.example.org
+{ALIM_BASE}     e.g. https://api.example.org
 {SHORESH_BASE}     e.g. https://shoresh.example.org
 ```
 
 - Every response is JSON; send `Content-Type: application/json` on POST bodies.
-- Health checks: `GET {BCV_RAG_BASE}/api/health`, `GET {SHORESH_BASE}/health`.
-- If your deployment only exposes bcv-RAG publicly, ask the operator to also expose (or
+- Health checks: `GET {ALIM_BASE}/api/health`, `GET {SHORESH_BASE}/health`.
+- If your deployment only exposes alim publicly, ask the operator to also expose (or
   proxy) shoresh — the card `drill` links are shoresh paths.
 
 ### Authentication
@@ -57,7 +57,7 @@ All requests (open included) are **rate-limited** per key (or per IP when anonym
 ## Quick start
 
 ```bash
-curl -X POST {BCV_RAG_BASE}/api/ask \
+curl -X POST {ALIM_BASE}/api/ask \
   -H "Content-Type: application/json" \
   -H "X-API-Key: $KEY" \
   -d '{"question": "What does John 3:16 teach about God'\''s love?"}'
@@ -65,7 +65,7 @@ curl -X POST {BCV_RAG_BASE}/api/ask \
 
 ## REST quick start (no key)
 
-Everything below is open (anonymous, rate-limited to about 120 requests a minute per IP) and was checked against the live services. `S` is shoresh, `R` is bcv-RAG; add `?gloss_lang=German` (a display name) for localized glosses.
+Everything below is open (anonymous, rate-limited to about 120 requests a minute per IP) and was checked against the live services. `S` is shoresh, `R` is alim; add `?gloss_lang=German` (a display name) for localized glosses.
 
 ```bash
 S=https://shoresh.qombi.com; R=https://bcv-query.qombi.com
@@ -86,7 +86,7 @@ curl "$S/domain/c27?axis=group"          # every word in a Hebrew semantic group
 # 4. Syntax of a verse
 curl "$S/structure/PSA/3/1"
 
-# 5. bcv-RAG: search the indexed content (keyword), then look things up
+# 5. alim: search the indexed content (keyword), then look things up
 curl "$R/api/search?q=sanctify&top_k=5"
 curl "$R/api/concordance/shepherd?limit=5"
 curl "$R/api/cross-references/45003024"  # Romans 3:24, 8-digit ref bbcccvvv
@@ -204,7 +204,7 @@ tunable knobs, worked examples, and layout mapping.
 The card `drill`/`syntax` paths point at shoresh. To localize per-word data, append
 `?gloss_lang=<DisplayName>`.
 
-> **Naming note:** bcv-RAG's `lang` is an **ISO code** (`ind`); shoresh's `gloss_lang` is a
+> **Naming note:** alim's `lang` is an **ISO code** (`ind`); shoresh's `gloss_lang` is a
 > **display name** (`Indonesian`). The drill links don't carry it — you append it. Get valid
 > names from `GET {SHORESH_BASE}/gloss-languages`, or map ISO → name (`eng`→`English`,
 > `spa`→`Spanish`, `deu`→`German`, `ind`→`Indonesian`, …).
@@ -222,7 +222,7 @@ The card `drill`/`syntax` paths point at shoresh. To localize per-word data, app
     } ] } }
 ```
 
-**Numbering follows the reader.** Hebrew words are numbered as in the Hebrew text (Psalm titles are verse 1) and Greek (LXX) words as in the LXX. If your reader's Bible numbers differently, pass its scheme with `?versification=` (`eng`, `rso`, `vul`, `org`, `orgw`, `lxx`, or any scheme bibles publishes a map for): the reference is read in that numbering and the same verse comes back in Hebrew numbering, with `versification` in the response giving the requested scheme, the resolved Hebrew and LXX references and the map revision. `lxx` follows the bibles project's `lxx` scheme (the numbering of Brenton's Septuagint); where our Greek text numbers the verse otherwise, `lxx_text` says where the words stand in it (an empty list: the Greek text does not have the verse). English Psalm 3:1 is Hebrew 3:2; a two-verse Hebrew title such as Psalm 51 comes back whole, each word carrying its own `verse`. An unknown scheme gives `400` and lists the valid ones. bcv-RAG passage cards pick the scheme from the reader's language and carry it as `numbering`.
+**Numbering follows the reader.** Hebrew words are numbered as in the Hebrew text (Psalm titles are verse 1) and Greek (LXX) words as in the LXX. If your reader's Bible numbers differently, pass its scheme with `?versification=` (`eng`, `rso`, `vul`, `org`, `orgw`, `lxx`, or any scheme bibles publishes a map for): the reference is read in that numbering and the same verse comes back in Hebrew numbering, with `versification` in the response giving the requested scheme, the resolved Hebrew and LXX references and the map revision. `lxx` follows the bibles project's `lxx` scheme (the numbering of Brenton's Septuagint); where our Greek text numbers the verse otherwise, `lxx_text` says where the words stand in it (an empty list: the Greek text does not have the verse). English Psalm 3:1 is Hebrew 3:2; a two-verse Hebrew title such as Psalm 51 comes back whole, each word carrying its own `verse`. An unknown scheme gives `400` and lists the valid ones. alim passage cards pick the scheme from the reader's language and carry it as `numbering`.
 
 Hebrew words carry a **semantic group** instead of a Louw-Nida domain (CC0, built from our own
 semantic-neighbour data; it replaced SDBH's non-redistributable `core` axis in 2026-10). The group is
@@ -298,7 +298,7 @@ tree (the passage card's `syntax` link).
 
 ## Endpoint reference
 
-### bcv-RAG (`{BCV_RAG_BASE}`)
+### alim (`{ALIM_BASE}`)
 
 Key required only on `/api/ask`, `/api/ask/branched` (LLM), `/mcp`, and writes; everything else is open.
 

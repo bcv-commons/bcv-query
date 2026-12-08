@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Before/after report: the CATSS-based lxx.db against the GLAUx-based lxx-glaux.db, on what clients see. Read-only; writes one markdown file.
 
-  cd shoresh && ../bcv-RAG/.venv/bin/python3 -m lxx.compare_glaux [--out ../internal-docs/lxx-glaux-before-after.md]
+  cd shoresh && ../alim/.venv/bin/python3 -m lxx.compare_glaux [--out ../internal-docs/lxx-glaux-before-after.md]
 
 Sections: verse inventory, word-level differences (with examples per category), Strong's changes, morphology changes, part-of-speech changes, concordance counts,
 orphan (LXX-only) lexemes, OT-in-NT quotations, side-by-side /verse output, size and speed. Needs lxx/lxx.db, lxx/data/lxx-glaux.db and the two orphan / quotation

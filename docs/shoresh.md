@@ -17,7 +17,7 @@ Almost everything it does is **deterministic and $0** — no model, no LLM, no
 external call. The one exception is clause search, which needs a query embedding.
 
 > Connecting a client? The [Client Integration Guide](client-guide.md) covers how to
-> call shoresh (and bcv-RAG) — base URLs, the `gloss_lang` parameter, and the endpoint map.
+> call shoresh (and alim) — base URLs, the `gloss_lang` parameter, and the endpoint map.
 
 ---
 
@@ -108,8 +108,8 @@ SHORESH_DATA=./data uvicorn app:app --port 8080
 ```
 
 Building the clause vectors needs the corpus engine running — it lives in
-bcv-RAG (the former `bcv-corpus` service), run locally or pointed at a deployed
-bcv-RAG `/api`:
+alim (the former `bcv-corpus` service), run locally or pointed at a deployed
+alim `/api`:
 
 ```bash
 CORPUS_URL=http://localhost:8000 SHORESH_DATA=./data \
@@ -127,16 +127,16 @@ CORPUS_URL=http://localhost:8000 SHORESH_DATA=./data \
 | `CORPUS_URL` | — | the corpus engine URL for `/structure` proxy and clause builds |
 | `SHORESH_DATA` | `/data` | where the clause vectors live |
 
-## How it relates to bcv-RAG
+## How it relates to alim
 
-The two services are complementary. **[bcv-RAG](bcv-RAG.md)** handles broad
-retrieval and Q&A; **shoresh** owns the original-language detail. bcv-RAG calls
+The two services are complementary. **[alim](alim.md)** handles broad
+retrieval and Q&A; **shoresh** owns the original-language detail. alim calls
 shoresh to enrich citations with Hebrew/Greek words, to run the LXX-bridge and
 morphology strategies, and for clause search. shoresh in turn proxies a couple of
 structural endpoints (`/structure`) from the corpus engine via `CORPUS_URL`.
 
 Going forward the project is **"shoresh-first"**: original-language data and logic
-get first priority here, and bcv-RAG becomes a consumer via this API. See
+get first priority here, and alim becomes a consumer via this API. See
 **[ROADMAP.md](ROADMAP.md)** for the items slated to be built in shoresh
 (speaker/quotation index, semantic domains, Tanakh quotations in the NT, multilingual
 glosses).
@@ -144,7 +144,7 @@ glosses).
 ## Deployment
 
 Currently **self-hosted on Hetzner** with Docker Compose, co-hosted alongside
-bcv-RAG. The repo still ships a `Dockerfile` and `railway.toml` for portability.
+alim. The repo still ships a `Dockerfile` and `railway.toml` for portability.
 Clause vectors are pushed to the running volume via the `/upload` endpoint (or
 mounted directly when self-hosting).
 

@@ -41,8 +41,8 @@ from pathlib import Path
 import httpx
 
 # Historical reproduction only: this concluded ablation measured the spine
-# prefix against bcv-RAG's production Voyage stack. To re-run, put bcv-RAG on
-# PYTHONPATH so `indexer.embed` resolves (e.g. PYTHONPATH=.:../bcv-RAG).
+# prefix against alim's production Voyage stack. To re-run, put alim on
+# PYTHONPATH so `indexer.embed` resolves (e.g. PYTHONPATH=.:../alim).
 from indexer.embed import EMBEDDING_MODEL, PROVIDER, embed_texts
 from references import encode
 from spine.common import FILENUM

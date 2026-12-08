@@ -20,9 +20,9 @@ per-occurrence sense — anchored on the Hebrew, none of it imposed from English
 | # | script | in → out | notes |
 |---|---|---|---|
 | 1 | (lexeme-aligner project) | translations + alignments → the CC BY 4.0 `hebrew-word-senses` release | `occurrences.parquet` (key, book, chapter, verse, lexeme, sense) and `senses.tsv` (lexeme, strong, lemma, sense, label, count, share); no BHSA input |
-| 2 | `shoresh/macula/build_verse_senses.py` | release → `verse-senses.db` | `occ(key, lexeme, sense)`, `senses(lexeme, sense, label, n, share)`, `meta`; `/verse` shows a label only for lexemes with more than one sense |
-| 3 | `shoresh/macula/build_stem_senses.py` | `verse-senses.db` + the aligner's `rend` ids → `verse-senses-stem.db` | verbs that occur in two or more stems are re-split per (lexeme, stem); sense numbers stay unique per lexeme, so readers need no change (`sense_stem` table) |
-| 4 | `bcv-RAG/scripts/tag_lexeme_occurrences.py` | `lexeme-spine-macula.db` + `verse-senses.db` → `index.db` tags | `lexeme:hbo:6942`, `lexemestem:<id>.<stem>`, `lexemesense:<id>.<n>`, `lexemestemsense:<id>.<stem>.<n>`, `stem:<stem>`; pure inserts, idempotent, `--revert` removes them |
+| 2 | `datasets/macula/build_verse_senses.py` | release → `verse-senses.db` | `occ(key, lexeme, sense)`, `senses(lexeme, sense, label, n, share)`, `meta`; `/verse` shows a label only for lexemes with more than one sense |
+| 3 | `datasets/macula/build_stem_senses.py` | `verse-senses.db` + the aligner's `rend` ids → `verse-senses-stem.db` | verbs that occur in two or more stems are re-split per (lexeme, stem); sense numbers stay unique per lexeme, so readers need no change (`sense_stem` table) |
+| 4 | `alim/scripts/tag_lexeme_occurrences.py` | `lexeme-spine-macula.db` + `verse-senses.db` → `index.db` tags | `lexeme:hbo:6942`, `lexemestem:<id>.<stem>`, `lexemesense:<id>.<n>`, `lexemestemsense:<id>.<stem>.<n>`, `stem:<stem>`; pure inserts, idempotent, `--revert` removes them |
 
 Each step re-derives from the stored anchor (the token key), so improving a later step never forces
 re-doing an earlier one.
@@ -30,19 +30,19 @@ re-doing an earlier one.
 ## Regenerate
 
 ```bash
-cd shoresh
+cd datasets   # the workshop; with the Python environment of shoresh/
 python -m macula.build_verse_senses                # release → macula/verse-senses.db
 python -m macula.build_stem_senses                 # optional per-stem split → verse-senses-stem.db
-python3 ../bcv-RAG/scripts/tag_lexeme_occurrences.py [path/to/index.db]
+python3 ../alim/scripts/tag_lexeme_occurrences.py [path/to/index.db]
 ```
 
 Ship the sense database to the service data volume with `deploy/deploy-data.sh` (host
 `/opt/shoresh/data`, container `/data/verse-senses.db`); re-tag the serving `index.db` (no re-embed) and
-deploy bcv-rag + shoresh.
+deploy alim + shoresh.
 
 ## How it's surfaced
 
-- **bcv-RAG `morphology_concordance` MCP tool** — precise concordance by lexeme + stem + sense; the
+- **alim `morphology_concordance` MCP tool** — precise concordance by lexeme + stem + sense; the
   response lists the available senses so a caller can drill in.
 - **shoresh `/verse`** — each Hebrew word carries its sense (label only for lexemes with more than one).
 - **shoresh `/wordstudy` card** — per lexeme, per binyan, the senses with shares; `gloss_lang` localizes
@@ -54,7 +54,7 @@ deploy bcv-rag + shoresh.
   per-stem gloss and is multilingual; low-share sub-senses carry an English rendering label. The clusters are
   language-neutral, so localizing them is a re-label.
 - **Sense-correct synthesis.** The per-occurrence sense is in `verse-senses.db` and the index tags but is not
-  yet fed into bcv-RAG answer grounding.
+  yet fed into alim answer grounding.
 - **Aramaic and Greek.** Aramaic verbs have stems too (small tail); Greek has no binyanim, so its senses are single.
 
 ## Related

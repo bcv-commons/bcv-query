@@ -43,7 +43,7 @@ import vrsmap
 from interlinear import normalization
 from interlinear import serve as interlinear
 from interlinear.morphology import expand_grammar
-from macula import data as macula
+from macula_spine import read as macula
 from ratelimit import limiter
 from references import BOOK_NUMBERS, norm_strong
 

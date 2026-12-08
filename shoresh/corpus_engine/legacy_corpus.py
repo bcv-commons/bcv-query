@@ -4,7 +4,7 @@ Not imported by the service; kept for the offline build scripts and the BHSA-vs-
 Local corpus engine access (BHSA Hebrew + Nestle1904 Greek).
 
 The Context-Fabric engine now runs **in-process** in shoresh (relocated from
-bcv-RAG — see corpus_engine/). It reads the precompiled text-fabric corpus from a
+alim — see corpus_engine/). It reads the precompiled text-fabric corpus from a
 mounted volume at $HOME/text-fabric-data (provisioned at /opt/corpus-data on the
 host; see Dockerfile + compose). No network hop. Two views:
 

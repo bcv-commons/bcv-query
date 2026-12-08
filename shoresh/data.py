@@ -12,7 +12,7 @@ number, so two deterministic, $0 views fall out:
 Strong's is stored as a bare int in both DBs; language is disambiguated by
 book (OT books = Hebrew, NT books = Greek). Glosses come from the spine's
 `spine_glosses.tsv` — spine-scoped English glosses of both original languages
-(distinct from bcv-RAG's multilingual `resources/strongs_gloss.tsv`).
+(distinct from alim's multilingual `resources/strongs_gloss.tsv`).
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ import sqlite3
 from functools import lru_cache
 from pathlib import Path
 
+import stores
 from spine.common import FILENUM, to_modern_form
 from references import encode, decode, norm_strong as _norm_strong
 
@@ -46,7 +47,7 @@ GLOSS_TSV = HERE / "spine" / "spine_glosses.tsv"
 
 def _resources_dir() -> Path:
     """The shared `resources/` root — single source of truth, same convention as
-    bcv-RAG. `$BCV_RESOURCES_DIR` (set in the image to /app/resources, where the
+    alim. `$BCV_RESOURCES_DIR` (set in the image to /app/resources, where the
     repo-root resources/ is baked) wins; otherwise the repo-root resources/ of a
     dev checkout (shoresh is a sibling of resources/)."""
     env = os.environ.get("BCV_RESOURCES_DIR")
@@ -71,7 +72,7 @@ def _gloss_dir(src: str) -> Path:
     is keyed by `lex` (the value /words returns) with columns: lex, default, then one
     column per verbal stem (qal, nif, piel, …)."""
     if src == "hbo_lexeme":              # built tables (not in git): $WORD_GLOSSES_DIR, the data volume, the local build output, then resources/
-        for base in (os.environ.get("WORD_GLOSSES_DIR"), "/data/word_glosses", str(HERE / "macula" / "data" / "word_glosses")):
+        for base in (os.environ.get("WORD_GLOSSES_DIR"), "/data/word_glosses", stores.IMAGE / "data" / "word_glosses", stores.WORKSHOP / "data" / "word_glosses"):
             if base and (Path(base) / src).is_dir():
                 return Path(base) / src
     return _resources_dir() / "word_glosses" / src
@@ -1134,16 +1135,16 @@ def _macula_strong_code(raw: str | None) -> str | None:
     canonicalised, exactly as in the published lexeme-spine-macula.db."""
     if not raw:
         return None
-    from macula.build_spine_words import rollup_strong
+    from spine.common import rollup_strong
     return _strong_code("hbo", rollup_strong(raw, "hbo", _strong_equivalences()))
 
 
 def _macula_tokens(book: str, chapter: int, vrs: int) -> list[dict]:
     """MACULA Hebrew tokens of a verse (Hebrew numbering), text order. `wlang` (H/A) is present once macula-spine.db is rebuilt with it."""
-    from macula import data as macula_data
+    from macula_spine import read as macula_data
     if not macula_data._DB.exists():
         return []
-    # a private connection per call: macula.data._con() is one cached connection shared by every request
+    # a private connection per call: macula_spine.read._con() is one cached connection shared by every request
     con = sqlite3.connect(f"file:{macula_data._DB}?mode=ro", uri=True)
     try:
         have = {r[1] for r in con.execute("PRAGMA table_info(macula_words)")}
@@ -1157,10 +1158,7 @@ def _macula_tokens(book: str, chapter: int, vrs: int) -> list[dict]:
 
 
 def _verse_senses_path() -> Path | None:
-    for c in (os.environ.get("VERSE_SENSES_DB"), "/data/verse-senses.db", str(HERE / "macula" / "verse-senses.db")):
-        if c and Path(c).exists():
-            return Path(c)
-    return None
+    return stores.find("verse-senses.db", "VERSE_SENSES_DB")
 
 
 def _hebrew_senses(keys: list[str]) -> dict[str, str]:
@@ -1570,7 +1568,7 @@ def lxx_bridge(strong: str, limit: int = 50) -> dict:
 
     Previously this endpoint computed the H->G direction live, per request, via positional proximity
     over spine.db/lxx.db (guessing the nearest Greek content word per Hebrew occurrence) — noisier,
-    and never supported the G->H direction the docs/MCP tool already described. bcv-RAG's own query
+    and never supported the G->H direction the docs/MCP tool already described. alim's own query
     pipeline (lxx_expand.py) stopped relying on that live computation years ago in favor of this same
     curated table, read locally; this brings the public endpoint in line with it. Trade-off: the old
     per-pair `sample_refs` (example verses) and `hebrew_verses` count are dropped — nothing in-repo

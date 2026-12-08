@@ -13,7 +13,7 @@ Their replacements are tracked: `word_glosses/hbo_lexeme/` (BibleOL glosses, MIT
 `strongs_gloss.tsv` is built from `hbo_lexeme` (the Strong's number comes from the lexeme id), not from the BHSA lex -> Strong's bridge.
 
 ## Derived from GLAUx (CC BY-SA 4.0, share-alike; decision 2026-10-10)
-The Septuagint word store served by shoresh (`lxx-glaux.db`: `/verse` `lxx` words, `/word/G####`, `/lxx-lexeme`, bcv-rag passage-card `lxx` words) is built from
+The Septuagint word store served by shoresh (`lxx-glaux.db`: `/verse` `lxx` words, `/word/G####`, `/lxx-lexeme`, alim passage-card `lxx` words) is built from
 **GLAUx** (Alek Keersmaekers, KU Leuven, https://github.com/alekkeersmaekers/glaux; CC BY-SA 4.0), whose Septuagint texts come from el.wikisource (CC BY-SA 3.0) and whose
 Genesis annotation is Pedalion Trees (CC BY-SA 4.0). It replaces the CATSS/CCAT-based store, which was licensed for non-commercial use only. Data built from it is
 **CC BY-SA 4.0**; keep the attribution and the share-alike:

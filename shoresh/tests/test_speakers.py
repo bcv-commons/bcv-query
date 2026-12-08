@@ -1,6 +1,6 @@
-"""Speaker data (resources/speaker_quotations, built by bcv-RAG/scripts/build_speaker_quotations.py): word spans, the partial-verse
+"""Speaker data (resources/speaker_quotations, built by alim/scripts/build_speaker_quotations.py): word spans, the partial-verse
 flag, English verse numbering and the source/licence block on every speaker endpoint.
-  bcv-RAG/.venv/bin/python -m pytest shoresh/tests/test_speakers.py -q
+  alim/.venv/bin/python -m pytest shoresh/tests/test_speakers.py -q
 Skips when the TSV is absent or still the verse-only build."""
 import sys
 from pathlib import Path

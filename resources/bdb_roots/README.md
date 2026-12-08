@@ -28,6 +28,6 @@ project's own from-scratch Louvain clustering (45.1%), at meaningfully larger sc
 
 ## Rebuild
 ```bash
-cd shoresh && python -m macula.build_bdb_roots   # -> resources/bdb_roots/root_groups.tsv
+cd datasets && python -m macula.build_bdb_roots   # -> resources/bdb_roots/root_groups.tsv
 ```
 Fetch is pinned (`build_bdb_roots.py`'s `COMMIT`) — re-pin deliberately if OpenScriptures updates.

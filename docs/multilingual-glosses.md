@@ -3,7 +3,7 @@
 Maps Strong's numbers (Hebrew H-codes, Greek G-codes) to short glosses in **11
 languages**, with **per-binyan (verbal-stem) detail for Hebrew verbs**. These
 glosses are what let you search the Bible in any supported language: concept
-expansion (bcv-RAG Strategy 1) translates your query words into Strong's tags,
+expansion (alim Strategy 1) translates your query words into Strong's tags,
 and shoresh's `/words` vocab-trainer feed reads them directly.
 
 > **MACULA-keyed copy (NC exit step 2b).** The per-binyan BibleOL glosses (MIT) are also re-keyed on MACULA lexeme ids (`hbo:6942`, MACULA stem names) as `hbo_lexeme/<Language>.csv`, used by `/wordstudy` and `/lexeme` when `LEXEME_BASE=macula`. They are build output, not in git (`python -m macula.build_word_glosses_lexeme`, shipped to the data volume; see `deploy/README.md`). `/words` still reads the BHSA-keyed tables until the corpus moves.
@@ -53,7 +53,7 @@ Per-source provenance and license are recorded in
 ## Rebuilding
 
 ```bash
-python3 bcv-RAG/scripts/build_multilingual_glosses.py
+python3 alim/scripts/build_multilingual_glosses.py
 ```
 
 ## Where it's going

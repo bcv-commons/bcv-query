@@ -1,5 +1,5 @@
 """vrsmap.py: conversion between numbering schemes, built only on bibles' published .vrs shapes, maps, multi-verse relations and edition index.
-  bcv-RAG/.venv/bin/python -m pytest shoresh/tests/test_vrsmap.py -q
+  alim/.venv/bin/python -m pytest shoresh/tests/test_vrsmap.py -q
 Unit tests use small synthetic files in the published formats; the integration tests use the real cached files (shoresh/data/vrs) and skip without them."""
 import json
 import sys
@@ -119,7 +119,7 @@ class TestRealFiles:
         assert self.vm.scheme_for_language("en")["scheme"] == "eng"
 
 
-MACULA = SHORESH / "macula" / "macula-spine.db"
+MACULA = SHORESH.parent / "datasets" / "macula" / "macula-spine.db"
 
 
 @pytest.mark.skipif(not (HAVE_REAL and MACULA.exists()), reason="needs bibles' cached files and macula-spine.db")

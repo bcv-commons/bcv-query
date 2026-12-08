@@ -50,11 +50,11 @@ Parser spec: [../docs/spine-parser.md](../docs/spine-parser.md).
 
 ## Run
 
-Run from `bcv-RAG/` with `PYTHONPATH=.` (Python 3.11+ does not auto-add the
+Run from `alim/` with `PYTHONPATH=.` (Python 3.11+ does not auto-add the
 current dir to the import path):
 
 ```bash
-cd bcv-RAG
+cd alim
 PYTHONPATH=. python3 -m spine.parse           # build spine.db (Hebrew and Greek) — needs httpx
 PYTHONPATH=. python3 -m spine.parse --ot      # Hebrew only
 PYTHONPATH=. python3 -m spine.build_glosses   # build spine_glosses.tsv — needs httpx

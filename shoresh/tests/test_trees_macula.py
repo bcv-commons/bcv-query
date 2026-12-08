@@ -134,10 +134,10 @@ def test_bhsa_style_codes_map_both_ways():
     assert wm.STEM_CODE["niphal"] == "nif" and wm.STEM_NAME["hif"] == "hiphil" and wm.HBO_TENSE["wayyiqtol"] == "wayq"
 
 
-REAL = HERE / "macula" / "trees-macula.db"
+REAL = HERE.parent / "datasets" / "macula" / "trees-macula.db"
 
 
-@pytest.mark.skipif(not REAL.exists() or not (HERE / "macula" / "lexeme-spine-macula.db").exists(), reason="trees not built locally")
+@pytest.mark.skipif(not REAL.exists() or not (HERE.parent / "datasets" / "macula" / "lexeme-spine-macula.db").exists(), reason="trees not built locally")
 def test_real_trees_cover_the_text(monkeypatch):
     monkeypatch.delenv("TREES_DB", raising=False)
     monkeypatch.delenv("LEXEME_SPINE_DB", raising=False)
@@ -146,7 +146,7 @@ def test_real_trees_cover_the_text(monkeypatch):
     assert d["clauses"] and any(p["function"] == "Verb" for c in d["clauses"] for p in c["phrases"])
 
 
-@pytest.mark.skipif(not REAL.exists() or not (HERE / "macula" / "lexeme-spine-macula.db").exists(), reason="trees not built locally")
+@pytest.mark.skipif(not REAL.exists() or not (HERE.parent / "datasets" / "macula" / "lexeme-spine-macula.db").exists(), reason="trees not built locally")
 def test_search_marks_nested_words_and_head_only_drops_them(monkeypatch):
     monkeypatch.delenv("TREES_DB", raising=False)
     monkeypatch.delenv("LEXEME_SPINE_DB", raising=False)

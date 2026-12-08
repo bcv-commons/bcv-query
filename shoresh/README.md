@@ -35,7 +35,7 @@ All under the service root. Deterministic endpoints have no external dependency.
 | `GET /search?enrich=true` | Add word-level breakdown per search result | $0 |
 
 `/tw` reads the shared **`resources/strongs_tw.tsv`** (built by
-`bcv-RAG/scripts/build_strongs_tw.py`). In a dev checkout it's found at the repo
+`alim/scripts/build_strongs_tw.py`). In a dev checkout it's found at the repo
 root automatically. For a deployed image, sync it into shoresh's build context
 first (shoresh builds from `shoresh/` only) — e.g. `cp resources/strongs_tw.tsv
 shoresh/data/` before `docker build`, or set `STRONGS_TW_TSV` to its path.
@@ -54,9 +54,9 @@ Switching: change env var → rebuild clause vectors → upload → redeploy.
 ## Build clause vectors
 
 ```bash
-# start the corpus engine: it lives in bcv-RAG (the former bcv-corpus service,
+# start the corpus engine: it lives in alim (the former bcv-corpus service,
 # now its /api/passage + /api/context routes)
-cd bcv-RAG && uvicorn server.app:app --port 8000
+cd alim && uvicorn server.app:app --port 8000
 
 # build (in another terminal)
 cd shoresh
@@ -92,8 +92,8 @@ curl -X POST "$HOST/upload/clauses_hbo.sqlite?secret=$SECRET" --data-binary @dat
 | `SHORESH_DATA` | `/data` | Clause vector directory |
 | `SHORESH_FILES_BASE` | — | Base URL advertised by `GET /files` (e.g. `https://files.qombi.com`); default: the host the client used |
 | `SHORESH_FILES_LIMIT` | `8/hour` | Per-IP limit on `GET /files/{name}` |
-| `TREES_DB` | `/data/trees-macula.db`, `/data/public/…`, then `macula/` | The tree database |
-| `LEXEME_SPINE_DB`, `VERSE_SENSES_DB` | `/data/<name>`, `/data/public/<name>`, then `macula/` | The two MACULA lexeme databases |
+| `TREES_DB` | `/data/trees-macula.db`, `/data/public/…`, then `macula/` in the image, then `../datasets/macula/` in a checkout | The tree database |
+| `LEXEME_SPINE_DB`, `VERSE_SENSES_DB` | `/data/<name>`, `/data/public/<name>`, then `macula/` in the image, then `../datasets/macula/` in a checkout | The two MACULA lexeme databases |
 | `WORD_GLOSSES_DIR` | `/data/word_glosses` | Where the built `hbo_lexeme/<Language>.csv` tables are read from (MACULA-keyed BibleOL glosses; build output, not in git: `python -m macula.build_word_glosses_lexeme`, ship with `deploy/deploy-data.sh`); then `macula/data/word_glosses` |
 | `VERSIFICATION_MAP_DIR` | `/data/vrs` | Where bibles' published versification files (`index.json`, `<scheme>.vrs`, `<scheme>-to-eng*.json`) are read from; fetched from the CDN when missing and revalidated by ETag at most daily (only changed files are downloaded) |
 | `VERSIFICATION_BASE` | `https://cdn.bibel.wiki` | The CDN those files come from |
@@ -103,7 +103,7 @@ curl -X POST "$HOST/upload/clauses_hbo.sqlite?secret=$SECRET" --data-binary @dat
 ```bash
 pip install -r requirements.txt          # default (no torch)
 pip install -r requirements-berel.txt    # opt-in for BEREL/SPhilBERTa
-pip install -r requirements-macula.txt   # opt-in for macula/ build scripts (networkx, pyarrow)
+pip install -r requirements-macula.txt   # opt-in for the build scripts in ../datasets/macula (networkx, pyarrow)
 python -m spine.parse && python -m lxx.build_glaux   # spine.db; lxx/data/lxx-glaux.db (ship it to /data)
 SHORESH_DATA=./data uvicorn app:app --port 8080
 ```

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Generic native build + compose deploy for bcv-query services.
+# Generic native build + compose deploy for geza services.
 #
 # Host-agnostic: this script holds only generic build/deploy LOGIC. Everything
 # host-specific lives outside git —
@@ -12,7 +12,7 @@
 # the service via its docker compose stack. Works on any host that has docker +
 # compose and a checkout of this repo.
 #
-#   deploy/deploy.sh <bcv-rag|shoresh> [--no-pull] [--base] [--rollback]
+#   deploy/deploy.sh <alim|shoresh> [--no-pull] [--base] [--rollback]
 #     --no-pull   skip `git pull` (deploy the current working tree, e.g. a test)
 #     --base      force-rebuild shoresh-base (do this when requirements*.txt or
 #                 the spine/ or lxx/ packages change; otherwise it's reused)
@@ -28,7 +28,7 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SVC="${1:?usage: deploy.sh <bcv-rag|shoresh> [--no-pull] [--base]}"; shift || true
+SVC="${1:?usage: deploy.sh <alim|shoresh> [--no-pull] [--base]}"; shift || true
 
 NO_PULL=0; FORCE_BASE=0; ROLLBACK=0
 for a in "$@"; do
@@ -83,16 +83,17 @@ if [ "$NO_PULL" = 0 ] && [ -d "$REPO/.git" ]; then
 fi
 
 case "$SVC" in
-  bcv-rag)
-    : "${BCV_RAG_STACK:?set BCV_RAG_STACK in deploy.local.env}"
-    IMAGE="${BCV_RAG_IMAGE:-bcv-commons/bcv-rag:latest}"
-    STACK="$BCV_RAG_STACK"
+  alim)
+    ALIM_STACK="${ALIM_STACK:-${BCV_RAG_STACK:-}}"          # BCV_RAG_STACK: the name before 2026-12-08
+    : "${ALIM_STACK:?set ALIM_STACK in deploy.local.env}"
+    IMAGE="${ALIM_IMAGE:-bcv-commons/alim:latest}"
+    STACK="$ALIM_STACK"
     if [ "$ROLLBACK" = 1 ]; then
       docker tag "${IMAGE%:*}:previous" "$IMAGE"
     else
       keep_previous "$IMAGE"
       echo "→ build $IMAGE (context: repo root)"
-      docker build -f "$REPO/bcv-RAG/Dockerfile" -t "$IMAGE" "$REPO"
+      docker build -f "$REPO/alim/Dockerfile" -t "$IMAGE" "$REPO"
     fi
     echo "→ recreate via compose at $STACK"
     compose "$STACK" up -d --force-recreate
@@ -124,7 +125,7 @@ case "$SVC" in
     compose "$SHORESH_STACK" up -d --force-recreate
     ;;
 
-  *) echo "unknown service: $SVC (expected bcv-rag|shoresh)" >&2; exit 2 ;;
+  *) echo "unknown service: $SVC (expected alim|shoresh)" >&2; exit 2 ;;
 esac
 
 verify_or_rollback "$IMAGE" "$STACK"

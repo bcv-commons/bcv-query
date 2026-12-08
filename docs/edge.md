@@ -8,7 +8,7 @@ app-level auth/rate-limit that complements it.
 Current topology (Caddy, `/etc/caddy/Caddyfile`):
 
 ```
-bcv-query.qombi.com  → localhost:8081   (bcv-RAG, incl. /mcp)
+bcv-query.qombi.com  → localhost:8081   (alim, incl. /mcp)
 shoresh.qombi.com    → localhost:8080   (shoresh)
 ```
 
@@ -18,12 +18,12 @@ shoresh publishes `0.0.0.0:8080`. Two things matter here:
 
 - **External `:8080` is already blocked by the Hetzner cloud firewall** (per the compose
   comment). Verify that firewall rule exists — it's the actual control.
-- **Do NOT loopback-bind it** (`127.0.0.1:8080:8080`). Tested and reverted: bcv-RAG reaches
+- **Do NOT loopback-bind it** (`127.0.0.1:8080:8080`). Tested and reverted: alim reaches
   shoresh via `SHORESH_URL=http://host.docker.internal:8080` (the docker **bridge gateway**,
-  not loopback), so a loopback bind cuts the private bcv-RAG→shoresh path.
+  not loopback), so a loopback bind cuts the private alim→shoresh path.
 
 The clean way to take shoresh off the host port entirely (so the firewall isn't the only
-guard) is to put **bcv-RAG and shoresh on a shared docker network** and switch `SHORESH_URL`
+guard) is to put **alim and shoresh on a shared docker network** and switch `SHORESH_URL`
 to service DNS (`http://shoresh:8080`); then the published `:8080` can be dropped. That's a
 compose change across both stacks — worth doing, but out of scope for a quick hardening pass.
 
@@ -77,7 +77,7 @@ absorbs it upstream and adds a WAF + edge rate limiting without an `xcaddy` rebu
 
 | Layer | Does | Owner |
 |---|---|---|
-| App (bcv-RAG) | API-key registration gate + per-key/IP rate limit (`server/gate.py`) | code (shipped) |
+| App (alim) | API-key registration gate + per-key/IP rate limit (`server/gate.py`) | code (shipped) |
 | Caddy | TLS, routing, body-size limits, security headers | this doc |
 | Cloudflare | DDoS/volumetric, WAF, edge rate limiting, bot filtering | ops (checklist above) |
 | Provider caps | OpenAI / Cloudflare **spend ceilings + alerts** — the financial backstop | ops (dashboard) |

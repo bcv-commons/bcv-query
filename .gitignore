@@ -30,7 +30,7 @@ htmlcov/
 # === Environment / secrets ===
 .env
 
-# === Node (legacy, bcv-RAG) ===
+# === Node (legacy, alim) ===
 node_modules/
 .wrangler/
 .dev.vars
@@ -42,9 +42,9 @@ node_modules/
 .agents/
 claude_desktop_config.json
 
-# === bcv-RAG: generated data (re-derivable) ===
-bcv-RAG/examples/
-bcv-RAG/ingest/_staging/
+# === alim: generated data (re-derivable) ===
+alim/examples/
+alim/ingest/_staging/
 # aligned_lex_hf: bcv-commons/lexeme-alignments (HF) ingest, ~924 languages (scripts/build_aligned_lex_hf.py)
 # — too large to commit (~2GB at the existing aligned_lex/ per-language rate); re-derivable, pinned
 # to whatever's published on HF at ingest time. Contrast with resources/aligned_lex/ (~10 languages,
@@ -53,13 +53,13 @@ resources/aligned_lex_hf/
 # languages.db builder: downloaded source cache + the built .db (re-derivable; .tsv stay tracked)
 resources/languages/_raw/
 resources/languages/*.db
-bcv-RAG/indexer/*.db
-bcv-RAG/indexer/*.db-*
-bcv-RAG/index.db
-bcv-RAG/index.db-*
-bcv-RAG/tools/output/
-bcv-RAG/eval/runs/*.json
-bcv-RAG/temp/
+alim/indexer/*.db
+alim/indexer/*.db-*
+alim/index.db
+alim/index.db-*
+alim/tools/output/
+alim/eval/runs/*.json
+alim/temp/
 
 # === strongs: standalone dataset, generated + PUBLISHED externally ===
 # (Hugging Face / data repo bcv-data/strongs). NOT consumed by the services, so
@@ -84,7 +84,7 @@ temp-src/
 out/
 
 # === Bible sources — USJ reference snapshot (kept locally, not committed) ===
-# The live pipeline writes USJ to bcv-RAG/ingest/_staging/ (also ignored)
+# The live pipeline writes USJ to alim/ingest/_staging/ (also ignored)
 # via `python -m ingest.aligned_usfm`.
 sources/
 
@@ -100,30 +100,30 @@ shoresh/lxx/lxx.db
 shoresh/lxx/lxx.db-*
 
 # MACULA: parsed per-token semantics db (re-derivable via macula.parse)
-shoresh/macula/macula-spine.db
-shoresh/macula/macula-spine.db-*
+datasets/macula/macula-spine.db
+datasets/macula/macula-spine.db-*
 # MACULA: lexeme-anchored spine export (re-derivable via macula.build_spine_words; data-contract §1)
-shoresh/macula/lexeme-spine.db
-shoresh/macula/lexeme-spine-macula.db
+datasets/macula/lexeme-spine.db
+datasets/macula/lexeme-spine-macula.db
 # RP2018: second, independently-sourced Greek spine (re-derivable via macula.build_rp_spine)
-shoresh/macula/rp2018-spine.db
-shoresh/macula/rp2018-spine.db-*
+datasets/macula/rp2018-spine.db
+datasets/macula/rp2018-spine.db-*
 # TR: third, independently-sourced Greek spine (re-derivable via macula.build_tr_spine)
-shoresh/macula/tr-textus-receptus-spine.db
-shoresh/macula/tr-textus-receptus-spine.db-*
+datasets/macula/tr-textus-receptus-spine.db
+datasets/macula/tr-textus-receptus-spine.db-*
 # lowfat: MACULA Hebrew lowfat-XML extraction (re-derivable via macula.parse_lowfat_hbo) + its
 # scratch git checkout (~400MB, fetched on demand, never committed)
-shoresh/macula/lowfat-hbo.db
-shoresh/macula/.lowfat-src/
-shoresh/macula/.lowfat-src-grc/
-shoresh/macula/trees-macula.db
-shoresh/macula/verse-senses-stem*.db
-shoresh/macula/data/rendering_senses_*/
+datasets/macula/lowfat-hbo.db
+datasets/macula/.lowfat-src/
+datasets/macula/.lowfat-src-grc/
+datasets/macula/trees-macula.db
+datasets/macula/verse-senses-stem*.db
+datasets/macula/data/rendering_senses_*/
 
 # interlinear: downloaded gbt/study-app source + built dbs (all re-derivable via interlinear.fetch +
 # .build_hebrew_greek / .build_gloss — see shoresh/interlinear/README.md)
 shoresh/interlinear/data/
-shoresh/macula/lexeme-spine.db-*
+datasets/macula/lexeme-spine.db-*
 
 # clause vectors (built at runtime onto the /data volume; local: SHORESH_DATA)
 shoresh/data/
@@ -132,7 +132,7 @@ shoresh/**/clauses_*.sqlite
 
 # per-host deploy config (paths only, no secrets) — the .example IS tracked
 deploy/deploy.local.env
-bcv-RAG/data/
+alim/data/
 resources/occurrences/*.db
 resources/occurrences/*.npz
 resources/hbo.db
@@ -141,8 +141,8 @@ resources/hbo.db-*
 # === aligner: experiment artifacts (promoted to resources/ only after the benchmark gate) ===
 aligner/out/
 # MACULA: BHSA↔MACULA occurrence bridge (re-derivable via macula.build_bridge)
-shoresh/macula/bhsa-macula-bridge.db
-shoresh/macula/bhsa-macula-bridge.db-*
+datasets/macula/bhsa-macula-bridge.db
+datasets/macula/bhsa-macula-bridge.db-*
 # semantic_neighbors: CC0 derived pack — bulk/volatile outputs regenerable + published to HF instead
 # of committed (rebuilt wholesale on every signal change, terrible git diffs at 30k+ lines); manifest
 # + README stay committed, same pattern as prior_pack/proper_nouns below. The upstream INPUT datasets
@@ -163,59 +163,59 @@ resources/prior_nt_lex/*.parquet
 # prior_pack: language-independent leverage bundle (regenerable); manifest+README committed
 resources/prior_pack/*.parquet
 # proper_nouns: N1 name lexicon, one file per language (~930, ~54MB total since aligned_lex_hf
-# started feeding it) — regenerable via shoresh/macula/build_proper_nouns.py, published to HF
+# started feeding it) — regenerable via datasets/macula/build_proper_nouns.py, published to HF
 # (bcv-commons); manifest/README stay committed, same pattern as prior_pack above.
 resources/proper_nouns/*.tsv
 shoresh/versification/data/
 # bdb_roots: cached pinned fetch of OpenScriptures/HebrewLexicon's LexicalIndex.xml (re-derivable via
-# shoresh/macula/build_bdb_roots.py); the derived resources/bdb_roots/root_groups.tsv stays committed.
-shoresh/macula/data/LexicalIndex.xml
-shoresh/macula/data/hebrew_synsets.xml
-shoresh/macula/data/kaikki_hebrew.jsonl
-shoresh/macula/data/sefer_hashorashim_entries.jsonl
+# datasets/macula/build_bdb_roots.py); the derived resources/bdb_roots/root_groups.tsv stays committed.
+datasets/macula/data/LexicalIndex.xml
+datasets/macula/data/hebrew_synsets.xml
+datasets/macula/data/kaikki_hebrew.jsonl
+datasets/macula/data/sefer_hashorashim_entries.jsonl
 # usability scorecard outputs; the P0 snapshot holds SDBH labels and must stay local
-shoresh/macula/data/usability/
-shoresh/macula/data/clause-layout/
-shoresh/macula/data/speaker-layer/
-shoresh/macula/data/clause-layout-profiles/
+datasets/macula/data/usability/
+datasets/macula/data/clause-layout/
+datasets/macula/data/speaker-layer/
+datasets/macula/data/clause-layout-profiles/
 # clause tagger trained on MACULA Hebrew (macula.clause_tagger): training data, checkpoints, predictions
-shoresh/macula/data/clause-tagger/
-shoresh/macula/data/nt-clause-layout/
-shoresh/macula/data/helloao/
-shoresh/macula/data/alignments-by-id-*/
-shoresh/macula/data/compact-alignments-*/
-shoresh/macula/data/hebrew-nt-bridge/
-shoresh/macula/data/hebrew-word-concepts-model-*/
-shoresh/macula/data/greek-nt-concepts/
-shoresh/macula/data/nt-rend/
-shoresh/macula/data/nt-rend-fetch.log
-shoresh/macula/data/uhb/
-shoresh/macula/data/bhsa_free/
-shoresh/macula/data/hf_cards/
-shoresh/macula/data/oshb_wlc/
-shoresh/macula/data/settings/
-shoresh/macula/data/rendering_senses/
-shoresh/macula/data/spanish_gloss_fix*.jsonl
-shoresh/macula/data/menahem_*.log
-shoresh/macula/data/ubs_open/
-shoresh/macula/data/metzudat_zion_chapters.jsonl
-shoresh/macula/data/malbim_beur_hamilot_chapters.jsonl
-shoresh/macula/data/malbim_torah_chapters.jsonl
-shoresh/macula/data/compact_renderings_*.pkl
-shoresh/macula/data/rend_renderings*.pkl
-shoresh/macula/data/rend_sim*/
-shoresh/macula/data/public/
-shoresh/macula/data/mahberet_menahem_letters.jsonl
-shoresh/macula/data/malbim_commentary_chapters.jsonl
-shoresh/macula/data/malbim_commentary_fetch.log
-shoresh/macula/data/malbim_leviticus_*
-shoresh/macula/data/anchor_misses/
+datasets/macula/data/clause-tagger/
+datasets/macula/data/nt-clause-layout/
+datasets/macula/data/helloao/
+datasets/macula/data/alignments-by-id-*/
+datasets/macula/data/compact-alignments-*/
+datasets/macula/data/hebrew-nt-bridge/
+datasets/macula/data/hebrew-word-concepts-model-*/
+datasets/macula/data/greek-nt-concepts/
+datasets/macula/data/nt-rend/
+datasets/macula/data/nt-rend-fetch.log
+datasets/macula/data/uhb/
+datasets/macula/data/bhsa_free/
+datasets/macula/data/hf_cards/
+datasets/macula/data/oshb_wlc/
+datasets/macula/data/settings/
+datasets/macula/data/rendering_senses/
+datasets/macula/data/spanish_gloss_fix*.jsonl
+datasets/macula/data/menahem_*.log
+datasets/macula/data/ubs_open/
+datasets/macula/data/metzudat_zion_chapters.jsonl
+datasets/macula/data/malbim_beur_hamilot_chapters.jsonl
+datasets/macula/data/malbim_torah_chapters.jsonl
+datasets/macula/data/compact_renderings_*.pkl
+datasets/macula/data/rend_renderings*.pkl
+datasets/macula/data/rend_sim*/
+datasets/macula/data/public/
+datasets/macula/data/mahberet_menahem_letters.jsonl
+datasets/macula/data/malbim_commentary_chapters.jsonl
+datasets/macula/data/malbim_commentary_fetch.log
+datasets/macula/data/malbim_leviticus_*
+datasets/macula/data/anchor_misses/
 # sefer_hashorashim: candidate pairs, pre-LLM-verification — intermediate, not a final dataset
 resources/sefer_hashorashim/candidate_pairs.tsv
 # hbo_lex_export.tsv: publish-ready export of senses/hbo_lex.tsv, regenerable via
 # build_hbo_lex_export.py, published to HF (bcv-commons/hebrew-word-senses)
 resources/senses/hbo_lex_export.tsv
-shoresh/macula/_fetch_dictalm_cuda.py
+datasets/macula/_fetch_dictalm_cuda.py
 # dictalm_calibration_*: DictaLM-3.0-1.7B local-model calibration output (internal-scripts/
 # calibrate_dictalm.py). Calibration concluded negative for both tasks tested (see
 # internal-docs/phase-c-instrument-calibration-plan.md) -- kept on disk for reference, not published.
@@ -227,13 +227,13 @@ resources/bhsa_structural/
 resources/syntax_profiles/
 resources/parallelism/parallelism_pairs.local.tsv
 
-# per-occurrence senses for /verse (built by shoresh/macula/build_verse_senses.py, shipped to the data volume)
-shoresh/macula/verse-senses.db
-shoresh/macula/data/lex_to_lexeme.tsv
-shoresh/macula/data/word_glosses/
-shoresh/macula/data/stem_senses_cache.pkl
+# per-occurrence senses for /verse (built by datasets/macula/build_verse_senses.py, shipped to the data volume)
+datasets/macula/verse-senses.db
+datasets/macula/data/lex_to_lexeme.tsv
+datasets/macula/data/word_glosses/
+datasets/macula/data/stem_senses_cache.pkl
 # pre-exit (BHSA-derived) neighbour files, kept locally only
-shoresh/macula/data/pre_exit_neighbors/
+datasets/macula/data/pre_exit_neighbors/
 
 # BHSA-keyed files (NC exit option 3, 2026-10-09): local build inputs only, never published. The tracked, MACULA-keyed source of the Hebrew
 # glosses is resources/word_glosses/hbo_lexeme/ (MIT glosses on MACULA lexeme ids). They remain in git history.
@@ -248,45 +248,45 @@ resources/lexicons/heb_en.csv
 doc-bak/
 
 # passage facts: pinned downloads (unfoldingWord v91, MAM, UBS, BSB); re-derivable
-shoresh/macula/.cache/
+datasets/macula/.cache/
 # wave 0 builds (development-phase plan 2026-11-13); outputs local until a release
-shoresh/macula/data/word-senses-ubs/
-shoresh/macula/data/translation-notes/
-shoresh/macula/data/clause-args/
-shoresh/macula/data/entities/
-shoresh/macula/data/clause-keys/
-shoresh/macula/data/hebrew-nt-morph/
-shoresh/macula/data/hebrew-nt-facts/
-shoresh/macula/data/hebrew-nt-part-links/
-shoresh/macula/data/workbench/
-shoresh/macula/data/arg-roles-candidates/
-shoresh/macula/data/clause-columns/
-shoresh/macula/data/arg-roles/
-shoresh/macula/data/we-votes/
-shoresh/macula/data/we-layer/
-shoresh/macula/data/reference-status/
-shoresh/macula/data/implicit-args/
-shoresh/macula/data/quote-frames/
-shoresh/macula/data/connectives/
-shoresh/macula/data/coordination/
-shoresh/macula/data/word-context/
-shoresh/macula/data/time-aspect/
-shoresh/macula/data/clause-extras/
-shoresh/macula/data/addressees/
-shoresh/macula/data/aramaic-cognates/
-shoresh/macula/data/aramaic-equivalents/
-shoresh/macula/data/HebrewStrong-*.xml
-shoresh/macula/data/openscriptures-hebrewlexicon-*/
-shoresh/macula/data/noun-relations/
-shoresh/macula/data/bridge-corpus/
+datasets/macula/data/word-senses-ubs/
+datasets/macula/data/translation-notes/
+datasets/macula/data/clause-args/
+datasets/macula/data/entities/
+datasets/macula/data/clause-keys/
+datasets/macula/data/hebrew-nt-morph/
+datasets/macula/data/hebrew-nt-facts/
+datasets/macula/data/hebrew-nt-part-links/
+datasets/macula/data/workbench/
+datasets/macula/data/arg-roles-candidates/
+datasets/macula/data/clause-columns/
+datasets/macula/data/arg-roles/
+datasets/macula/data/we-votes/
+datasets/macula/data/we-layer/
+datasets/macula/data/reference-status/
+datasets/macula/data/implicit-args/
+datasets/macula/data/quote-frames/
+datasets/macula/data/connectives/
+datasets/macula/data/coordination/
+datasets/macula/data/word-context/
+datasets/macula/data/time-aspect/
+datasets/macula/data/clause-extras/
+datasets/macula/data/addressees/
+datasets/macula/data/aramaic-cognates/
+datasets/macula/data/aramaic-equivalents/
+datasets/macula/data/HebrewStrong-*.xml
+datasets/macula/data/openscriptures-hebrewlexicon-*/
+datasets/macula/data/noun-relations/
+datasets/macula/data/bridge-corpus/
 
 # research handover packets copied in for intake (data published from here; the packets live in make-tanakh-research)
-shoresh/macula/data/handover/
-shoresh/macula/data/bridge-candidates/
-shoresh/macula/data/vector-store/
-shoresh/macula/data/source-ontology/
-shoresh/macula/data/clauses-similar/
-shoresh/macula/data/vector-store-build.log
+datasets/macula/data/handover/
+datasets/macula/data/bridge-candidates/
+datasets/macula/data/vector-store/
+datasets/macula/data/source-ontology/
+datasets/macula/data/clauses-similar/
+datasets/macula/data/vector-store-build.log
 
 # The target-language workbench: experimental, not part of the service; it gets a repository of its own (decided 2026-11-19)
 shoresh/workbench/
@@ -295,9 +295,13 @@ shoresh/requirements-workbench.txt
 shoresh/ds
 
 # MACULA node-format trees (heads per group) and the source-examples builds: fetched or built, not tracked
-shoresh/macula/data/macula-nodes/
-shoresh/macula/data/source-examples/
-shoresh/macula/data/hebrew-levels/
+datasets/macula/data/macula-nodes/
+datasets/macula/data/source-examples/
+datasets/macula/data/hebrew-levels/
 
-# all of shoresh/macula/data is build output and downloads; nothing in it is tracked (the per-folder lines above stay as history)
-shoresh/macula/data/
+# all of datasets/macula/data is build output and downloads; nothing in it is tracked (the per-folder lines above stay as history)
+datasets/macula/data/
+
+# local links at the old places of the workshop and of alim (2026-12-08), so that older scripts and neighbouring checkouts still find them
+/shoresh/macula
+/bcv-RAG

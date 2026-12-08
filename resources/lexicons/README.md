@@ -8,7 +8,7 @@ Per-binyan English glosses for BHSA Hebrew lexemes: columns `Occurrences, lex,
 Lexeme, Transliterated, None, Qal, Nifal, Piel, Pual, Hitpael, Hifil, Hofal,
 Hishtafal, Passive Qal, Etpaal, Nitpael, Hotpaal, Tifal, Hitpoal, Poal, Poel`.
 
-**Used by** `bcv-RAG/scripts/build_perstem_glosses_llm.py` as the per-stem *template*
+**Used by** `alim/scripts/build_perstem_glosses_llm.py` as the per-stem *template*
 (which lexeme×stem cells exist, + transliteration + English reference gloss) when
 generating a new language's per-binyan glosses.
 

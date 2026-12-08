@@ -1,14 +1,14 @@
 # resources/
 
-Shared, **Strong's/BCVW-keyed** data resources consumed by **bcv-RAG** and
+Shared, **Strong's/BCVW-keyed** data resources consumed by **alim** and
 **shoresh** (and reusable by other projects). This is the repo-root home created
 in Phase 0.
 
 ## How it's resolved
-- **Runtime:** `bcv-RAG/resource_paths.py` → `$BCV_RESOURCES_DIR` if set, else it
+- **Runtime:** `alim/resource_paths.py` → `$BCV_RESOURCES_DIR` if set, else it
   walks up to the nearest `resources/` (depth-independent — no fixed paths).
 - **Docker image:** the build context is the **repo root**
-  (`docker build -f bcv-RAG/Dockerfile .`); this dir is COPYed to `/app/resources`
+  (`docker build -f alim/Dockerfile .`); this dir is COPYed to `/app/resources`
   and pinned by `ENV BCV_RESOURCES_DIR=/app/resources`.
 
 ## Conventions
@@ -19,7 +19,7 @@ in Phase 0.
   `eng`, `spa`, `arb`, `cmn-Hant`, … (file names + in-data `lang` values). Matches
   the Bible-data ecosystem and scales past 2-letter codes; new languages use their
   639-3 code. The runtime accepts legacy 2-letter input (`en`→`eng`) and emits the
-  short form (`eng`→`en`) for the web/Hugging Face. Helper: `bcv-RAG/lang.py`.
+  short form (`eng`→`en`) for the web/Hugging Face. Helper: `alim/lang.py`.
 - **Licenses:** CC-BY and CC-BY-SA, attribute; no non-commercial data since 2026-10-10 (see `LICENSES.md`).
 
 ## Contents
@@ -55,7 +55,7 @@ in Phase 0.
 | `occurrences/` | **gitignored build artifact** — per-occurrence lex/stem/sense sidecar + Hebrew-context embeddings (regenerable; feeds `senses/hbo_lex.tsv`) — see its README | — |
 
 Build-only intermediates (`strong_lemma.tsv`, `concepts/forms/tw_links.tsv`,
-`glosses_overview.tsv`) intentionally stay in `bcv-RAG/` — they are **git-tracked
+`glosses_overview.tsv`) intentionally stay in `alim/` — they are **git-tracked
 but not baked into the image** (the Dockerfile does not COPY them, and they're
 not part of the published `strongs/` dataset). They're kept under version control
 so a clone has the build-chain inputs without regenerating the whole pipeline;
@@ -63,6 +63,6 @@ they are read only by build scripts at build time, never at runtime.
 
 **`strongs/`** is different from the above: it's the **standalone published
 dataset** (Strong's→words, provenance-marked), **not** consumed by the services.
-Its data files are git-ignored and re-derivable (`bcv-RAG/scripts/build_strongs_words*.py`);
+Its data files are git-ignored and re-derivable (`alim/scripts/build_strongs_words*.py`);
 only the card (`strongs/README.md`) + `LICENSE` are tracked. Published at
 **bcv-commons/strongs** (Hugging Face + GitHub) — see its README.

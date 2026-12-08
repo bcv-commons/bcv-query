@@ -5,8 +5,8 @@ spine/data/
 lxx/lxx.db
 lxx/lxx.db-*
 lxx/data/
-macula/macula-spine.db
-macula/macula-spine.db-*
+# a local link to the workshop (datasets/macula); in the image macula/ holds only macula-spine.db, built there
+macula
 
 # clause vectors live on the /data volume, never in the image
 data/

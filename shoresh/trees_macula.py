@@ -12,12 +12,12 @@ Every function opens its own read-only connection.
 """
 from __future__ import annotations
 
-import os
 import re
 import sqlite3
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+import stores
+
 
 # role -> readable label (the Greek labels, plus MACULA Hebrew's `pp`)
 ROLE_LABELS = {"s": "Subject", "o": "Object", "o2": "Object2", "io": "IndirectObject", "p": "Predicate", "v": "Verb", "vc": "VerbCopula",
@@ -48,15 +48,8 @@ _USFM_TO_HEBREW_NAME = {v: k for k, v in _HEBREW_NAME_TO_USFM.items()}
 _CORPUS = {"hbo": "hebrew", "grc": "greek"}
 
 
-def _first(env: str, name: str) -> Path | None:
-    for c in (os.environ.get(env), f"/data/{name}", f"/data/public/{name}", str(HERE / "macula" / name)):
-        if c and Path(c).exists():
-            return Path(c)
-    return None
-
-
 def trees_path() -> Path | None:
-    return _first("TREES_DB", "trees-macula.db")
+    return stores.find("trees-macula.db", "TREES_DB")
 
 
 def available() -> bool:

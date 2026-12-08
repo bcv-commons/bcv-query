@@ -1,7 +1,7 @@
 """Licence register: where each route's data comes from and under which licence (served at /licenses).
 
 The facts are data: the sources with licence and attribution, and the code's licence, in resources/licenses/sources.json
-(shared with bcv-rag); this service's routes -> source ids in licenses.json next to this file. This module only reads and
+(shared with alim); this service's routes -> source ids in licenses.json next to this file. This module only reads and
 matches them. tests/test_licenses.py fails when a route has no entry, so a new
 endpoint cannot ship without saying what it serves."""
 from __future__ import annotations

@@ -1,7 +1,7 @@
 # Passage facts
 
 Who is heard in a passage, what kind of speech it is, and how the text is set (song, poetic lines, prose), as facts tied to exact
-words of the Hebrew and Greek text, each with its source. Built by `shoresh/macula/build_passage_facts.py`:
+words of the Hebrew and Greek text, each with its source. Built by `datasets/macula/build_passage_facts.py`:
 
     python -m macula.build_passage_facts --books EXO LUK --out DIR [--licence by-sa|by] [--update-codes] [--greek-layout PACKAGE]
 

@@ -12,7 +12,7 @@ Two layers live here:
 | `hbo.tsv`, `grc.tsv` | **Strong's** | per-Strong's sense inventory from the **UBS open release** (rebuilt 2026-10) |
 | `hbo_lex.tsv` | **BHSA lex + stem** (LOCAL ONLY since 2026-10-09, git-ignored; replaced by the MACULA `hebrew-word-senses`) | newer Hebrew sense layer, derived from Hebrew **context** — binyan-aware, splits the homographs Strong's conflates |
 
-> **Licensing.** `hbo.tsv` / `grc.tsv` are built by `shoresh/macula/build_ubs_open.py` from the UBS
+> **Licensing.** `hbo.tsv` / `grc.tsv` are built by `datasets/macula/build_ubs_open.py` from the UBS
 > Dictionary of Biblical Hebrew and the UBS Dictionary of the Greek New Testament (© United Bible
 > Societies 2023, **CC BY-SA 4.0**, github.com/ubsicap/ubs-open-license @ `33dcc8c`): one row per
 > dictionary sense, `sense` = its order in the entry, `gloss` = its first English gloss, `count` = the
@@ -42,7 +42,7 @@ Schema — `lex  stem  sense  gloss  count  share`:
 - `sense` = sense number within (lex, stem); `gloss` = representative label.
 - `count` = occurrences of that sense; `share` = count / the (lex, stem) total.
 
-Build: `bcv-RAG/scripts/build_lex_senses.py` + `cluster_senses_hebrew.py`. The
+Build: `alim/scripts/build_lex_senses.py` + `cluster_senses_hebrew.py`. The
 per-occurrence sidecar (`../occurrences/hbo.db`) and `context_emb.npz` are
 **gitignored build artifacts**, regenerable from BHSA/MACULA.
 

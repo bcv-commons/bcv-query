@@ -2,7 +2,7 @@
 
 `<lang>.tsv` (one file per language, e.g. `eng.tsv`, `fra.tsv`) — each biblical **name** Strong's
 (person/place/other) → how that name is written in that language. Built by
-`shoresh/macula/build_proper_nouns.py`. Lets the analyzer recognize a name in a query (in any
+`datasets/macula/build_proper_nouns.py`. Lets the analyzer recognize a name in a query (in any
 language) → map to its Strong's → retrieve + drive the name-bridge; the `type` column distinguishes
 people/places/other.
 
@@ -40,11 +40,11 @@ Consumers pick: `type` to filter people vs places; `source=tipnr|gloss` for cano
 
 ## Build dependency
 The proper-noun **set + typing** come from **TIPNR** (`STEPBible-Data`, CC-BY), staged at
-`bcv-RAG/ingest/_staging/tipnr/` (gitignored). It's staged as a side-effect of bcv-RAG's TIPNR ingest:
+`alim/ingest/_staging/tipnr/` (gitignored). It's staged as a side-effect of alim's TIPNR ingest:
 ```bash
-cd bcv-RAG && python -m ingest.tipnr    # fetches TIPNR_{people,places,other}.json into _staging/tipnr/
-cd shoresh && python -m macula.build_proper_nouns   # -> resources/proper_nouns/<lang>.tsv
+cd alim && python -m ingest.tipnr    # fetches TIPNR_{people,places,other}.json into _staging/tipnr/
+cd datasets && python -m macula.build_proper_nouns   # -> resources/proper_nouns/<lang>.tsv
 ```
 Without TIPNR staged it falls back to STEPBible `Np` (Hebrew only, all `type=name`).
-`aligned_lex_hf/` must be populated first (`python3 bcv-RAG/scripts/build_aligned_lex_hf.py`) for
+`aligned_lex_hf/` must be populated first (`python3 alim/scripts/build_aligned_lex_hf.py`) for
 full language coverage — without it, coverage falls back to `aligned_lex/`'s ~10 manual languages.

@@ -21,13 +21,13 @@ OUT = HERE / "psalm_superscription_clauses.tsv"
 def main() -> int:
     chapters = [int(r["chapter"]) for r in csv.DictReader(OUT.open(encoding="utf-8"), delimiter="\t")]          # the 52 merged-title psalms
     spans = {}
-    with (SHORESH / "macula" / "psalm_title_spans.tsv").open(encoding="utf-8") as fh:
+    with (SHORESH.parent / "datasets" / "macula" / "psalm_title_spans.tsv").open(encoding="utf-8") as fh:
         rows = [ln.rstrip("\n").split("\t") for ln in fh if not ln.startswith("#")]
     hdr = rows[0]
     for r in rows[1:]:
         d = dict(zip(hdr, r))
         spans[int(d["chapter"])] = (d["first_key"], d["last_key"])
-    con = sqlite3.connect(f"file:{SHORESH / 'macula' / 'lexeme-spine-macula.db'}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{SHORESH.parent / 'datasets' / 'macula' / 'lexeme-spine-macula.db'}?mode=ro", uri=True)
     lines = ["chapter\tstrong_sequence"]
     for ch in chapters:
         k1, k2 = spans[ch]

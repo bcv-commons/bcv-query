@@ -1,5 +1,5 @@
 """Guard for the NC exit: BHSA/ETCBC/OpenHebrewBible-tied files must be registered in resources/LICENSES.md; open outputs must stay clean.
-Run from the repo root:  bcv-RAG/.venv/bin/python -m pytest shoresh/tests/test_nc_register.py -q
+Run from the repo root:  alim/.venv/bin/python -m pytest shoresh/tests/test_nc_register.py -q
 """
 import json
 import re
@@ -82,9 +82,9 @@ def test_publisher_refuses_the_bhsa_bearing_spines():
     assert all(Path(p).name not in publish_files.REFUSE for p in publish_files.DEFAULT)
 
 
-@pytest.mark.skipif(not (SHORESH / "macula" / "lexeme-spine-macula.db").exists(), reason="spine not built locally")
+@pytest.mark.skipif(not (SHORESH.parent / "datasets" / "macula" / "lexeme-spine-macula.db").exists(), reason="spine not built locally")
 def test_published_spine_has_no_bhsa_columns_or_provenance():
-    db = sqlite3.connect(f"file:{SHORESH / 'macula' / 'lexeme-spine-macula.db'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{SHORESH.parent / 'datasets' / 'macula' / 'lexeme-spine-macula.db'}?mode=ro", uri=True)
     cols = {r[1] for r in db.execute("PRAGMA table_info(spine_words)")}
     assert not cols & {"phrase_id", "function", "rela", "sense", "sense_conf", "sense_source"}, "BHSA-derived columns in the published spine"
     meta = dict(db.execute("SELECT key, value FROM spine_meta"))

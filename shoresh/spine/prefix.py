@@ -10,7 +10,7 @@ prefix prepended to the chunk body before embedding:
   (repetition preserved — see docs/embedding-enrichment.md).
 - Broad ranges (> BROAD_RANGE_VERSES) get the Location line only, to avoid a
   runaway prefix that dilutes the body.
-- UHB/UGNT and bcv-RAG chunks share standard (English-ish) versification, so
+- UHB/UGNT and alim chunks share standard (English-ish) versification, so
   attachment is a direct BBCCCVVV → spine lookup. (The 019 Hebrew↔English map
   is for the Layer-4 BHSA join, not here.)
 

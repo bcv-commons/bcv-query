@@ -42,7 +42,7 @@ it.
 
 **Home:** [huggingface.co/datasets/bcv-commons/strongs](https://huggingface.co/datasets/bcv-commons/strongs)
 (full data + viewer) · [github.com/bcv-commons/strongs](https://github.com/bcv-commons/strongs)
-(samples + pointer). Produced by the [bcv-query](https://github.com/bcv-commons) project.
+(samples + pointer). Produced by the [geza](https://github.com/bcv-commons) project.
 
 - **Anchored on the original languages only.** Every row is keyed on `strong`
   (`H####` / `G####`) + the original `lemma` (Hebrew/Greek). English is never the
@@ -186,13 +186,13 @@ license.
 ## Rebuild
 
 ```bash
-cd bcv-RAG
+cd alim
 python3 scripts/build_strongs_words.py          # surfaces (needs the alignments cache)
 python3 scripts/build_strongs_words_glosses.py  # glosses
 ```
 
 The surface builder reads a local extract of Clear-Bible/Alignments under
-`bcv-RAG/.cache/alignments/` (populated by `scripts/build_aligned_all.py`).
+`alim/.cache/alignments/` (populated by `scripts/build_aligned_all.py`).
 
 > **Note on the attestation tier:** it's large (hundreds of MB across languages).
 > It's intended to be distributed as an **opt-in download** (release asset /

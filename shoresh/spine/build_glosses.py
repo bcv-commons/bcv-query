@@ -5,7 +5,7 @@ Source: STEPBible Translators Brief lexicons (TBESH Hebrew, TBESG Greek),
 CC BY — they carry a clean, primary-sense gloss per Strong's (unlike the
 1890 Strong's defs, which lead with etymology/qualifiers). Output:
 spine/spine_glosses.tsv  (strong, gloss, translit) — spine-scoped English
-glosses of the original languages; distinct from bcv-RAG's multilingual
+glosses of the original languages; distinct from alim's multilingual
 resources/strongs_gloss.tsv.
 
 Choosing among a number's entries: TBESH lists several extended-Strong's entries per number (H0899A
@@ -43,7 +43,7 @@ def clean_gloss(g: str) -> str:
     return g
 
 
-MACULA = HERE.parent / "macula" / "lexeme-spine.db"
+MACULA = HERE.parents[1] / "datasets" / "macula" / "lexeme-spine.db"
 _STOP = frozenset("the a an of to in on at for by with and or his her their your my our its he she they we "
                   "you i it is be was were will shall not from as that this these those".split())
 

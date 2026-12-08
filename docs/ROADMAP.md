@@ -2,7 +2,7 @@
 
 This is where the project is going — and how to help get it there. It's written
 for newcomers: if you've read the [main README](../README.md) and the service
-deep-dives ([bcv-RAG](bcv-RAG.md), [shoresh](shoresh.md)), you're ready.
+deep-dives ([alim](alim.md), [shoresh](shoresh.md)), you're ready.
 
 Most of what's planned here is **data work, not plumbing** — and a lot of it makes
 for friendly, self-contained first contributions. Read on for the pattern, the
@@ -98,7 +98,7 @@ spines as an immutable GitHub release with its sha256, for consumers that pin a 
 Conventions for any published dataset: anchored on Hebrew/Greek (Strong's + lemma,
 never English), one language per file, canonical ISO 639-3 / BCP 47 codes, and
 **every row provenance-marked** (`method` / `source` / `review`). The build +
-publish tooling lives in `bcv-RAG/scripts/build_strongs_words*.py` (public) and
+publish tooling lives in `alim/scripts/build_strongs_words*.py` (public) and
 operator-only publish scripts (kept out of the public repo).
 
 ## Conventions (read before building a table)
@@ -168,7 +168,7 @@ acceptable — just attribute, and keep SA-derived data under a compatible licen
   (`scripts/build_speaker_quotations.py`, Clear-Bible/speaker-quotations CC-BY-4.0):
   5,938 verse-range spans, 959 speakers, 2,173 divine, BBCCCVVV-anchored. **shoresh**:
   `/speaker/{name}`, `/speakers`, `/speakers/at/{b}/{c}/{v}` (data.py speaker
-  accessors). **bcv-RAG**: `query/speakers.py` (speech-frame detection — "what did
+  accessors). **alim**: `query/speakers.py` (speech-frame detection — "what did
   Jesus say" fires, "the faith of Abraham" doesn't), a `speaker` intent + the
   `speaker_search` retriever that intersects a speaker's ranges with the topic FTS
   ("what did Jesus say about faith" → Mark 11:22 "Have faith in God", Luke 18:42).
@@ -181,7 +181,7 @@ acceptable — just attribute, and keep SA-derived data under a compatible licen
   `resources/lxx_bridge.tsv`. The data's real payoff turned out to be **discovery,
   not re-ranking**: a `/wordstudy/{strong}` card + `/domain/{code}` browse in
   shoresh (gloss, co-domain siblings, senses, cross-language equivalent) and a
-  `word_study` section in the bcv-RAG response, rather than a domain re-ranker
+  `word_study` section in the alim response, rather than a domain re-ranker
   (measured marginal, kept opt-in `DOMAIN_EXPAND=1`). The larger **per-occurrence**
   semantic layer (frames, coreference, participant referents) is now its own
   forward track.
@@ -242,11 +242,11 @@ acceptable — just attribute, and keep SA-derived data under a compatible licen
   = high precision, fertility = threshold on `count`. Remaining = wire into the analyzer's phrase detection.
 - **D1 · Discourse connectives / coreference** — γάρ/οὖν/δέ, כִּי for argument
   flow; participant coreference to resolve "he/they" across a narrative.
-- **V1 · Versification** — 🟢 **BUILT (core); superseded in serving 2026-10-08** — shoresh now converts only on bibles' published `.vrs` shapes and `*-to-eng.json` crosswalks (`shoresh/vrsmap.py`, English as the hub, ETag revalidation); `/verse?versification=` and bcv-RAG's reader-language numbering use it. The KJV registry below is the original design and the `/versify` endpoint is on its way out. Original design:  a **KJV-standard scheme registry**
+- **V1 · Versification** — 🟢 **BUILT (core); superseded in serving 2026-10-08** — shoresh now converts only on bibles' published `.vrs` shapes and `*-to-eng.json` crosswalks (`shoresh/vrsmap.py`, English as the hub, ETag revalidation); `/verse?versification=` and alim's reader-language numbering use it. The KJV registry below is the original design and the `/versify` endpoint is on its way out. Original design:  a **KJV-standard scheme registry**
   (`resources/versification/`, `shoresh/versification/build.py` from STEPBible TVTMS CC-BY):
   per-scheme diffs → KJV, `hebrew` (2,031) + `lxx` (5,386). Resolver `to_standard`/`from_standard` +
   `/versify/{scheme}/{book}/{ch}/{v}` (**2026-10-05: deprecated, removal 2026-11-05** — verse maps between schemes are
-  the bcv-commons/bibles project's job, published at `cdn.bibel.wiki/_vrs/map/`; bcv-query keeps only the LXX table
+  the bcv-commons/bibles project's job, published at `cdn.bibel.wiki/_vrs/map/`; geza keeps only the LXX table
   as an internal build input, and declares its spines' own numbering in `spine_meta`). **Wired into X1** (Tanakh refs → KJV; retired the hardcoded Psalm
   map + `vrs=lxx?`, 15→0). Versification is now a **per-version property** (each Bible declares its
   scheme, external metadata — see `internal-docs/bibles-recipe-layer.md`). Remaining: (a) auto-tag our
@@ -256,9 +256,9 @@ acceptable — just attribute, and keep SA-derived data under a compatible licen
 
 ## shoresh-first
 
-Original-language data and logic get **first priority in shoresh**, and bcv-RAG
+Original-language data and logic get **first priority in shoresh**, and alim
 becomes a **consumer** of it via the API (it already calls `/verse`, `/bridge`).
-Original-language bits migrate out of bcv-RAG into shoresh where it makes sense.
+Original-language bits migrate out of alim into shoresh where it makes sense.
 So the original-language roadmap items — **S1** (speaker), **S2** (domains),
 **X1** (Tanakh quotations in the NT via `/bridge`), **D1** (referents/coref) — are built **in
 shoresh**, exposed via its API.
@@ -274,7 +274,7 @@ by it. Concrete wins from the shared data:
 | speaker_quotations (S1) | speaker per word/verse in `/verse`, `/structure` — shoresh is the natural token-level home. |
 | Tanakh quotations in the NT (X1) | shoresh already has `/bridge` + `lxx-glaux.db` → the natural quotation-detection engine. |
 
-*Consolidation note:* shoresh builds its own glosses while bcv-RAG ships
+*Consolidation note:* shoresh builds its own glosses while alim ships
 `strongs_gloss.tsv` + LLM glosses. Under the shared `resources/` these should
 converge to **one gloss source both read** — avoid two divergent copies.
 
@@ -310,7 +310,7 @@ alignment work.
 | **[OpenGNT](https://github.com/eliranwong/OpenGNT)** | NA28-equiv text + Levinsohn discourse + clause division + textual variants | open — text/variants + D1 |
 | **Dodson** (CC-BY) / **Abbott-Smith** (PD) | Greek lexica keyed by Strong's | CC-BY / PD |
 
-### Content corpora & drop-in upgrades (bcv-RAG-side)
+### Content corpora & drop-in upgrades (alim-side)
 
 | Resource | What | License | Use |
 |---|---|---|---|
@@ -424,7 +424,7 @@ BHSA/OHB/ETCBC-derived inputs replaced by MACULA (CC BY); the Septuagint replace
 - **Step 0** ✅ BHSA-derived legacy data untracked; licence register + guard test (`resources/LICENSES.md`, `tests/test_nc_register.py`).
 - **Step 1** ✅ `/verse` Hebrew words from MACULA (`VERSE_HEBREW_BASE=macula`, live): words with parts, Hebrew numbering, per-occurrence senses; reader numbering via `vrsmap`.
 - **Step 2a** ✅ lexeme and senses on MACULA keys (live; the `LEXEME_BASE` switch was removed in step 6). Open: per-stem sense labels for verbs (12% vs 78% of sense groups with distinct stems, 65% vs 83% in the `/wordstudy` stem view); waits on the aligner's `rend` data. Report: `python -m macula.compare_lexeme_bases`.
-- **Step 2b** ✅ built: `word_glosses/hbo_lexeme` (MACULA-keyed BibleOL glosses, shipped as data, not in git). MCP retag built (`bcv-RAG/scripts/tag_lexeme_occurrences.py`); the index must be retagged and re-uploaded.
+- **Step 2b** ✅ built: `word_glosses/hbo_lexeme` (MACULA-keyed BibleOL glosses, shipped as data, not in git). MCP retag built (`alim/scripts/tag_lexeme_occurrences.py`); the index must be retagged and re-uploaded.
 - **Step 3** ✅ live (the `STRUCTURE_BASE` switch was removed in step 6): `/structure*`, `/verse/.../tree`, `/syntax/search` and the `/words` feed from MACULA's lowfat trees (`macula/build_trees.py` -> `trees-macula.db`, Hebrew WLC + Greek Nestle 1904, CC BY, no BHSA/ETCBC input). Acceptance reports: `macula.compare_structure_bases`, `macula.compare_words_bases`.
 - **Step 4** ✅ `clause_dependency_lookup` and the `clause_dependencies` table dropped (MACULA has no clause-to-clause relation labels, only embedding; BHSA's discourse relations cannot be rebuilt from it).
 - **Step 5** ✅ clause search on MACULA clauses (101,200 Hebrew, 46,050 Greek; BEREL / SPhilBERTa), live.

@@ -85,5 +85,5 @@ python -m scripts.build_languages_registry --no-net   #   (rebuild from the _raw
 python -m scripts.build_language_relatedness          # Phase B: related.tsv (reads the cache)
 python -m scripts.build_languages_db                  # Phase C: languages.db (from the .tsv)
 ```
-(from `bcv-RAG/`). The `.tsv` outputs are the git-tracked source of truth; `_raw/` is a cache.
+(from `alim/`). The `.tsv` outputs are the git-tracked source of truth; `_raw/` is a cache.
 This README is hand-authored, not regenerated.

@@ -1,7 +1,7 @@
 """No sqlite connection may be shared by concurrent requests: FastAPI runs sync routes on a thread pool and a sqlite3 connection used by
 two threads at once raised `bad parameter or other API misuse` and returned other requests' rows (2026-10-07: 5,880 concurrent coref+frame
 calls gave 1,342 exceptions and 1,278 wrong answers; 6,000 interlinear get_word calls gave 50 and 1,921). Regression tests for the fixes.
-  bcv-RAG/.venv/bin/python -m pytest shoresh/tests/test_shared_connections.py -q
+  alim/.venv/bin/python -m pytest shoresh/tests/test_shared_connections.py -q
 """
 import concurrent.futures as cf
 import random
@@ -36,9 +36,9 @@ def hammer(fn, jobs, threads=24):
     return exceptions, wrong
 
 
-@pytest.mark.skipif(not (SHORESH / "macula" / "macula-spine.db").exists(), reason="macula-spine.db not built locally")
+@pytest.mark.skipif(not (SHORESH.parent / "datasets" / "macula" / "macula-spine.db").exists(), reason="macula-spine.db not built locally")
 def test_macula_coref_and_frame_under_concurrency():
-    from macula import data as m
+    from macula_spine import read as m
     refs = [("GEN", c, v, w) for c in range(1, 4) for v in range(1, 12) for w in range(1, 7)]
     assert hammer(lambda r: (m.coref(*r), m.frame(*r)), refs * 10) == (0, 0)
 

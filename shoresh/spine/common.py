@@ -111,3 +111,15 @@ def load_equivalences() -> dict[int, int]:
             if a and b:
                 eq[a] = b
     return eq
+
+
+def rollup_strong(raw: str | None, lang: str, eq: dict[int, int]) -> int | None:
+    """Augmented MACULA Strong's (`0871a`, `976`) → bare int, augment letter dropped. Hebrew is
+    equivalence-canonicalized so the rollup matches spine.db's Strong's for cross-resource joins."""
+    if not raw:
+        return None
+    m = re.search(r"\d+", raw)
+    if not m:
+        return None
+    n = int(m.group())
+    return eq.get(n, n) if lang == "hbo" else n

@@ -40,9 +40,9 @@ RUN python -m spine.parse
 
 # MACULA per-token semantics (frames / coreference) → macula-spine.db. Fetches the
 # CC-BY MACULA TSVs (LFS, ~250 MB transient); references.py is needed for ref→BCV.
-COPY references.py ./
-COPY macula/ ./macula/
-RUN python -m macula.parse
+COPY references.py stores.py ./
+COPY macula_spine/ ./macula_spine/
+RUN mkdir -p macula && python -m macula_spine.parse
 
 # interlinear: per-occurrence Hebrew/Greek + contextual glosses → hebrew_greek.db + gloss/*.db,
 # plus BSB-publishing/bsb-data-output (translation text + headings — see interlinear/serve.py's

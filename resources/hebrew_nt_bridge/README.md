@@ -32,8 +32,8 @@ verbs and adjectives. On those alone, `heb_scg` has 2,337 pairs and `heb_mod` 2,
 4. A link to a whole Hebrew word is resolved to parts by rule: a word of one part is that part; for a Greek noun, verb, adjective,
    adverb or numeral, the word's parts of those classes; for a Greek function word, the parts of the same family.
 
-Built by `shoresh/macula/build_hebrew_nt_bridge.py`. The word-level table (one row per Greek word and Hebrew part) is a build
-output, `shoresh/macula/data/hebrew-nt-bridge/<edition>/links.parquet`, packaged by `macula/release_hebrew_nt_bridge.py`.
+Built by `datasets/macula/build_hebrew_nt_bridge.py`. The word-level table (one row per Greek word and Hebrew part) is a build
+output, `datasets/macula/data/hebrew-nt-bridge/<edition>/links.parquet`, packaged by `macula/release_hebrew_nt_bridge.py`.
 
 ## Verses that follow the Tanakh (`quotes/<edition>.tsv`, the column `quoted`)
 

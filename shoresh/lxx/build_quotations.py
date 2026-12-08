@@ -24,7 +24,7 @@ from lxx.glaux_numbering import standard  # noqa: E402
 from references import BOOK_NUMBERS  # noqa: E402
 
 LXX = HERE / "data" / "lxx-glaux.db" if (HERE / "data" / "lxx-glaux.db").exists() else HERE / "lxx.db"
-MACULA = ROOT / "shoresh" / "macula" / "macula-spine.db"
+MACULA = ROOT / "datasets" / "macula" / "macula-spine.db"
 OUT_DIR = ROOT / "resources" / "ot_nt_quotations"
 
 _NT_CONTENT = {"noun", "verb", "adj", "adv"}

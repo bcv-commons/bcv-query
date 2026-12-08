@@ -40,7 +40,7 @@ angel's; 1 Sam 3:6 Samuel's answer was God's). Each span now gets its own speake
   row gives its reason (1 so far: Gen 16:8, the angel's question to Hagar, which the source's block gave to Hagar). Top speakers: God, Jesus, Moses, David, Jeremiah.
 
 ## NT characters and review (clause layout only)
-Two files here are read only by the Greek NT clause layout (`shoresh/macula/greek_speakers.py`), not by this table's
+Two files here are read only by the Greek NT clause layout (`datasets/macula/greek_speakers.py`), not by this table's
 builder. `nt_characters.tsv` gives each speaker label a stable id (`speaker_id`); labels starting `group: ` are speeches
 that two or more speak, named by their Greek inquit. `nt_review.tsv` corrects, per speech (`word_start`), the label
 (field `speaker`) or the words naming the speaker (field `name`: word ids, people separated by ","; "-" for none) where
@@ -62,7 +62,7 @@ Hebrew/Greek words. They are not derived from the original-language text itself.
 Built from **[Clear-Bible/speaker-quotations](https://github.com/Clear-Bible/speaker-quotations)**
 (`Clear-Aligned-Projections.tsv`, the translation-independent consensus, +
 `character_detail.semantic_data.tsv` for the divine flag) by
-`bcv-RAG/scripts/build_speaker_quotations.py` (re-derivable; fetches from GitHub).
+`alim/scripts/build_speaker_quotations.py` (re-derivable; fetches from GitHub).
 
 > MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc — **CC-BY-4.0** —
 > https://github.com/Clear-Bible/speaker-quotations/

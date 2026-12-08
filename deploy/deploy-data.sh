@@ -10,7 +10,7 @@
 #
 #   deploy/deploy-data.sh <local-file> [remote-name]
 #     deploy/deploy-data.sh resources/occurrences/hbo.db
-#     deploy/deploy-data.sh bcv-RAG/indexer/index.db
+#     deploy/deploy-data.sh alim/indexer/index.db
 #
 # Host target from deploy/deploy.local.env (gitignored):
 #   DATA_SSH   — ssh target, e.g. lgunnars@37.27.81.207 (a normal account with passwordless sudo; root@… also works)
@@ -19,7 +19,7 @@
 # The upload is atomic + keeps one .bak: rsync to a temp name, back up the current file,
 # then `mv` into place — so the container never reads a half-written file. A RUNNING
 # container keeps the old file open (mmap) until recreated, so pick up the new one with:
-#   deploy/deploy.sh bcv-rag
+#   deploy/deploy.sh alim
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -66,4 +66,4 @@ rsync -h --progress --inplace "${RSYNC_SUDO[@]}" "$SRC" "$DATA_SSH:$DEST/.$NAME.
 ssh "$DATA_SSH" "cd '$DEST' && { [ -f '$NAME' ] && $SUDO cp -f '$NAME' '$NAME.bak' || true; } && $SUDO mv -f '.$NAME.tmp' '$NAME'"
 
 echo "✓ shipped $NAME (previous kept as $NAME.bak)"
-echo "  recreate the service to load it:  deploy/deploy.sh bcv-rag"
+echo "  recreate the service to load it:  deploy/deploy.sh alim"

@@ -16,7 +16,7 @@ What we hold as ontology data for the Hebrew and Greek text, which tables feed i
 
 ## What exists
 
-Built by `shoresh/macula/build_source_ontology.py` (phases 1 and 2a). **Local, not yet published**; when it is, it will be a
+Built by `datasets/macula/build_source_ontology.py` (phases 1 and 2a). **Local, not yet published**; when it is, it will be a
 `-model` dataset, because `concept_of` and the model tier of `rendered_by` are model-made.
 
 | Table | Contents | Count |

@@ -1,11 +1,9 @@
-# bcv-query
+# geza
 
-**Bible study search that understands the original languages.**
+**The Bible's original languages as open data, and the services on top of it.**
 
-bcv-query answers questions about the Bible the way a translator would — by
-anchoring every word back to its **original Hebrew or Greek** and reasoning
-across many translations and study resources at once. Ask a question in one of
-11 languages and get a cited answer grounded in the text.
+*Geza* (גֶּזַע) is the trunk of a tree. This repository takes the Hebrew, Aramaic and Greek text word by word, builds open datasets from it
+(clauses, speakers, senses, word parts, links between Hebrew and Greek), and serves them.
 
 **The guiding idea:** anchor the data on the most granular *original* unit — the
 Hebrew lexeme and each individual word as it occurs — and *derive* everything
@@ -13,7 +11,7 @@ coarser from it: Strong's numbers, glosses in many languages, and per-word
 senses. Granular original first; everything else falls out of it.
 
 > New here? Start with **[What it is](#what-it-is)**, then read the deep-dive for
-> whichever service interests you: **[bcv-RAG](docs/bcv-RAG.md)** (search & Q&A)
+> whichever service interests you: **[alim](docs/alim.md)** (search & Q&A)
 > or **[shoresh](docs/shoresh.md)** (original languages). Building an app on top?
 > See the **[Client Integration Guide](docs/client-guide.md)** (REST). Want to help build it? Jump to
 > the **[ROADMAP](docs/ROADMAP.md)** — it's written for new contributors.
@@ -22,14 +20,20 @@ senses. Granular original first; everything else falls out of it.
 
 ## What it is
 
-The project is two small, self-contained services that share one idea: the
-**Strong's number** (a stable id for each Hebrew/Greek word) is a universal key
-that ties together translations, glosses, morphology, and study notes in any
-language.
+Four sections share one idea: every piece of data hangs on an original-language word, by its token, its lexeme or its **Strong's number**.
+
+| Section | Name | What it is |
+|---|---|---|
+| **[shoresh](shoresh/)** | root | The original-language service |
+| **[alim](alim/)** | leaves | Search and Q&A over translations and study resources (formerly bcv-RAG); not running publicly at the moment |
+| **[datasets](datasets/)** | | The workshop: builders, checks and release scripts of the [open datasets](https://huggingface.co/bcv-commons) |
+| **[anaf-query](anaf-query/)** | branch | Planned: questions over the word links of the sibling project anaf (formerly lexeme-aligner) |
+
+The two services in more detail:
 
 | Service | What it does | Docs |
 |---|---|---|
-| **[bcv-RAG](bcv-RAG/)** | Retrieval-augmented Q&A over Bible translations + study resources. 13 retrievers fused with Reciprocal Rank Fusion, plus multi-step expansion strategies. Three cost modes — from $0 keyword/vector search to full LLM-synthesized answers. | **[docs/bcv-RAG.md](docs/bcv-RAG.md)** |
+| **[alim](alim/)** | Retrieval-augmented Q&A over Bible translations + study resources. 13 retrievers fused with Reciprocal Rank Fusion, plus multi-step expansion strategies. Three cost modes — from $0 keyword/vector search to full LLM-synthesized answers. | **[docs/alim.md](docs/alim.md)** |
 | **[shoresh](shoresh/)** | The original-language engine: interlinear, concordance, morphology search, a vocab-trainer feed, a word-study card, a Hebrew→Greek (LXX) bridge, and clause-level semantic search over 88k Hebrew + 8k Greek clauses. Most endpoints cost $0. | **[docs/shoresh.md](docs/shoresh.md)** |
 
 Both read from a shared, **[`resources/`](resources/)** folder of Strong's-keyed
@@ -40,7 +44,7 @@ that makes the multilingual support work.
                  your question (any of 11 languages)
                               │
                   ┌───────────▼───────────┐
-                  │        bcv-RAG         │   13 retrievers + RRF fusion
+                  │          alim          │   13 retrievers + RRF fusion
                   │  search · Q&A · MCP    │   3 modes: A ($0) · B (rerank) · C (LLM)
                   └───────────┬───────────┘
                               │ asks for original-language detail
@@ -101,8 +105,8 @@ keyed by USFM book codes + Strong's numbers.
 Each service runs on its own. You only need Python 3.12+ and `pip`.
 
 ```bash
-# ── bcv-RAG: build a tiny index and ask a question ──
-cd bcv-RAG
+# ── alim: build a tiny index and ask a question ──
+cd alim
 pip install -r indexer/requirements.txt -r ingest/requirements.txt \
             -r query/requirements.txt  -r server/requirements.txt
 python -m ingest.cli  --source door43 --book TIT --lang eng  # fetch one book (ISO 639-3)
@@ -118,25 +122,31 @@ SHORESH_DATA=./data uvicorn app:app --port 8080
 ```
 
 Full setup, endpoint references, and environment variables are in each service's
-deep-dive: **[docs/bcv-RAG.md](docs/bcv-RAG.md)** · **[docs/shoresh.md](docs/shoresh.md)**.
+deep-dive: **[docs/alim.md](docs/alim.md)** · **[docs/shoresh.md](docs/shoresh.md)**.
 
 ## Repository layout
 
 ```
-bcv-query/
+geza/
 ├── README.md            ← you are here
 ├── docs/                ← start here as a new reader
-│   ├── bcv-RAG.md          the RAG / Q&A service, explained
+│   ├── alim.md             the RAG / Q&A service, explained
 │   ├── shoresh.md          the original-language service, explained
 │   ├── ROADMAP.md          the vision + how to contribute
 │   ├── examples/interlinear  JavaScript example: scaffold + alignment + edition text
 │   └── multilingual-glosses.md
-├── bcv-RAG/             ← service 1: retrieval + Q&A  (its own README + docs/)
-├── shoresh/             ← service 2: original languages (its own README + docs/)
+├── shoresh/             ← service: original languages (its own README + docs/)
+├── alim/                ← service: retrieval + Q&A (its own README + docs/)
+├── datasets/            ← workshop: builds, checks and packages the open datasets
+├── anaf-query/          ← planned: questions over the word links
+├── deploy/              ← deploy scripts for the two services
 └── resources/           ← shared Strong's-keyed data (ISO 639-3 codes)
     └── strongs/            the published open dataset → bcv-commons/strongs
                             (data git-ignored & re-derivable; card + LICENSE kept)
 ```
+
+> Until 2026-12-08 this repository was called `bcv-query`, alim was `bcv-RAG` and the workshop was `shoresh/macula`.
+> Dataset cards and commits from before then use those names.
 
 ## Contributing
 
@@ -161,8 +171,8 @@ CC BY-SA 4.0, STEPBible CC BY 4.0, MACULA CC BY 4.0, GLAUx CC BY-SA 4.0, and oth
 Since 2026-10-10 the deployed service reads no non-commercial data (the earlier BHSA / ETCBC, Open Hebrew Bible and CATSS sources remain only in the git history under their
 own terms). Attribute, and keep share-alike-derived data under a compatible license (`shoresh/spine/ATTRIBUTION.md`, `resources/LICENSES.md`).
 
-**For API clients:** shoresh serves the register at `GET /licenses`, bcv-rag at `GET /api/licenses`: every source
+**For API clients:** shoresh serves the register at `GET /licenses`, alim at `GET /api/licenses`: every source
 with its licence and required attribution, and the sources of each route (`?path=/speakers/at/GEN/1/3` for one route).
 Every response of both carries `Link: <…licenses?path=…>; rel="license"`. The sources are in
-`resources/licenses/sources.json`, the routes in `shoresh/licenses.json` and `bcv-RAG/server/licenses.json`; a test fails
+`resources/licenses/sources.json`, the routes in `shoresh/licenses.json` and `alim/server/licenses.json`; a test fails
 when a route has no entry.

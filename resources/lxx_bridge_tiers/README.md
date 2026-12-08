@@ -17,7 +17,7 @@ are sorted by Hebrew lexeme, then by count, highest first.
 - **`glaux`** pairs Hebrew and Greek content words that stand in the same verses. Both texts are converted to the English verse
   scheme with `shoresh/vrsmap.py` (bibles' TVTMS maps): the Hebrew text from MACULA numbering, and the Septuagint (`lxx-glaux.db`,
   canonical books only) from Septuagint numbering; Daniel from Theodotion (GLAUx 0527-057, `lxx-glaux-dan-theodotion.db`, moved to
-  Hebrew numbering by `shoresh/macula/lxx_verses.py`), which follows the Hebrew and Aramaic closely where the Old Greek of chapters
+  Hebrew numbering by `datasets/macula/lxx_verses.py`), which follows the Hebrew and Aramaic closely where the Old Greek of chapters
   3-6 is free: Aramaic lexemes with a pair go from 45 to 86. 22,724 verses match. 1,108 of its pairs are also in `macula`.
   569 pairs cover 473 Hebrew lexemes that `macula` has no pair for. Make-tanakh-grammar found that below Dice 0.3 the pairs are collocates rather
   than equivalents.
@@ -54,7 +54,7 @@ of the 323,362 Hebrew-to-Greek links (9.1%), never occur in the Greek NT, so a p
 - **Check:** make-tanakh-research's own list (50 pairs, from GLAUx lemmas and Strong's form lists) agrees on all 48 numbers the
   two share. This rule maps 10 more (160 links), among them μικρόν 3397 to μικρός and μείζων 3187 to μέγας.
 
-Built by `shoresh/macula/build_lxx_bridge_tiers.py` from the MACULA Hebrew WLC TSV (sha256 `965cb0599beed2fe…`) and `lxx-glaux.db`
+Built by `datasets/macula/build_lxx_bridge_tiers.py` from the MACULA Hebrew WLC TSV (sha256 `965cb0599beed2fe…`) and `lxx-glaux.db`
 (sha256 `42f00ecfc31e502d…`). Make-tanakh-grammar's `lab/bridge/strong_bridge.py` was the reference (2026-10-30); the thresholds
 are theirs.
 

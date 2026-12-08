@@ -1,0 +1,219 @@
+{
+ "words": {
+  "source": "github:bcv-commons/spine-releases",
+  "tag": "macula-spine-2026-10-07",
+  "file": "macula-spine.db",
+  "sha256": "9cdda337ffcb71d70ae6a6fc949e73e9ad933805215169b5920b4892160763b2",
+  "licence": "cc-by-4.0",
+  "origin": "MACULA Hebrew (WLC) and MACULA Greek (Nestle 1904), Clear Bible"
+ },
+ "layers": {
+  "hebrew-clause-layout": {
+   "tag": "v0.37.2",
+   "revision": "80949261",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/clauses-*.parquet"
+   ]
+  },
+  "greek-nt-clause-layout": {
+   "tag": "v0.10",
+   "revision": "30b7c247",
+   "licence": "cc-by-4.0",
+   "files": [
+    "data/clauses.parquet"
+   ]
+  },
+  "clause-columns": {
+   "tag": "v1.6",
+   "revision": "f9b6bfed",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "clause-connectives": {
+   "tag": "v0.3",
+   "revision": "67a68707",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "clause-extras": {
+   "tag": "v0.2",
+   "revision": "b2ef96a4",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "time-aspect": {
+   "tag": "v0.4",
+   "revision": "c74fb033",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "argument-roles": {
+   "tag": "v0.5",
+   "revision": "86040459",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "reference-status": {
+   "tag": "v0.4",
+   "revision": "f00a571b",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "noun-relations": {
+   "tag": "v0.1",
+   "revision": "73f86ec8",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "word-senses": {
+   "tag": "v0.1",
+   "revision": "00690ee3",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/words.parquet"
+   ]
+  },
+  "inclusive-we": {
+   "tag": "v0.2",
+   "revision": "2fb517bf",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/words.parquet"
+   ]
+  },
+  "addressees": {
+   "tag": "v0.7",
+   "revision": "d375e35b",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "hebrew-word-concepts-model": {
+   "tag": "v0.6",
+   "revision": "dbdb2c9f",
+   "licence": "cc-by-sa-4.0",
+   "model_made": true,
+   "files": [
+    "data/tokens.parquet"
+   ]
+  },
+  "hebrew-nt-analysis": {
+   "tag": "v0.14",
+   "revision": "5f413a3f",
+   "licence": "cc-by-4.0-and-cc-by-sa-4.0",
+   "files": [
+    "heb_scg/words.parquet",
+    "heb_scg/clauses.parquet",
+    "heb_scg/features.parquet",
+    "heb_scg/pieces.parquet",
+    "heb_scg/clause_marks.parquet",
+    "heb_scg/speech.parquet",
+    "heb_scg/referents.parquet",
+    "heb_mod/words.parquet",
+    "heb_mod/clauses.parquet",
+    "heb_mod/features.parquet",
+    "heb_mod/pieces.parquet",
+    "heb_mod/clause_marks.parquet",
+    "heb_mod/speech.parquet",
+    "heb_mod/referents.parquet"
+   ],
+   "tables": {
+    "words": "cc-by-4.0",
+    "clauses": "cc-by-4.0",
+    "features": "cc-by-4.0",
+    "pieces": "cc-by-sa-4.0",
+    "clause_marks": "cc-by-sa-4.0",
+    "speech": "cc-by-sa-4.0",
+    "referents": "cc-by-sa-4.0"
+   },
+   "note": "analysis by a tagger trained on MACULA Hebrew (dicta-il/dictabert) with rules and values carried through word links; the tagger's values are not checked by a person (see the _basis and _p features)"
+  },
+  "hebrew-nt-bridge": {
+   "tag": "v0.3",
+   "revision": "a1a3d5ed",
+   "licence": "cc-by-4.0",
+   "files": [
+    "links/*.parquet",
+    "quotes/*.tsv",
+    "pairs/*.tsv"
+   ]
+  },
+  "word-parts": {
+   "tag": "v1.1",
+   "revision": "18098988",
+   "licence": "cc-by-4.0",
+   "files": [
+    "greek/words.tsv",
+    "greek/parts.tsv",
+    "hebrew/parts.tsv"
+   ]
+  },
+  "hebrew-phrase-types-model": {
+   "tag": "v0.1",
+   "revision": "a5b12f05",
+   "licence": "cc-by-4.0",
+   "model_made": true,
+   "files": [
+    "data/*.parquet"
+   ]
+  },
+  "passage-facts": {
+   "tag": "v0.3.6",
+   "revision": "a71dc940",
+   "licence": "cc-by-sa-4.0",
+   "files": [
+    "data/*.jsonl"
+   ]
+  }
+ },
+ "stores": {
+  "septuagint": {
+   "source": "github:bcv-commons/spine-releases",
+   "tag": "lxx-glaux-2026-10-10",
+   "path": "../shoresh/lxx/data/lxx-glaux.db",
+   "sha256": "42f00ecfc31e502d9b41ba6d687830c1773b15bfe4dcd90eff53f41f086c5b31",
+   "licence": "cc-by-sa-4.0",
+   "origin": "GLAUx (KU Leuven), the Septuagint's canonical books"
+  },
+  "theodotion": {
+   "source": "github:bcv-commons/spine-releases",
+   "tag": "lxx-glaux-dan-theodotion-2026-11-14",
+   "path": "../shoresh/lxx/data/lxx-glaux-dan-theodotion.db",
+   "sha256": "69fa9d6b2c43753a3461a03489a75616535f7a793cbed765091e15ea04dd8935",
+   "licence": "cc-by-sa-4.0",
+   "origin": "GLAUx (KU Leuven), Daniel by Theodotion (0527-057)"
+  },
+  "links": {
+   "source": "github:bcv-commons/spine-releases",
+   "tag": "lexeme-spine-macula-2026-10-27",
+   "path": "macula/lexeme-spine-macula.db",
+   "sha256": "86da6520cee57eaf69bdd0f71de0dfc2d92d8c91fab0f454863ca08ca7aec594",
+   "licence": "cc-by-4.0",
+   "origin": "MACULA Hebrew's Septuagint forms (greek, greekstrong), placed by bridge_corpus_lxx"
+  },
+  "trees": {
+   "source": "github:bcv-commons/spine-releases",
+   "tag": "trees-macula-2026-10-08",
+   "path": "macula/trees-macula.db",
+   "sha256": "efe5b5a1c5e8cea4f8b273328b665c58a49cd663ee24537ddac52c4f7c192f44",
+   "licence": "cc-by-4.0",
+   "origin": "MACULA Hebrew (WLC lowfat) and MACULA Greek (Nestle 1904 lowfat) syntax trees, Clear Bible"
+  }
+ }
+}

@@ -3,7 +3,7 @@
 A **language-tailored prior** for the aligner's gloss/neural runs: candidate NT (Greek) renderings
 derived by carrying a language's own **Tanakh** attestation across the LXX bridge into its **NT**. Built
 from the published `bcv-commons/aligned-lex` (Hebrew rows) + `resources/lxx_bridge.tsv`. A *prior* (noisy
-candidates), not truth — the aligner's run confirms it. Build: `bcv-RAG/scripts/build_nt_lex_priors.py`.
+candidates), not truth — the aligner's run confirms it. Build: `alim/scripts/build_nt_lex_priors.py`.
 
 ## Schema — `<iso>.parquet` (bulk, gitignored; regenerable)
 | column | meaning |

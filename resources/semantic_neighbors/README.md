@@ -44,7 +44,7 @@ Both regenerate from `neighbors.parquet` (`_write_by_strong` / `_write_by_lexeme
 - **`lxx`** — Hebrew lexemes the LXX renders into the **same Greek** Strong's (`lxx_bridge.tsv`, CC-BY).
 - **`gloss`** — lexemes whose English glosses share content words.
 - **`llm`** *(scholarly prior)* — a biblical-Hebrew lexicographer model's syn/ant judgments
-  (`bcv-RAG/scripts/build_llm_neighbors.py` → `llm_edges.tsv`, `source=llm`). Supplies the *synonymy*
+  (`alim/scripts/build_llm_neighbors.py` → `llm_edges.tsv`, `source=llm`). Supplies the *synonymy*
   the distributional signal structurally can't, and flags antonyms the embedding confuses.
 
 **The tiering is the point:** LLM (prior) and embedding (empirical) are independent, so **agreement =
@@ -77,20 +77,20 @@ Rebuild only when the embedding model or the spine changes (language-independent
 (Note: the sections above predate 2026-08's signal additions — BDB etymological roots, T'OMIM
 parallelism, Hebrew WordNet, BHSA structural pairs, and a cross-lingual/Wiktionary "corroborated" tier
 are now also active signals, not reflected in the schema/quality numbers above. See
-`shoresh/macula/build_semantic_neighbors.py` for the current signal list.)
+`datasets/macula/build_semantic_neighbors.py` for the current signal list.)
 
 ## Published subset — `published_pairs.tsv` (2026-08, gitignored, on HF)
 
 The confident subset of the pack, published standalone at
 [bcv-commons/semantic-neighbors](https://huggingface.co/datasets/bcv-commons/semantic-neighbors)
-(7,977 pairs, CC0). Built by `shoresh/macula/build_published_pairs.py`, which merges three independent
+(7,977 pairs, CC0). Built by `datasets/macula/build_published_pairs.py`, which merges three independent
 publication-confidence gates:
 
 - **`cross_signal`** — pairs asserted by >= 2 methodologically independent signal families (not just
   >= 2 raw source tags — see `build_confidence_tiers.py` for the family grouping). 70.2% SDBH
   `core`-agreement on its own.
 - **`llm_verified`** — single-signal-family pairs, individually judged by a dedicated LLM pass
-  (`shoresh/macula/verify_pairs_llm.py`, ~$3 for ~33,500 pairs). Only "yes" verdicts published. 69.5%
+  (`datasets/macula/verify_pairs_llm.py`, ~$3 for ~33,500 pairs). Only "yes" verdicts published. 69.5%
   on its own.
 - **`sefer_hashorashim_verified`** — candidates from Radak's *Sefer HaShorashim* (Public Domain,
   medieval rabbinic Hebrew root dictionary, via Sefaria — `build_sefer_hashorashim.py`), also

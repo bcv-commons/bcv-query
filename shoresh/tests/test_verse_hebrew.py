@@ -1,5 +1,5 @@
 """verse_hebrew.py (word + parts shape of /verse) and the MACULA-based Hebrew path of data.verse.
-  bcv-RAG/.venv/bin/python -m pytest shoresh/tests/test_verse_hebrew.py -q
+  alim/.venv/bin/python -m pytest shoresh/tests/test_verse_hebrew.py -q
 """
 import os
 import sqlite3
@@ -91,7 +91,7 @@ def test_tokens_out_of_order_still_give_text_order():
     assert [w["word"] for w in vh.build_words(shuffled, code)] == [1, 2, 6]
 
 
-MACULA = SHORESH / "macula" / "macula-spine.db"
+MACULA = SHORESH.parent / "datasets" / "macula" / "macula-spine.db"
 
 
 @pytest.mark.skipif(not MACULA.exists(), reason="macula-spine.db not built locally")

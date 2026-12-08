@@ -195,7 +195,7 @@ preposition, conjunction, DOM) are dropped as noise.
 ### Versification
 
 Three numbering systems are in play: UHB (standard/English-ish), BHSA
-(BHS Hebrew), and bcv-RAG's translation chunks (English). They differ in
+(BHS Hebrew), and alim's translation chunks (English). They differ in
 ~4% of verses (e.g. Genesis 32 is offset by one). Two consequences:
 
 - **Spine ↔ BHSA join:** done as a whole-book Strong's *sequence*, which
@@ -645,6 +645,6 @@ gate — result*); versification map and Strong's crosswalk located and
 tested. The earlier USFM→USJ / translation-alignment experiments are
 dropped (USJ lossy; original-language texts are the source).
 
-See [ROADMAP.md](../../bcv-RAG/docs/ROADMAP.md) for how this fits the
-broader plan and [data-pipeline.md](../../bcv-RAG/docs/data-pipeline.md)
+See [ROADMAP.md](../../alim/docs/ROADMAP.md) for how this fits the
+broader plan and [data-pipeline.md](../../alim/docs/data-pipeline.md)
 for current ingest.

@@ -28,5 +28,5 @@ rus, spa). ~1,671 stopwords total.
 
 ## Source / license
 Derived from `resources/aligned_lex/<lang>.tsv` + `resources/strongs_freq.tsv` by
-`bcv-RAG/scripts/build_stopwords.py`. License inherits `aligned_lex`
+`alim/scripts/build_stopwords.py`. License inherits `aligned_lex`
 (Clear-Bible/Alignments). Re-derivable.

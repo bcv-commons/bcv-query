@@ -81,7 +81,7 @@ def main():
     ap.add_argument("--embedder", choices=["cloudflare", "bge-m3-local", "berel"],
                     default=None,
                     help="Override SEARCH_EMBEDDER for this build")
-    ap.add_argument("--trees", type=Path, default=Path(__file__).resolve().parents[1] / "macula" / "trees-macula.db")
+    ap.add_argument("--trees", type=Path, default=Path(__file__).resolve().parents[2] / "datasets" / "macula" / "trees-macula.db")
     ap.add_argument("--out", type=Path, default=None, help="write the vectors here instead of DATA_DIR")
     args = ap.parse_args()
     if args.embedder:

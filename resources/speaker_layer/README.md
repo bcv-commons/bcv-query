@@ -1,8 +1,8 @@
 # Hebrew speaker layer
 
 Who speaks where in the Hebrew Bible, on MACULA Hebrew's words and on the clause segments of the clause layout
-(`shoresh/macula/data/clause-layout`). A layer of its own: it is refined and checked here first, and goes into the clause layout only
-after that. Built by `shoresh/macula/build_speaker_layer.py` into `shoresh/macula/data/speaker-layer/` (not tracked); this folder holds
+(`datasets/macula/data/clause-layout`). A layer of its own: it is refined and checked here first, and goes into the clause layout only
+after that. Built by `datasets/macula/build_speaker_layer.py` into `datasets/macula/data/speaker-layer/` (not tracked); this folder holds
 what is tracked: the hand corrections (`corrections.tsv`), the review rows (`review.tsv`), the prophet of each prophetic book
 (`prophets.tsv`), the characters (`characters.tsv`) and this description.
 
@@ -14,7 +14,7 @@ what is tracked: the hand corrections (`corrections.tsv`), the review rows (`rev
   quotation).
 - **Character names per verse:** Glyssen `CharacterVerse.txt` (© 2014-2020 SIL LSDev and Faith Comes By Hearing, MIT,
   https://github.com/sillsdev/Glyssen), for checking speakers and naming the speakers of nested quotations.
-- **Quotation depth in nine translations** (`shoresh/macula/speaker_votes.py`), votes for nesting: Clear's "alignment-quotations"
+- **Quotation depth in nine translations** (`datasets/macula/speaker_votes.py`), votes for nesting: Clear's "alignment-quotations"
   files (Clear-Bible/speaker-quotations, CC BY 4.0, pinned commit b09e308a3a1a) for the CSB, ESV, HCSB, LEB, NASB 1977 and 1995,
   NIV 1984 and NRSV (the depth of each MACULA word, projected from the translation's quotation marks through the alignment; numbers
   only, no English text), and the BSB Translation Tables (public domain, sha256 09bbee6f9fe4…), the BSB's quotation marks on each
@@ -143,7 +143,7 @@ The layer is CC BY 4.0. Keep the attribution to Clear Bible, Inc. and, for the n
   that is speech from its start (a psalm, most oracles) as a quotation at its top level; the layer, like Clear, records it as the
   `frame` field. v0.9: the prophets at BHSA's exact level in 83% of segments when each is read the way that fits it (levels alone
   or the frame counted), 45% in v0.8; the review rows moved 163 segments closer and 39 farther. The latest figures, by genre, are
-  in the dataset card (`shoresh/macula/speaker_layer_card.md`).
+  in the dataset card (`datasets/macula/speaker_layer_card.md`).
 
 ## Correcting it
 
@@ -166,7 +166,7 @@ word keys separated by `,`.
 
 ## The review
 
-`shoresh/macula/speaker_review.py` picks doubtful passages from the build (the translations split; nesting from the layout alone;
+`datasets/macula/speaker_review.py` picks doubtful passages from the build (the translations split; nesting from the layout alone;
 God's words the layer made a quotation; parallel texts that differ; unfoldingWord's notes where the layer doesn't nest; unnamed
 speakers), writes each as a passage file (the Hebrew per segment with the evidence as numbers: the translations' votes, the
 verb, the subject, who "I" is, the markers of speech, Glyssen's characters; no English text, no BHSA) with the conventions the
@@ -186,5 +186,5 @@ can't apply are listed in `_work/review_unapplied.tsv`.
 ## Releases
 
 `python -m macula.release_speaker_layer --tag vX --out DIR` (in `shoresh/`) packages a build for the dataset
-bcv-commons/hebrew-speaker-layer: the card (`shoresh/macula/speaker_layer_card.md`), the files, a reproducible archive and SHA256SUMS.
+bcv-commons/hebrew-speaker-layer: the card (`datasets/macula/speaker_layer_card.md`), the files, a reproducible archive and SHA256SUMS.
 Nothing is uploaded.
