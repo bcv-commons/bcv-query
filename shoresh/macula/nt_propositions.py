@@ -33,6 +33,7 @@ import argparse
 import collections
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pyarrow as pa
@@ -41,8 +42,8 @@ import pyarrow.parquet as pq
 from macula.nt_objects import ANALYSIS, SOURCE, FUNCTION, word_key, part_ids
 
 HERE = Path(__file__).resolve().parent
-CONCEPTS = HERE / "data" / "nt-hebrew-concepts"
-OBJECTS = HERE / "data" / "nt-objects-2026-12-03"
+CONCEPTS = Path(os.environ.get("NT_CONCEPTS", HERE / "data" / "nt-hebrew-concepts"))          # NT_*: other inputs, as nt_objects
+OBJECTS = Path(os.environ.get("NT_OBJECTS", HERE / "data" / "nt-objects-2026-12-03"))
 MARKS = ("kind", "force", "polarity", "mood", "time", "time_abs", "aspect", "relation", "voice", "negator", "connective",
          "line_kind", "fronted", "subject_form", "transitivity", "neg_scope", "subject_switch", "wayyiqtol_pos")
 ROLES = ("s", "o", "o2", "pp", "adv", "p", "io", "vc")

@@ -40,14 +40,16 @@ import collections
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 HERE = Path(__file__).resolve().parent
-ANALYSIS = HERE / "data" / "releases-2026-12-03" / "hebrew-nt-analysis-v0.18"
-SOURCE = HERE / "data" / "releases-2026-12-03" / "hebrew-nt-source-v0.4"
+# each input can be given another folder in the environment (hebrew-nt-analysis v0.20 on hebrew-nt-source v0.6, 2026-12-07)
+ANALYSIS = Path(os.environ.get("NT_ANALYSIS", HERE / "data" / "releases-2026-12-03" / "hebrew-nt-analysis-v0.18"))
+SOURCE = Path(os.environ.get("NT_SOURCE", HERE / "data" / "releases-2026-12-03" / "hebrew-nt-source-v0.4"))
 PREFIX = {"heb_scg": "scg", "heb_mod": "del"}
 ANIMATE = {"person", "deity", "group", "fauna"}
 INANIMATE = {"realia", "place", "flora"}

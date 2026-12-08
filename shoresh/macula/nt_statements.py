@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import os
 import sqlite3
 from pathlib import Path
 
@@ -38,7 +39,7 @@ from macula import release_guard  # refuses TBTA and private inputs
 from macula.build_text_ids import TEXTS, wid
 
 HERE = Path(__file__).resolve().parent
-BRIDGE = HERE / "data" / "hebrew-nt-bridge"
+BRIDGE = Path(os.environ.get("NT_BRIDGE", HERE / "data" / "hebrew-nt-bridge"))          # NT_BRIDGE: the links on later part ids (carry_part_tables)
 
 KEYS = ("book", "chapter", "verse", "i", "part")
 COLS = ("statement", "clause", "kind", "within", "within_basis", "within_p", "book", "chapter", "verse", "pred_lexeme", "form", "force", "polarity", "relation",
