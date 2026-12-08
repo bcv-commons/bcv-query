@@ -14,7 +14,7 @@ lxx      bcv-commons/tanakh-lxx-part-links: Hebrew part -> Septuagint (GLAUx) pa
 
 Copies the local builds from internal-docs/ (paths below), checks the pinned shas, writes README.md (the card), build.json and
 SHA256SUMS. The inputs are the aligner's pre-release of bcv-commons/part-alignments at the revision in RELEASE.
-RELEASE holds each dataset's current version; lxx stays v0.1 (the Brenton layer did not change in part-alignments v0.4).
+RELEASE holds each dataset's current version; lxx v0.2 is on the Brenton links repaired in 2026-12 (658 verses with another Greek verse).
 """
 from __future__ import annotations
 
@@ -31,10 +31,11 @@ ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "internal-docs"
 REV_V03 = "9a3adbb96468469ce1f5c5955dd2924316732ca3"     # part-alignments: heb v0.3 layers (2026-11-23)
 REV_V04 = "2dfd37d067cc630862c5b9b6a2cf103d09f58300"     # part-alignments: heb v0.4 layers + the aligner's fix pass (2026-11-23)
+REV_LXX = "c985ce1e82a260ed85a29b9219f74b2dfa654206"     # part-alignments: Brenton layers with the repaired verse pairs (2026-12-08)
 REV_MENDED = "9f54363a0e05023687726652035c4d1fb94e1030"  # part-alignments: heb_scg on hebrew-nt-source ids, GAL 4:27-31 again (2026-12-02)
 META_MENDED = "62ce5b5f7d1a6c542d55341ada314dfdaa6ceab2"  # part-alignments-meta of the same update
 SOURCE_MENDED = {"dataset": "bcv-commons/hebrew-nt-source", "version": "v0.2", "revision": "2a8ef2a5288a8621af065c8b36c9b6b161c184bb"}
-RELEASE = {"pieces": ("v0.3", REV_MENDED), "tree": ("v0.2", REV_V04), "tree-sa": ("v0.2", REV_V04), "lxx": ("v0.1", REV_V03)}
+RELEASE = {"pieces": ("v0.3", REV_MENDED), "tree": ("v0.2", REV_V04), "tree-sa": ("v0.2", REV_V04), "lxx": ("v0.2", REV_LXX)}
 PINNED = {"fixed_pairs.tsv": "56fec4d9", "tables/heb_mod/words.parquet": "82e34d23"}    # as the aligner's manifest names them
 # (v0.2 also pinned piece_rule e80618f4 and heb_scg words 31886dd8; in v0.3 Salkinson is on hebrew-nt-source ids, which the
 # aligner pins itself, and the piece rule's heb_scg rows are new)
@@ -57,12 +58,13 @@ FILES = {
     "tree-sa": {f"data/{n}.parquet": f"nt-tree-join/v0.3/by-sa/{n}.parquet"
                 for n in ("crosswalk", "glaux_words", "glaux_node_links")},
     "lxx": {
-        "data/part_links.parquet": "brenton-part-links/jev-v4/part_links.parquet",
+        "data/part_links.parquet": "brenton-part-links/jev-v4-repaired-r2/part_links.parquet",
+        "data/changed_verses.tsv": "brenton-part-links/jev-v4-repaired-r2/changed_verses.tsv",
         "data/lxx_parts.tsv": "lxx-parts/v0.2c/parts.tsv",
         "data/lxx_words.tsv": "lxx-parts/v0.2c/words.tsv",
         "data/brenton_glaux_join.tsv": "brenton-glaux-join/v0.2/join.tsv",
         "data/brenton_words.tsv": "aligner-tables/v0.3/grc_bre/positions.tsv",
-        "report.json": "brenton-part-links/jev-v4/report.json",
+        "report.json": "brenton-part-links/jev-v4-repaired-r2/report.json",
     },
 }
 REPO = {"pieces": "hebrew-nt-pieces-model", "tree": "nt-tree-join", "tree-sa": "nt-tree-join-sa", "lxx": "tanakh-lxx-part-links"}
@@ -75,6 +77,15 @@ def pre() -> str:
 (meta `{META_MENDED[:8]}`), where its Salkinson layers stand on the part ids of
 [hebrew-nt-source](https://huggingface.co/datasets/bcv-commons/hebrew-nt-source) ({SOURCE_MENDED['version']}, `{SOURCE_MENDED['revision'][:8]}`).
 Column names may still change before v1.0."""
+    if ALIGNER_REV == REV_LXX:
+        return f"""**Pre-release ({VERSION}, 2026-12-08).** Built on the lexeme-aligner's
+[bcv-commons/part-alignments](https://huggingface.co/datasets/bcv-commons/part-alignments) at revision `{ALIGNER_REV[:8]}`.
+Column names may still change before v1.0.
+
+**Changed since v0.1:** in 658 Hebrew verses the aligner corrected which Brenton verse belongs to the Hebrew verse, or found that Brenton has none
+(Genesis 32, Exodus 7-8, 21-22, 25, 28 and 35-40, Leviticus 5-8, Numbers 13 and 17, Deuteronomy 13-14 and 23-24, Jeremiah 49, Proverbs 30-31, Haggai 2 and others).
+In v0.1 many of these verses were linked to the words of a neighbouring verse, so please do not use v0.1 for them. `changed_verses` lists all 658 (Hebrew numbering). In a few other verses
+`basis` and the Greek parts change, because a Greek word there was or is also linked from one of the 658."""
     return f"""**Pre-release ({VERSION}, 2026-11-23).** Built on the lexeme-aligner's pre-release of
 [bcv-commons/part-alignments](https://huggingface.co/datasets/bcv-commons/part-alignments) at revision `{ALIGNER_REV[:8]}`.
 When the aligner's full release comes, this dataset is rebuilt on it; column names may still change before v1.0."""
@@ -284,6 +295,7 @@ Brenton to GLAUx. 37 books: no Esther or Daniel (Brenton's Daniel is Theodotion)
 | file | rows | content |
 |---|---|---|
 | `part_links` | {n['links']:,} | `hebrew_part_id` (`wlc:` + word-parts Hebrew part id) `bre_word_id lxx_word_id lxx_part_id lxx_part_kind basis join_link methods` |
+| `changed_verses` | 658 | `book chapter verse`: the Hebrew verses whose Greek verse was corrected in v0.2 |
 | `lxx_parts` | {n['lxx_parts']:,} | GLAUx Septuagint parts: `part_id word_id n start end text kind features` (ids without the `lxx:` prefix) |
 | `lxx_words` | {n['lxx_words']:,} | GLAUx words: `word_id text book chapter verse idx lead surface trail lemma morph basis cut flags` (Daniel by Theodotion included) |
 | `brenton_glaux_join` | {n['join']:,} | `bre_word_id lxx_word_id link lxx_verse verse_basis` |
@@ -293,8 +305,19 @@ Brenton to GLAUx. 37 books: no Esther or Daniel (Brenton's Daniel is Theodotion)
 `rule:one_greek_part` (the GLAUx word has one part), `open` (several of both, no rule decides: {n['open']:,} Brenton words, 0.6%),
 `no_glaux` (the Brenton word has no GLAUx word). `join_link`: `same`, `variant`, `differs`, `none`.
 
-Checked against MACULA's own Septuagint word for each Hebrew part: the linked Brenton words include it for 93.8% of the parts
-(317,410 of 338,504), at 1.03 Brenton words per part. The GLAUx cut: a sample of 100 rule-cut words read by the hub model
+Compared with MACULA's own Septuagint word for each Hebrew part: the linked Brenton words include it for 93.6% of the linked parts
+(322,149 of 344,197; accents and a few spellings levelled). In the 658 corrected verses it is 92.6% (8,238 of 8,900; v0.1: 38.4%, 1,247 of 3,247).
+This is not an independent check: the aligner settled part of the links with the same MACULA words.
+
+The links are read from the aligner's working files of the published run. In 20 verses they hold more links than its published files (404,547 against
+404,308 in all): in 14 of them several Hebrew verses share one Brenton verse, and the published form gives the links to the first only.
+In 5 others Brenton has running text in brackets (Leviticus 18:27, Jeremiah 34:1, Exodus 32:25, Amos 2:3, Proverbs 24:22), which the published form leaves out.
+
+Known faults and gaps: Proverbs 30:1-14 (inside Brenton 24:22) and Exodus 38:6 (inside Brenton 38:24) have no links although the Greek has the text.
+Exodus 39:35 has two wrong links (to Brenton 39:15, the altar). Exodus 36:14, 36:15 and 36:24 are linked to words about the linen curtains
+(Brenton 37:1-2), where MACULA has no Greek; read these links with doubt.
+
+The GLAUx cut: a sample of 100 rule-cut words read by the hub model
 (Claude Opus) gave 97 right and 3 partly right; no person checked it. The Brenton -> GLAUx join is `same` for 98.2% of words.
 
 ## Licence

@@ -36,6 +36,10 @@ v0.3 reads tanakh-clause-scheme v0.5 and its source-examples tables. Only `piece
 (the argument roles as they now stand, as in the scheme's v0.5; `sem_role_basis` on 1,598 of them) and `who_kind` on 38
 (the entity cleanup). Rows, keys, `macula_id`, `clause`, `seg` and every other table are those of v0.2.
 
+v0.4 reads tanakh-lxx-part-links v0.2, where 658 Hebrew verses have a corrected Greek verse, or none where the Greek lacks the text. Only `greek_carried`
+(631 verses) and the carried columns of `noun_relations` (379 verses) change, with `lxx_share.tsv`. In v0.2 and v0.3 many of these verses carried the grammar of a
+neighbouring verse. Every other table is that of v0.3.
+
 Built by bcv-query `@CODE@` (`macula/release_tanakh_analysis.py`). `build.json` names every input with its SHA-256.
 
 | | |

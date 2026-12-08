@@ -127,11 +127,11 @@ def trees(G, stat):
     return gen, files
 
 
-def links(parts, stat):
+def links(parts, stat, links_file, scores_file):
     """MACULA part id -> [(-score, Greek order key, GLAUx word id)] for the kept links"""
-    score = {(r["hebrew_part_id"], r["bre_word_id"]): r["score"] for r in pq.read_table(SCORES).to_pylist()}
+    score = {(r["hebrew_part_id"], r["bre_word_id"]): r["score"] for r in pq.read_table(scores_file).to_pylist()}
     out = collections.defaultdict(dict)
-    for r in pq.read_table(LINKS).to_pylist():
+    for r in pq.read_table(links_file).to_pylist():
         if not r["lxx_word_id"] or r["join_link"] not in ("same", "variant"):
             stat["link_rows_without_a_septuagint_word"] += 1
             continue
@@ -148,7 +148,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", required=True)
     ap.add_argument("--analysis", default=str(DATA / "releases-2026-11-29" / "tanakh-analysis-v0.1"))
+    ap.add_argument("--links", default=str(LINKS), help="part_links.parquet of tanakh-lxx-part-links")
+    ap.add_argument("--scores", default=str(SCORES), help="links.parquet of aligner_brenton_links (the scores)")
+    ap.add_argument("--links-version", default=LINKS_PIN["version"])
     a = ap.parse_args()
+    links_file, scores_file = Path(a.links), Path(a.scores)
+    links_pin = LINKS_PIN | {"version": a.links_version}
     out = Path(a.out)
     if out.exists():
         raise SystemExit(f"{out} exists; give a folder that does not exist yet")
@@ -157,7 +162,7 @@ def main() -> int:
     parts = {r["macula_id"]: r for r in W}
     G, pin = septuagint()
     gen, tree_files = trees(G, stat)
-    L = links(parts, stat)
+    L = links(parts, stat, links_file, scores_file)
 
     def best(k, want, field):
         for g in sorted(L.get(k, ()), key=lambda g: (-L[k][g], G[g]["order"])):
@@ -241,7 +246,7 @@ def main() -> int:
     build = {"schema": 1, "built": datetime.date.today().isoformat(), "code": code,
              "inputs": {"analysis": str(Path(a.analysis).resolve().relative_to(ROOT)),
                         "analysis_words_sha256": sha(Path(a.analysis) / "hbo" / "words.parquet"),
-                        "links": LINKS_PIN | {"sha256": sha(LINKS)}, "link_scores_sha256": sha(SCORES),
+                        "links": links_pin | {"sha256": sha(links_file)}, "link_scores_sha256": sha(scores_file),
                         "septuagint": {"tag": pin["tag"], "sha256": pin["sha256"]},
                         "glaux_trees": {"files": len(tree_files),
                                         "sha256_of_sums": hashlib.sha256(json.dumps(tree_files, sort_keys=True).encode()).hexdigest()},
