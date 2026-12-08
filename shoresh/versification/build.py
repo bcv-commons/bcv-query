@@ -62,7 +62,15 @@ for _first, _last, _verse in ((1, 16, 7), (17, 21, 1), (23, 28, 28), (29, 33, 23
 # The row of 25:13 onto itself is there for the way back: KJV 25:13 stands in both verses.
 MENDED.update({"JER 32:13": "JER 25:13", "JER 25:13": "JER 25:13", "JER 25:20": "JER 49:34"})
 # Verses the standard edition does not have (rows of other traditions). They would give a KJV verse two Greek ones, and the way back from KJV the wrong one.
-ABSENT = {"1KI 3:1"} | {f"JER 25:{v}" for v in range(34, 40)} | {f"JER 32:{v}" for v in (*range(1, 13), 14)}
+ABSENT = {"1KI 3:1", "GEN 36:44"} | {f"JOB 39:{v}" for v in range(31, 36)} | {f"JER 25:{v}" for v in range(34, 40)} | {f"JER 32:{v}" for v in (*range(1, 13), 14)}
+
+# Genesis 37:1 is KJV 37:1 (TVTMS: 37:2, for editions with a 36:44). Exodus 21:16 = cursing father and mother, 21:17 = stealing a man: the other way round than KJV.
+MENDED.update({"EXO 21:16": "EXO 21:17", "EXO 21:17": "EXO 21:16"})
+ABSENT.add("GEN 37:1")
+# Deuteronomy 23:25 = the neighbour's standing corn, 23:26 = the vineyard: the other way round than the Hebrew and KJV. 1 Samuel 21:1 ("and David arose and went") is the end
+# of KJV 20:42 (its own row is there for the way back). Zephaniah 3:1 is KJV 3:1 (TVTMS: 2:15).
+MENDED.update({"DEU 23:25": "DEU 23:25", "DEU 23:26": "DEU 23:24", "1SA 21:1": "1SA 20:42", "1SA 20:42": "1SA 20:42"})
+ABSENT.add("ZEP 3:1")
 
 
 def _chapter(ref: str):
@@ -77,7 +85,7 @@ def _reconcile_lxx(lxx: list, hebrew: list, traditions: dict) -> list:
     for s, d, _ in out:
         targets.setdefault(s, set()).add(d)
     out = [r for r in out if len(targets[r[0]]) == 1 or TRADITION[_chapter(r[0])] in traditions[(r[0], r[1])]]
-    out += [(s, d, "Renumber verse (as the Hebrew)") for s, d, _ in hebrew if _chapter(s) in AS_HEBREW]
+    out += [(s, d, "Renumber verse (as the Hebrew)") for s, d, _ in hebrew if _chapter(s) in AS_HEBREW and s not in MENDED]
     out += [(s, d, "Renumber verse (manual)") for s, d in MENDED.items()]
     if len({r[0] for r in out}) != len(out):
         raise SystemExit("lxx: a source verse has two rows after _reconcile_lxx")

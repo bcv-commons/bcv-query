@@ -1250,9 +1250,9 @@ def verse(book: str, chapter: int, vrs: int, gloss_lang: str = "English", domain
         rows = []
         if use_macula and "strong_form" in cols:                          # the GLAUx store has its own verse numbers in some chapters
             from lxx.glaux_numbering import store_refs
-            own = store_refs(kjv_refs, lxx_refs)
+            own = store_refs(kjv_refs)
             if own != lxx_refs:
-                result["versification"]["lxx_text"] = [vrsmap.fmt(r) for r in own]      # where the words stand in our text; `lxx` is the standard numbering
+                result["versification"]["lxx_text"] = [vrsmap.fmt(r) for r in own]      # where the words stand in our text; `lxx` is the numbering of bibles' lxx scheme
                 lxx_refs = own
         for lb, lc, lv in lxx_refs:
             part = lcon.execute(

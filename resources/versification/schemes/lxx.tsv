@@ -282,6 +282,8 @@ source_ref	standard_ref	action
 1KI 7:7	1KI 7:21	Renumber verse*
 1KI 7:8	1KI 7:19	Renumber verse*
 1KI 7:9	1KI 7:20	Renumber verse*
+1SA 20:42	1SA 20:42	Renumber verse (manual)
+1SA 21:1	1SA 20:42	Renumber verse (manual)
 1SA 21:10	1SA 21:9	Renumber verse
 1SA 21:11	1SA 21:10	Renumber verse
 1SA 21:12	1SA 21:11	Renumber verse
@@ -506,8 +508,8 @@ DEU 23:21	DEU 23:20	Renumber verse (as the Hebrew)
 DEU 23:22	DEU 23:21	Renumber verse (as the Hebrew)
 DEU 23:23	DEU 23:22	Renumber verse (as the Hebrew)
 DEU 23:24	DEU 23:23	Renumber verse (as the Hebrew)
-DEU 23:25	DEU 23:24	Renumber verse (as the Hebrew)
-DEU 23:26	DEU 23:25	Renumber verse (as the Hebrew)
+DEU 23:25	DEU 23:25	Renumber verse (manual)
+DEU 23:26	DEU 23:24	Renumber verse (manual)
 DEU 23:3	DEU 23:2	Renumber verse (as the Hebrew)
 DEU 23:4	DEU 23:3	Renumber verse (as the Hebrew)
 DEU 23:5	DEU 23:4	Renumber verse (as the Hebrew)
@@ -569,6 +571,8 @@ ECC 5:9	ECC 5:10	Renumber verse
 EXO 20:13	EXO 20:14	Renumber verse*
 EXO 20:14	EXO 20:15	Renumber verse*
 EXO 20:15	EXO 20:13	Renumber verse*
+EXO 21:16	EXO 21:17	Renumber verse (manual)
+EXO 21:17	EXO 21:16	Renumber verse (manual)
 EXO 21:37	EXO 22:1	Renumber verse (as the Hebrew)
 EXO 22:1	EXO 22:2	Renumber verse (as the Hebrew)
 EXO 22:10	EXO 22:11	Renumber verse (as the Hebrew)
@@ -788,8 +792,6 @@ GEN 32:6	GEN 32:5	Renumber verse (as the Hebrew)
 GEN 32:7	GEN 32:6	Renumber verse (as the Hebrew)
 GEN 32:8	GEN 32:7	Renumber verse (as the Hebrew)
 GEN 32:9	GEN 32:8	Renumber verse (as the Hebrew)
-GEN 36:44	GEN 37:1	Renumber verse
-GEN 37:1	GEN 37:2	Renumber verse
 HOS 12:1	HOS 11:12	Renumber verse
 HOS 12:10	HOS 12:9	Renumber verse
 HOS 12:11	HOS 12:10	Renumber verse
@@ -1612,11 +1614,6 @@ JER 9:6	JER 9:7	Renumber verse
 JER 9:7	JER 9:8	Renumber verse
 JER 9:8	JER 9:9	Renumber verse
 JER 9:9	JER 9:10	Renumber verse
-JOB 39:31	JOB 40:1	Renumber verse
-JOB 39:32	JOB 40:2	Renumber verse
-JOB 39:33	JOB 40:3	Renumber verse
-JOB 39:34	JOB 40:4	Renumber verse
-JOB 39:35	JOB 40:5	Renumber verse
 JOB 40:25	JOB 41:1	Renumber verse (as the Hebrew)
 JOB 40:26	JOB 41:2	Renumber verse (as the Hebrew)
 JOB 40:27	JOB 41:3	Renumber verse (as the Hebrew)
@@ -4435,4 +4432,3 @@ ZEC 2:6	ZEC 2:2	Renumber verse
 ZEC 2:7	ZEC 2:3	Renumber verse
 ZEC 2:8	ZEC 2:4	Renumber verse
 ZEC 2:9	ZEC 2:5	Renumber verse
-ZEP 3:1	ZEP 2:15	Renumber verse
