@@ -1239,6 +1239,7 @@ def verse(book: str, chapter: int, vrs: int, gloss_lang: str = "English", domain
             lxx_refs = vrsmap.convert(ref, versification, "lxx")
         except vrsmap.UnknownScheme:
             lxx_refs = [ref]                                              # no LXX map available: as before, the numbers are used as given
+        kjv_refs = vrsmap.convert(ref, versification, "eng")
         result["versification"] = {"requested": versification, "ref": vrsmap.fmt(ref), "hebrew": [vrsmap.fmt(r) for r in he_refs],
                                    "lxx": [vrsmap.fmt(r) for r in lxx_refs], "tvtms": vrsmap.revision(versification) if versification != "eng" else None}
 
@@ -1247,6 +1248,12 @@ def verse(book: str, chapter: int, vrs: int, gloss_lang: str = "English", domain
         cols = _lxx_columns(lcon)
         extra = "".join(f", {c}" for c in ("strong_form", "morph_inferred") if c in cols)
         rows = []
+        if use_macula and "strong_form" in cols:                          # the GLAUx store has its own verse numbers in some chapters
+            from lxx.glaux_numbering import store_refs
+            own = store_refs(kjv_refs, lxx_refs)
+            if own != lxx_refs:
+                result["versification"]["lxx_text"] = [vrsmap.fmt(r) for r in own]      # where the words stand in our text; `lxx` is the standard numbering
+                lxx_refs = own
         for lb, lc, lv in lxx_refs:
             part = lcon.execute(
                 f"SELECT idx, surface, plain, strong, wordid, morph, pos{extra} FROM lxx_words "

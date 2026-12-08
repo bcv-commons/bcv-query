@@ -58,6 +58,7 @@ def test_chapters_numbered_as_the_hebrew():
     assert m["LEV 5:20"] == "LEV 6:1" and m["LEV 6:1"] == "LEV 6:8" and m["NUM 17:1"] == "NUM 16:36" and m["EXO 7:26"] == "EXO 8:1"
     assert m["JOB 40:25"] == "JOB 41:1" and m["JOB 41:1"] == "JOB 41:9"
     assert m["GEN 32:1"] == "GEN 31:55" and m["GEN 32:2"] == "GEN 32:1" and m["EXO 21:37"] == "EXO 22:1" and m["EXO 22:1"] == "EXO 22:2" and m["PSA 12:6"] == "PSA 13:6"
+    assert "JER 32:2" not in m and "JER 25:35" not in m and "1KI 3:1" not in m and m["JER 32:16"] == "JER 25:16" and m["JER 25:15"] == "JER 49:35" and m["JER 32:13"] == "JER 25:13"
     assert m["JER 29:7"] == "JER 47:7" and "JER 29:8" not in m and m["JER 30:1"] == "JER 49:7" and m["JER 30:33"] == "JER 49:27" and m["JER 32:15"] == "JER 25:15"
     assert not any(s.startswith(("EXO 25:", "EXO 28:", "EXO 35:", "EXO 40:", "NUM 13:", "HOS 6:", "HAG 2:", "ZEC 3:", "LEV 7:", "DEU 14:", "DEU 24:", "NUM 6:")) for s in m)      # as KJV
     assert (m["MAL 3:22"], m["MAL 3:23"], m["MAL 3:24"]) == ("MAL 4:5", "MAL 4:6", "MAL 4:4")
@@ -72,10 +73,21 @@ def test_the_store_has_its_own_numbers():
     assert standard("GEN", 1, 1) is None and standard("ISA", 9, 15) is None
 
 
+def test_store_refs():
+    from lxx.glaux_numbering import store_refs
+    one = lambda kjv, lxx: store_refs([kjv], [lxx])
+    assert one(("GEN", 1, 1), ("GEN", 1, 1)) == [("GEN", 1, 1)] and one(("PSA", 23, 1), ("PSA", 22, 1)) == [("PSA", 22, 1)]      # the standard numbering holds
+    assert one(("2SA", 19, 5), ("2SA", 19, 6)) == [("2SA", 19, 5)] and one(("2SA", 18, 33), ("2SA", 19, 1)) == [("2SA", 18, 33)]   # numbered as KJV
+    assert one(("GEN", 31, 55), ("GEN", 32, 1)) == [("GEN", 31, 55)] and one(("JER", 25, 15), ("JER", 32, 15)) == [("JER", 32, 1)]
+    assert one(("NUM", 27, 4), ("NUM", 27, 4)) == [("NUM", 27, 3)] and one(("AMO", 6, 10), ("AMO", 6, 10)) == [("AMO", 6, 10), ("AMO", 6, 11)]
+    assert one(("EXO", 36, 20), ("EXO", 36, 20)) == []                      # not in the Greek text: no words rather than another verse's
+
+
 if __name__ == "__main__":
     test_daniel_and_nehemiah_rows()
     test_daniel_nehemiah_one_to_one_onto_kjv()
     test_one_target_per_verse()
     test_chapters_numbered_as_the_hebrew()
     test_the_store_has_its_own_numbers()
+    test_store_refs()
     print("ok")

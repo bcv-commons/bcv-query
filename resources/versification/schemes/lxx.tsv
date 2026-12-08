@@ -203,7 +203,6 @@ source_ref	standard_ref	action
 1KI 22:52	1KI 22:51	Renumber verse
 1KI 22:53	1KI 22:52	Renumber verse
 1KI 22:54	1KI 22:53	Renumber verse
-1KI 3:1	1KI 4:34	IfEmpty verse
 1KI 4:17	1KI 4:18	Renumber verse*
 1KI 4:18	1KI 4:19	Renumber verse*
 1KI 4:19	1KI 4:17	Renumber verse*
@@ -873,18 +872,14 @@ ISA 9:6	ISA 9:7	Renumber verse
 ISA 9:7	ISA 9:8	Renumber verse
 ISA 9:8	ISA 9:9	Renumber verse
 ISA 9:9	ISA 9:10	Renumber verse
+JER 25:13	JER 25:13	Renumber verse (manual)
 JER 25:14	JER 49:34	Renumber verse*
 JER 25:15	JER 49:35	Renumber verse*
 JER 25:16	JER 49:36	Renumber verse*
 JER 25:17	JER 49:37	Renumber verse*
 JER 25:18	JER 49:38	Renumber verse*
 JER 25:19	JER 49:39	Renumber verse*
-JER 25:34	JER 49:34	Renumber verse*
-JER 25:35	JER 49:35	Renumber verse*
-JER 25:36	JER 49:36	Renumber verse*
-JER 25:37	JER 49:37	Renumber verse*
-JER 25:38	JER 49:38	Renumber verse*
-JER 25:39	JER 49:39	Renumber verse*
+JER 25:20	JER 49:34	Renumber verse (manual)
 JER 26:1	JER 46:1	Renumber verse*
 JER 26:10	JER 46:10	Renumber verse*
 JER 26:11	JER 46:11	Renumber verse*
@@ -1106,18 +1101,12 @@ JER 31:6	JER 48:6	Renumber verse*
 JER 31:7	JER 48:7	Renumber verse*
 JER 31:8	JER 48:8	Renumber verse*
 JER 31:9	JER 48:9	Renumber verse*
-JER 32:1	JER 25:15	Renumber verse*
-JER 32:10	JER 25:24	Renumber verse*
-JER 32:11	JER 25:25	Renumber verse*
-JER 32:12	JER 25:26	Renumber verse*
-JER 32:13	JER 25:27	Renumber verse*
-JER 32:14	JER 25:28	Renumber verse*
+JER 32:13	JER 25:13	Renumber verse (manual)
 JER 32:15	JER 25:15	Renumber verse*
 JER 32:16	JER 25:16	Renumber verse*
 JER 32:17	JER 25:17	Renumber verse*
 JER 32:18	JER 25:18	Renumber verse*
 JER 32:19	JER 25:19	Renumber verse*
-JER 32:2	JER 25:16	Renumber verse*
 JER 32:20	JER 25:20	Renumber verse*
 JER 32:21	JER 25:21	Renumber verse*
 JER 32:22	JER 25:22	Renumber verse*
@@ -1128,7 +1117,6 @@ JER 32:26	JER 25:26	Renumber verse*
 JER 32:27	JER 25:27	Renumber verse*
 JER 32:28	JER 25:28	Renumber verse*
 JER 32:29	JER 25:29	Renumber verse*
-JER 32:3	JER 25:17	Renumber verse*
 JER 32:30	JER 25:30	Renumber verse*
 JER 32:31	JER 25:31	Renumber verse*
 JER 32:32	JER 25:32	Renumber verse*
@@ -1138,12 +1126,6 @@ JER 32:35	JER 25:35	Renumber verse*
 JER 32:36	JER 25:36	Renumber verse*
 JER 32:37	JER 25:37	Renumber verse*
 JER 32:38	JER 25:38	Renumber verse*
-JER 32:4	JER 25:18	Renumber verse*
-JER 32:5	JER 25:19	Renumber verse*
-JER 32:6	JER 25:20	Renumber verse*
-JER 32:7	JER 25:21	Renumber verse*
-JER 32:8	JER 25:22	Renumber verse*
-JER 32:9	JER 25:23	Renumber verse*
 JER 33:1	JER 26:1	Renumber verse*
 JER 33:10	JER 26:10	Renumber verse*
 JER 33:11	JER 26:11	Renumber verse*

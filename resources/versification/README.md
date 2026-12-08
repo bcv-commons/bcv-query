@@ -23,7 +23,7 @@ Schemes built now (the ones our corpora + consumers need):
 | scheme | tradition | our corpus | diffs |
 |---|---|---|---|
 | `hebrew` | Masoretic / WLC | BHSA spine | 2,031 |
-| `lxx` | Septuagint / Rahlfs | `lxx.db` | 4,454 (127 by hand) |
+| `lxx` | Septuagint / Rahlfs | `lxx.db` | 4,436 (130 by hand) |
 
 The `lxx` scheme carries 76 rows written by hand (2026-11-22, action `Renumber verse (manual)`, `_manual_lxx` in
 `shoresh/versification/build.py`), checked against Brenton (helloAO `grc_bre`) and GLAUx's Old Greek Daniel:
@@ -40,6 +40,8 @@ Greek equivalents), on a text with the standard numbering and on our own:
   or came from another Greek tradition;
 - 115 verses had two targets (Exodus 35, 36, 39, Job 40-41, Psalm 9, Jeremiah 29, 30, 32, 34, 38); each has one now;
 - Psalm 12:6, 1 Kings 5:1, 14, 30-32, Jeremiah 29-30 (the oracles on the nations) and Malachi 3:22-24 (also as 4:4-6) by hand.
+- Rows for verses the standard edition does not have are left out (1 Kings 3:1, Jeremiah 25:34-39, 32:1-12 and 14): from KJV back to the Septuagint they
+  gave the wrong verse. Jeremiah 32:13 = KJV 25:13 and 25:20 = KJV 49:34 by hand; 25:13 has a row onto itself, since KJV 25:13 stands in both verses.
 
 Not checked to the single verse: Exodus 36-39 and lists of names.
 

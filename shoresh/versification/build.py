@@ -58,6 +58,12 @@ MENDED.update({f"JER 29:{v}": f"JER 47:{v}" for v in range(1, 8)})
 for _first, _last, _verse in ((1, 16, 7), (17, 21, 1), (23, 28, 28), (29, 33, 23)):
     MENDED.update({f"JER 30:{v}": f"JER 49:{_verse + v - _first}" for v in range(_first, _last + 1)})
 
+# Jeremiah 32:13 and 25:20 (the headings "what Jeremiah prophesied against all the nations" and "in the beginning of the reign of Zedekiah").
+# The row of 25:13 onto itself is there for the way back: KJV 25:13 stands in both verses.
+MENDED.update({"JER 32:13": "JER 25:13", "JER 25:13": "JER 25:13", "JER 25:20": "JER 49:34"})
+# Verses the standard edition does not have (rows of other traditions). They would give a KJV verse two Greek ones, and the way back from KJV the wrong one.
+ABSENT = {"1KI 3:1"} | {f"JER 25:{v}" for v in range(34, 40)} | {f"JER 32:{v}" for v in (*range(1, 13), 14)}
+
 
 def _chapter(ref: str):
     book, cv = ref.split(" ", 1)
@@ -66,7 +72,7 @@ def _chapter(ref: str):
 
 def _reconcile_lxx(lxx: list, hebrew: list, traditions: dict) -> list:
     """One target per source verse. lxx, hebrew: (source, standard, action) rows; traditions: (source, standard) -> its TVTMS traditions."""
-    out = [r for r in lxx if _chapter(r[0]) not in AS_HEBREW | DIVIDED and r[0] not in MENDED]
+    out = [r for r in lxx if _chapter(r[0]) not in AS_HEBREW | DIVIDED and r[0] not in MENDED and r[0] not in ABSENT]
     targets: dict = {}
     for s, d, _ in out:
         targets.setdefault(s, set()).add(d)

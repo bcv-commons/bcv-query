@@ -18,10 +18,10 @@ VERSES = {
     **{("JER", 32, v): ("JER", 25, v + 14) for v in range(1, 25)},
     ("NUM", 13, 1): ("NUM", 12, 16), **{("NUM", 13, v): ("NUM", 13, v - 1) for v in range(2, 35)},
     **{("EXO", 25, v): ("EXO", 25, v + 1) for v in range(6, 35)},
-    **{("EXO", 28, v): ("EXO", 28, v + 4) for v in range(26, 40)},
+    ("EXO", 28, 23): ("EXO", 28, 29), **{("EXO", 28, v): ("EXO", 28, v + 4) for v in range(26, 40)},
     ("EXO", 40, 7): ("EXO", 40, 9), ("EXO", 40, 8): ("EXO", 40, 10), ("EXO", 40, 9): ("EXO", 40, 10), ("EXO", 40, 26): ("EXO", 40, 29),
     **{("EXO", 40, v): ("EXO", 40, v + 2) for v in range(10, 26)}, **{("EXO", 40, v): ("EXO", 40, v + 6) for v in range(27, 33)},
-    **{("EXO", 35, v): ("EXO", 35, t) for v, t in {8: 9, 9: 10, 10: 11, 11: 12, 12: 17, 13: 18, 14: 8, 15: 13, 16: 14, 17: 16, 18: 19}.items()},
+    **{("EXO", 35, v): ("EXO", 35, t) for v, t in {8: 9, 9: 10, 10: 11, 11: 12, 12: 17, 13: 18, 14: 15, 15: 13, 16: 14, 17: 16, 18: 19}.items()},
     **{("EXO", 36, v): ("EXO", 39, v - 7 if v < 24 else v - 8 if v < 39 else v - 9) for v in range(9, 41)},
     **{("EXO", 39, v): ("EXO", 39, t) for v, t in {14: 33, 15: 35, 17: 37, 18: 36, 19: 41, 20: 40, 21: 34}.items()},
     **{("NUM", 27, v): ("NUM", 27, v + 1) for v in range(4, 8)},
@@ -30,7 +30,27 @@ VERSES = {
     ("1KI", 5, 1): ("1KI", 4, 21), ("1KI", 5, 5): ("1KI", 4, 29),
 }
 
+# KJV verses that stand inside another verse of the store, or in two (read 2026-12-08)
+JOINED = {
+    ("GEN", 35, 21): [("GEN", 35, 16)], ("EXO", 39, 38): [("EXO", 39, 16)], ("EXO", 39, 39): [("EXO", 39, 15)], ("EXO", 40, 8): [("EXO", 40, 6)],
+    ("NUM", 21, 20): [("NUM", 21, 19)], ("NUM", 27, 4): [("NUM", 27, 3)], ("1SA", 21, 3): [("1SA", 21, 3)], ("1KI", 4, 27): [("1KI", 5, 1)], ("1KI", 4, 28): [("1KI", 5, 2)],
+    ("ISA", 9, 15): [("ISA", 9, 14)], ("JER", 47, 7): [("JER", 29, 7)], ("JER", 25, 13): [("JER", 25, 13)], ("JER", 49, 34): [("JER", 25, 14)], ("AMO", 6, 10): [("AMO", 6, 10), ("AMO", 6, 11)],
+}
+_BACK: dict = {}
+for _own, _kjv in VERSES.items():
+    _BACK.setdefault(_kjv, []).append(_own)
+
 
 def standard(book: str, chapter: int, verse: int):
     chapter, verse = int(chapter), int(verse)
     return (book, chapter, verse) if (book, chapter) in AS_KJV else VERSES.get((book, chapter, verse))
+
+
+def store_refs(kjv: list, lxx: list) -> list:
+    """The store's verses for a verse asked for: kjv = its KJV references, lxx = its references in the standard Septuagint numbering (both (book, chapter, verse))."""
+    out = []
+    for ref in kjv:
+        out += JOINED.get(ref) or _BACK.get(ref) or ([ref] if ref[:2] in AS_KJV else [])
+    if not out and any(r[:2] in AS_KJV for r in lxx):                # 2 Samuel 18:33 = standard 19:1: the store has it under the KJV number
+        out = [r for r in kjv if standard(*r) is None]
+    return out or [r for r in lxx if standard(*r) is None]           # a verse with its own number is another verse's text
