@@ -23,7 +23,7 @@ Schemes built now (the ones our corpora + consumers need):
 | scheme | tradition | our corpus | diffs |
 |---|---|---|---|
 | `hebrew` | Masoretic / WLC | BHSA spine | 2,031 |
-| `lxx` | Septuagint / Rahlfs | `lxx.db` | 4,607 (76 by hand) |
+| `lxx` | Septuagint / Rahlfs | `lxx.db` | 4,454 (127 by hand) |
 
 The `lxx` scheme carries 76 rows written by hand (2026-11-22, action `Renumber verse (manual)`, `_manual_lxx` in
 `shoresh/versification/build.py`), checked against Brenton (helloAO `grc_bre`) and GLAUx's Old Greek Daniel:
@@ -32,6 +32,19 @@ The `lxx` scheme carries 76 rows written by hand (2026-11-22, action `Renumber v
 - Nehemiah 10:1 -> 9:38 and 10:n -> 10:n-1. The Septuagint's 2 Esdras 11-23 is read as NEH 1-13 through a book map,
   which is the caller's.
 Esther is left out: the Greek additions are numbered inside Hebrew verses.
+
+Mended on 2026-12-08 (`_reconcile_lxx` in the same file), after a test of every verse on its words (the Hebrew lexemes and their
+Greek equivalents), on a text with the standard numbering and on our own:
+- Genesis 32, Exodus 7-8, 21-22, 25, 28, 35 and 40, Leviticus 5-7, Numbers 6, 13 and 17, Deuteronomy 13-14, 23-24, 28-29, Job 40-41, Hosea 6, Haggai 2 and Zechariah 3 are
+  numbered as the Hebrew (262 rows, action `Renumber verse (as the Hebrew)`; a chapter without rows is numbered as KJV). Before, the rows were missing
+  or came from another Greek tradition;
+- 115 verses had two targets (Exodus 35, 36, 39, Job 40-41, Psalm 9, Jeremiah 29, 30, 32, 34, 38); each has one now;
+- Psalm 12:6, 1 Kings 5:1, 14, 30-32, Jeremiah 29-30 (the oracles on the nations) and Malachi 3:22-24 (also as 4:4-6) by hand.
+
+Not checked to the single verse: Exodus 36-39 and lists of names.
+
+The scheme describes the standard (Rahlfs) numbering. Our own Septuagint store (GLAUx) is another edition and differs from it in some
+chapters (2 Samuel 19, Ezekiel 21, Jeremiah 9 and others): `shoresh/lxx/glaux_numbering.py`.
 
 ## Resolver (shoresh `data.py`)
 `to_standard(scheme, ref)` / `from_standard(scheme, ref)` — identity for `kjv`/unlisted; endpoint

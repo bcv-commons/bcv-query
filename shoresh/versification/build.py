@@ -37,13 +37,45 @@ TVTMS_URL = ("https://raw.githubusercontent.com/STEPBible/STEPBible-Data/master/
 # "Greek3", "Greek2-NETS" are other Greek traditions, and substring matching let their rows overwrite the
 # standard ones (lxx Ps 9:21 mapped to both 9:20 and 10:1; 116 LXX verses had two targets).
 SCHEMES = {"hebrew": "Hebrew", "lxx": "Greek"}
-# Exact-part matching is used for "hebrew" only. The lxx scheme keeps the old substring match ("Greek" also
-# takes Greek2, GreekUndivided...) until it gets per-book reconciliation: for Rahlfs neither tradition is
-# right throughout. Exact "Greek" fixes Ps 9:21 and Hos 6:6 but loses LXX Jeremiah's reordering (only in
-# Greek2) and Malachi (Rahlfs 3:22-24 follows Greek2), while Greek2 wrongly shifts Haggai and Zechariah 3.
-# The right tradition per book is the one whose source shape matches data/vrs/lxx.vrs (see
-# internal-docs/vrs-reconciliation/). Until then: unchanged behaviour (a source verse can have two targets).
+# Exact-part matching is used for "hebrew" only. The lxx scheme takes every Greek tradition ("Greek", Greek2,
+# GreekUndivided...), because for Rahlfs none is right throughout; _reconcile_lxx then mends the result (2026-12-08).
 EXACT = {"hebrew"}
+
+# Chapters where the Septuagint (Rahlfs, data/vrs/lxx.vrs) is numbered as the Hebrew, whatever the collected Greek rows say or
+# leave out: their rows are the Hebrew scheme's. Tested on the words of every verse (Hebrew lexemes and their Greek
+# equivalents), on a text with the standard numbering.
+AS_HEBREW = {("GEN", 32), ("EXO", 7), ("EXO", 8), ("EXO", 21), ("EXO", 22), ("EXO", 25), ("EXO", 28), ("EXO", 35), ("EXO", 40), ("LEV", 5), ("LEV", 6), ("LEV", 7), ("NUM", 6), ("NUM", 13), ("NUM", 17), ("DEU", 13), ("DEU", 14), ("DEU", 23), ("DEU", 24),
+             ("DEU", 28), ("DEU", 29), ("JOB", 40), ("JOB", 41), ("HOS", 6), ("HAG", 2), ("ZEC", 3)}
+# Where two Greek traditions give one verse two targets, the one the words support.
+TRADITION = {("PSA", 9): "Greek", ("JER", 38): "Greek", ("EXO", 36): "Greek", ("EXO", 39): "Greek", ("JER", 32): "Greek2", ("JER", 34): "Greek2"}
+# 1 Kings 5 and Psalm 12:6: rows TVTMS lacks or has with a KJV verse that does not exist. Malachi: Rahlfs 3:22-24 = Elijah, the fathers' hearts, the law of Moses
+# = KJV 4:5, 4:6, 4:4 (TVTMS has the order the other way round); the same for editions that number these verses 4:4-6.
+MENDED = {"PSA 12:6": "PSA 13:6", "1KI 5:1": "1KI 4:27", "1KI 5:14": "1KI 4:34", "1KI 5:30": "1KI 5:16", "1KI 5:31": "1KI 5:17", "1KI 5:32": "1KI 5:18",
+          "MAL 3:22": "MAL 4:5", "MAL 3:23": "MAL 4:6", "MAL 3:24": "MAL 4:4", "MAL 4:4": "MAL 4:5", "MAL 4:5": "MAL 4:6", "MAL 4:6": "MAL 4:4"}
+# Jeremiah 29 (Philistines, 7 verses) and 30 (Edom, Ammon, Kedar, Damascus; 30:22 is empty) as Rahlfs divides them: TVTMS has other divisions only.
+DIVIDED = {("JER", 29), ("JER", 30)}
+MENDED.update({f"JER 29:{v}": f"JER 47:{v}" for v in range(1, 8)})
+for _first, _last, _verse in ((1, 16, 7), (17, 21, 1), (23, 28, 28), (29, 33, 23)):
+    MENDED.update({f"JER 30:{v}": f"JER 49:{_verse + v - _first}" for v in range(_first, _last + 1)})
+
+
+def _chapter(ref: str):
+    book, cv = ref.split(" ", 1)
+    return book, int(cv.split(":")[0])
+
+
+def _reconcile_lxx(lxx: list, hebrew: list, traditions: dict) -> list:
+    """One target per source verse. lxx, hebrew: (source, standard, action) rows; traditions: (source, standard) -> its TVTMS traditions."""
+    out = [r for r in lxx if _chapter(r[0]) not in AS_HEBREW | DIVIDED and r[0] not in MENDED]
+    targets: dict = {}
+    for s, d, _ in out:
+        targets.setdefault(s, set()).add(d)
+    out = [r for r in out if len(targets[r[0]]) == 1 or TRADITION[_chapter(r[0])] in traditions[(r[0], r[1])]]
+    out += [(s, d, "Renumber verse (as the Hebrew)") for s, d, _ in hebrew if _chapter(s) in AS_HEBREW]
+    out += [(s, d, "Renumber verse (manual)") for s, d in MENDED.items()]
+    if len({r[0] for r in out}) != len(out):
+        raise SystemExit("lxx: a source verse has two rows after _reconcile_lxx")
+    return out
 
 
 def _has_tradition(stype: str, kw: str) -> bool:
@@ -133,6 +165,7 @@ def build(src: Path | None = None):
 
     rows = {name: [] for name in SCHEMES}
     seen = {name: set() for name in SCHEMES}
+    traditions: dict = {}
     for ln in lines:
         c = ln.split("\t")
         if len(c) < 4 or not c[0].strip():
@@ -152,6 +185,7 @@ def build(src: Path | None = None):
             continue
         if not _in_kjv(kjv, d):           # the standard side must be a KJV verse (TVTMS 1Ki.5:18 -> 1Ki.5:32)
             continue
+        traditions.setdefault((s, d), set()).update(part.strip() for part in stype.split("+"))
         for name, kw in SCHEMES.items():
             if book not in _BOOKS[name]:
                 continue
@@ -164,7 +198,7 @@ def build(src: Path | None = None):
     clash = [r for r in _manual_lxx() if r[0] in have]
     if clash:
         raise SystemExit(f"manual lxx rows clash with TVTMS rows: {clash[:5]}")
-    rows["lxx"] += _manual_lxx()
+    rows["lxx"] = _reconcile_lxx(rows["lxx"], rows["hebrew"], traditions) + _manual_lxx()
 
     (OUT_DIR / "schemes").mkdir(parents=True, exist_ok=True)
     reg = []

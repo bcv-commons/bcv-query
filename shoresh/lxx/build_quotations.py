@@ -20,6 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+from lxx.glaux_numbering import standard  # noqa: E402
 from references import BOOK_NUMBERS  # noqa: E402
 
 LXX = HERE / "data" / "lxx-glaux.db" if (HERE / "data" / "lxx-glaux.db").exists() else HERE / "lxx.db"
@@ -46,7 +47,7 @@ _LXX_KJV: dict | None = None
 
 
 def _to_standard(book, ch, v):
-    """Normalize an LXX OT ref to the KJV standard via the V1 `lxx` versification scheme
+    """Normalize an LXX OT ref to the KJV standard: the store's own numbering first (glaux_numbering), else the V1 `lxx` versification scheme
     (`resources/versification/schemes/lxx.tsv`, from STEPBible TVTMS). Returns (book, ch, v, vrs)."""
     global _LXX_KJV
     if _LXX_KJV is None:
@@ -59,6 +60,9 @@ def _to_standard(book, ch, v):
                 f = ln.split("\t")
                 if len(f) >= 2:
                     _LXX_KJV[f[0]] = f[1]
+    own = standard(book, ch, v) if LXX.name == "lxx-glaux.db" else None
+    if own:
+        return own[0], str(own[1]), str(own[2]), "kjv"
     std = _LXX_KJV.get(f"{book} {ch}:{v}")
     if std:
         b, rest = std.split(" ", 1)

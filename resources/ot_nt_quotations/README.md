@@ -12,9 +12,9 @@ the New Testament canticles themselves). Same licence as the store.
 | col | meaning |
 |---|---|
 | `nt_ref` | NT verse (`MAT 4:4`) |
-| `ot_ref` | Tanakh verse quoted, **Masoretic/English numbering** |
+| `ot_ref` | Tanakh verse quoted, **English (KJV) numbering** |
 | `confidence` | `high` (cosine ≥ 0.45, ≈ real quotation) · `med` (0.30–0.45, candidate) |
-| `vrs` | `mt` = ref normalized to Masoretic · `lxx?` = a merge/split boundary Psalm left in LXX numbering (needs the V1 verse-map) |
+| `vrs` | `kjv` = ref normalized to KJV (`shoresh/lxx/glaux_numbering.py`, then the `lxx` scheme) · `lxx?` = a merge/split boundary Psalm left in LXX numbering (needs the V1 verse-map) |
 | `n_shared` | count of shared content Strong's |
 | `score` | IDF-cosine of the two verses' content-Strong's bags (∈ [0,1]) |
 | `shared_strongs` | the shared Greek Strong's (`G0740,…`) |
