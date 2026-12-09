@@ -34,6 +34,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from macula import release_guard  # refuses TBTA and private inputs
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CARD = HERE / "clause_subjects_model_card.md"
@@ -58,6 +60,7 @@ def main() -> None:
     ap.add_argument("--carry", type=Path, help="an earlier release of this dataset: its Hebrew file is copied as it is")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    release_guard.check(a)
     import pyarrow as pa
     import pyarrow.parquet as pq
     from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys, layout_pins, pins_text

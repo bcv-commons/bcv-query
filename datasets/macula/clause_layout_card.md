@@ -205,6 +205,13 @@ value, on every segment of the clause, the same values as in
 
 The main verb is the clause's first finite verb, else its participle or infinitive (clause-columns' definition).
 
+**Added in v0.37.3** (MACULA only, CC BY 4.0; segments, hierarchy, text and the earlier columns unchanged):
+
+| Field | Meaning |
+|---|---|
+| `speaker_number`, `speaker_gender` | the grammatical number (`s`, `p`, `d`) and gender (`m`, `f`, `c`) of the head word of `speaker_ref`: the first noun, adjective or pronoun of the reference that MACULA gives a number; `null` where it gives none (Hebrew proper names). Grammar, not meaning: אֱלֹהִים is plural and names one God, a collective (עַם) is singular and names many |
+| `speaker_name_number`, `speaker_name_gender` | the same for `speaker_name_ref` |
+
 These are the same columns the Greek NT layout carries, so both layouts have one shape for speech. The codes are those of
 [bcv-commons/passage-facts](https://huggingface.co/datasets/bcv-commons/passage-facts) (`codes.tsv`), which holds these facts and more
 (the verb that introduces each speech, Masoretic and translation poetic lines, notes), each tied to its words and source.
@@ -319,7 +326,7 @@ licensed CC BY 4.0, like MACULA; CC BY-SA 4.0 applies to the UHB text and the te
 Field by field, in `clauses/` and `data/`:
 - CC BY 4.0: the segmentation above; MACULA's own clause fields `parent_key`, `depth`, `kind`, `rule`, `language`; the row ids
   `clause`, `parent`, `sentence`; the references `book`, `chapter`, `verse`, `verse_ref_en`; the columns added in v0.37.1
-  (`quotation` to `shape`) and in v0.37.2 (`neg` to `stem`).
+  (`quotation` to `shape`), in v0.37.2 (`neg` to `stem`) and in v0.37.3 (`speaker_number` to `speaker_name_gender`).
 - CC BY-SA 4.0: the UHB text (`text`, `ketiv_qere`) and the text-level hierarchy (`discourse_parent`, `relation`,
   `discourse_attach`, `discourse_rule`, `text_depth`, `text_depth_law`, `tree_depth`).
 - `layout/` holds the UHB text and the hierarchy's indentation: CC BY-SA 4.0.

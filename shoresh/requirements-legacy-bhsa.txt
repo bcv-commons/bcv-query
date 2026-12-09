@@ -1,4 +1,6 @@
-# Dev-only (NC exit step 6): the BHSA / Nestle1904 Context-Fabric engine, kept in shoresh/corpus_engine/ for the offline build scripts.
-# The service does not use it. Install with: pip install -r requirements.txt -r requirements-legacy-bhsa.txt
+# Dev-only (NC exit step 6): the BHSA / Nestle1904 corpora read through shoresh/corpus_engine/, for the offline build scripts.
+# The service does not use it. Context Fabric itself is NOT legacy: the MACULA builds (hebrew-greek-cf) need it and declare it
+# in requirements-macula.txt; it stays listed here only so this file alone still installs the BHSA engine.
+# Install with: pip install -r requirements.txt -r requirements-legacy-bhsa.txt
 context-fabric>=0.5.0
 text-fabric>=12.0.0

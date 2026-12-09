@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from macula import release_guard  # refuses TBTA and private inputs
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CODE = [HERE / "build_clauses_similar.py", HERE / "release_clauses_similar.py", HERE / "clauses_similar_card.md",
@@ -33,6 +35,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    release_guard.check(a)
     import pyarrow.parquet as pq
     dirty = subprocess.run(["git", "status", "--porcelain", "--", *map(str, CODE)], cwd=ROOT, capture_output=True, text=True).stdout
     if dirty.strip() and not a.allow_dirty:

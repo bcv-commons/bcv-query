@@ -20,6 +20,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from macula import release_guard  # refuses TBTA and private inputs
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RUNS = [HERE / ".cache" / "commentary-model" / "2026-11-18", HERE / ".cache" / "commentary-model" / "2026-11-19-midrash"]
@@ -52,6 +54,7 @@ def main() -> None:
     ap.add_argument("--run", type=Path, nargs="+", default=RUNS, help="commentary_model run folders (collect done)")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    release_guard.check(a)
     import pyarrow as pa
     import pyarrow.parquet as pq
     from macula import build_commentary_terms as ct

@@ -44,6 +44,7 @@ if __package__ in (None, ""):
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from macula import release_guard  # refuses TBTA and private inputs
 from macula.clause_tagger import FORMS, PERSONS, pointed, unpointed
 
 HERE = Path(__file__).resolve().parent
@@ -260,6 +261,7 @@ def main() -> None:
     ap.add_argument("--greek-carried", type=Path, default=HERE / "data" / "tanakh-greek-carried" / "2026-11-30",
                     help="the build of macula.tanakh_greek_carried")
     a = ap.parse_args()
+    release_guard.check(a)
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; give a folder that does not exist yet")
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "datasets/macula", "resources"], cwd=ROOT, text=True).strip()

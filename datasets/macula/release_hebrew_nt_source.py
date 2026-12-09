@@ -55,6 +55,7 @@ import pyarrow.parquet as pq
 from macula import build_hebrew_nt_parts as bnp
 from macula import build_hebrew_parts as hp
 from macula import nt_source_id_map, part_id_map
+from macula import release_guard  # refuses TBTA and private inputs
 from macula.build_text_ids import NUMBER, HERE as MACULA
 
 ROOT = MACULA.parents[1]
@@ -525,6 +526,7 @@ def main():
     ap.add_argument("--editions", default="heb_scg,heb_mod")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    release_guard.check(a)
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; give a folder that does not exist yet")
     build(a.out, a.tag, a.editions.split(","), a.allow_dirty)

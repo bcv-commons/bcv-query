@@ -382,6 +382,34 @@
     "string",
     "null"
    ]
+  },
+  "speaker_number": {
+   "description": "(added in v0.37.3, CC BY 4.0, MACULA only) The grammatical number (s, p, d) of the head word of `speaker_ref`: the first noun, adjective or pronoun of the reference that MACULA gives a number; null where it gives none (Hebrew proper names). Grammar, not meaning: אֱלֹהִים is plural and names one God.",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "speaker_gender": {
+   "description": "(added in v0.37.3, CC BY 4.0, MACULA only) The grammatical gender (m, f, c) of the same word of `speaker_ref`; null where MACULA gives none.",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "speaker_name_number": {
+   "description": "(added in v0.37.3, CC BY 4.0, MACULA only) The grammatical number (s, p, d) of the head word of `speaker_name_ref`: the first noun, adjective or pronoun of the reference that MACULA gives a number; null where it gives none (Hebrew proper names). Grammar, not meaning: אֱלֹהִים is plural and names one God.",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "speaker_name_gender": {
+   "description": "(added in v0.37.3, CC BY 4.0, MACULA only) The grammatical gender (m, f, c) of the same word of `speaker_name_ref`; null where MACULA gives none.",
+   "type": [
+    "string",
+    "null"
+   ]
   }
  }
 }

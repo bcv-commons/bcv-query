@@ -17,11 +17,17 @@ From tanakh-clause-scheme v0.5 (MACULA's trees) and hebrew-nt-analysis v0.20 sch
   subject, object, predicate      the head's part id (the first one, when there are several); empty: none.  subject_kind, object_kind: noun | pronoun | suffix | other
   join, join_lexeme               the part that joins the clause: the first ו, conjunction, אֲשֶׁר or particle before any other word; empty: none
   relation, relation_p, parent, parent_p      as in the scheme (the Tanakh: from MACULA, no _p)
+  subject_p, object_p, predicate_p            the constituent's role_p from the scheme (NT: the model's share, NOT calibrated; the Tanakh: empty, from MACULA)
+  subject_basis, object_basis, predicate_basis   the role's basis in the scheme (model | given | derived ...)
+  subject_class, object_class (+ _conf)       the head's noun class per LEXEME (noun-type-v4, local): person | thing | place | animal | varies; conf high | mid | low
+  subject_span, object_span, predicate_span   every part id of the constituent in text order (its words from first to last, inside the clause)
 """
 from __future__ import annotations
 
 import argparse
 import collections
+import csv
+import functools
 import json
 from pathlib import Path
 
@@ -30,6 +36,7 @@ import pyarrow.parquet as pq
 
 from macula.nt_example_verses import NT, TAN
 
+VERSION = "clause-flat 0.2, 2026-12-09"
 SCHEME = {"tanakh": TAN.parent.parent / "tanakh-clause-scheme-v0.5" / "data"}
 FUNCTION = {"cj", "prep", "art", "om", "rel", "ptcl", "ij", "-", "x"}
 JOIN = {"cj", "rel", "ptcl"}
@@ -66,7 +73,7 @@ def flat(words, cons, pred, pred_kind):
         if c["role"] in ("s", "v", "o", "p"):
             letter = c["role"].lower() if suffix else c["role"].upper()
             order.append((at[c["head"]], i, letter))
-            firsts.setdefault(c["role"], (by[c["head"]][i][0], kind_of(cl[i], suffix)))
+            firsts.setdefault(c["role"], (by[c["head"]][i][0], kind_of(cl[i], suffix), c))
         if verb_at is not None and at[c["head"]] < verb_at and c["role"] != "v":
             before.append((at[c["head"]], c["role"]))
     first = [x[1] for x in words[0][1]] if words else []
@@ -75,9 +82,18 @@ def flat(words, cons, pred, pred_kind):
     join = next((x for x in words[0][1] if x[1] in JOIN), None) if words and first and first[0] in JOIN else None
     o = "".join(x[2] for x in sorted(order))
     r = {"verb_form": vf, "start": start, "order": o, "before_verb": "-".join(x[1] for x in sorted(before)), "type": f"{vf}|{start}|{o}"}
-    for name, role in (("subject", "s"), ("object", "o")):
-        r[name], r[name + "_kind"] = firsts.get(role, (None, None))
-    r["predicate"] = firsts.get("v", firsts.get("p", (None, None)))[0]
+    keys = [k for k, _, _ in words]
+    for name, role in (("subject", "s"), ("object", "o"), ("predicate", "v" if "v" in firsts else "p")):
+        head, kind, c = firsts.get(role, (None, None, None))
+        r[name] = head
+        if name != "predicate":
+            r[name + "_kind"] = kind
+        r[name + "_p"] = c.get("role_p") if c else None
+        r[name + "_basis"] = c.get("role_basis") if c else None
+        span = []
+        if c and c.get("first") and c.get("last"):                    # every part of the words from the constituent's first to its last word
+            span = [p[0] for k, ps, _ in words if c["first"] <= k <= c["last"] for p in ps]
+        r[name + "_span"] = span or ([head] if head else [])
     r["join"], r["join_lexeme"] = (join[0], join[2]) if join else (None, None)
     return r
 
@@ -99,7 +115,7 @@ def side(name, closed, edition):
         left += c is None
         W[c].append(r)
     cons = collections.defaultdict(list)
-    for r in pq.read_table(d / "constituents.parquet", columns=["clause", "ord", "role", "head", "class"]).to_pylist():
+    for r in pq.read_table(d / "constituents.parquet", columns=["clause", "ord", "role", "role_basis", "role_p", "head", "first", "last", "class"]).to_pylist():
         cons[r["clause"]].append(r)
     out = []
     for k in pq.read_table(d / "clauses.parquet").to_pylist():
@@ -113,7 +129,21 @@ def side(name, closed, edition):
                     "parts": [p[0] for _, ps, _ in words for p in ps], "words": [rs[0]["i"] for rs in ws.values()],
                     **flat(words, cc, k["pred"], k["pred_kind"]),
                     "relation": k["relation"], "relation_p": k["relation_p"], "parent": k["parent"], "parent_p": k["parent_p"]})
+        lex = {p[0]: p[2] for _, ps, _ in words for p in ps}
+        for col in ("subject", "object"):
+            n = noun_types().get(lex.get(out[-1][col]), {})
+            out[-1][col + "_class"], out[-1][col + "_class_conf"] = n.get("category") or None, n.get("category_confidence") or None
     return out, left
+
+
+@functools.cache
+def noun_types():
+    """noun-type-v4 (local): person | thing | place | animal | varies per lexeme; empty when the file is not on this machine"""
+    f = Path(__file__).resolve().parents[2] / "internal-docs" / "tbta-line" / "animacy" / "noun-type-v4" / "noun_type.tsv"
+    if not f.exists():
+        return {}
+    with open(f, encoding="utf-8") as h:
+        return {r["lexeme"]: r for r in csv.DictReader(h, delimiter="\t")}
 
 
 COLS = ("verb_form", "start", "order", "before_verb", "type", "subject", "object", "predicate", "join")
@@ -189,6 +219,9 @@ def main() -> None:
     T, l1 = side("tanakh", closed, a.edition)
     N, l2 = side("nt", closed, a.edition)
     pq.write_table(pa.Table.from_pylist(T + N), a.out / "clauses.parquet", compression="zstd")
+    (a.out / "build.json").write_text(json.dumps({"version": VERSION, "edition": a.edition, "closed": str(a.closed or ""), "closed_sha256": __import__("hashlib").sha256(a.closed.read_bytes()).hexdigest() if a.closed else None,
+                                                  "closed means": "the chapter or book is in that file (make-tanakh-research's closed list) at build time; the row keeps its Hebrew side"},
+                                                 indent=1) + "\n", encoding="utf-8")
     print("tanakh", len(T), "nt", len(N), "parts without a clause", l1, l2)
     share = {}
     for col in ("verb_form", "start", "order", "before_verb", "type", "relation"):

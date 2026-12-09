@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import mood_spans as ms  # noqa: E402
+import release_guard  # noqa: E402  (refuses TBTA and private inputs)
 
 CARD = HERE / "passage_mood_spans_model_card.md"
 RUN = HERE / "data" / "mood-spans" / "bible-1"
@@ -47,6 +48,7 @@ def main() -> None:
     ap.add_argument("--sessions", type=Path, default=SESSIONS)
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    release_guard.check(a)
     code = [HERE / "release_passage_mood_spans_model.py", CARD, HERE / "mood_spans.py", ms.MOODS]
     dirty = subprocess.run(["git", "status", "--porcelain", "--", *map(str, code)], cwd=ROOT, capture_output=True, text=True).stdout
     if dirty.strip() and not a.allow_dirty:

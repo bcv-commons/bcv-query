@@ -16,6 +16,9 @@ from pathlib import Path
 import pyarrow.parquet as pq
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE))          # run as a file with -I
+import release_guard  # noqa: E402  (refuses TBTA and private inputs)
+
 FILES = ("heb_scg", "heb_mod", "tanakh")
 NAMES = {"heb_scg": "Salkinson's New Testament (heb_scg)", "heb_mod": "Delitzsch's New Testament (heb_mod)",
          "tanakh": "the Tanakh (Hebrew and Aramaic)"}
@@ -169,6 +172,7 @@ def main():
     ap.add_argument("--pins", required=True, help="JSON {dataset: 'version revision'}")
     ap.add_argument("--allow-dirty", action="store_true")
     a = ap.parse_args()
+    release_guard.check(a)
     dirty = subprocess.run(["git", "status", "--porcelain", "--", str(HERE / "build_function_parts.py"), __file__],
                            capture_output=True, text=True).stdout.strip()
     if dirty and not a.allow_dirty:
