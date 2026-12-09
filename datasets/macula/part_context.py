@@ -17,6 +17,8 @@ OUT/parts.parquet, one row per level-1 part with a lexeme (the Tanakh: 12-digit 
                                   person | thing | place | animal | varies, PER LEXEME, not per place (noun-type-v4, local): basis `ubs` (UBS domains), `referent`
                                   (our referent layer), `reviewed` (model-reviewed); conf high | mid | low
 Grammar and clause columns (0.3, for anaf's grammar-facts step, 2026-12-09):
+  number, gender, state (+ _basis) 0.4: per part as features.parquet gives them, on the STEM part (a noun's number is there even without an
+                                  ending part). FORM number, not meaning number. Tanakh basis `macula`; NT `form` / `affix` / `part` (rule) or `*_model`
   form                            the verb form (qatal, wayyiqtol, yiqtol, weqatal, participle ..., imperative, jussive, cohortative, infinitive ...)
   definite, definite_basis, state_both   features (article | suffix | name; state_both = a form that can be read as construct or absolute)
   hidden_article                  the Tanakh only (MACULA: the article hidden under a preposition's vowel)
@@ -68,6 +70,8 @@ COLUMNS = {
     "grc_domain, grc_ln": "MACULA Greek NT (CC BY 4.0; Louw-Nida codes as MACULA gives them), carried along our Greek links (hebrew-nt-analysis greek_carried)",
     "noun_class": "noun-type-v4 (local): UBS domains (CC BY-SA 4.0), our referent layer, model review; per lexeme",
     "form, definite, state_both, hidden_article, rel, head, sem_role, ref_status (tanakh)": "MACULA Hebrew (CC BY 4.0) and our rules on it, via tanakh-analysis v0.4",
+    "number, gender, state (tanakh)": "MACULA Hebrew (CC BY 4.0) via tanakh-analysis v0.4 features",
+    "number, gender, state (nt)": "hebrew-nt-analysis v0.20 features: our rules on the written form; basis *_model = a model chose",
     "form, definite, state_both (nt)": "hebrew-nt-analysis v0.20 (our rules on the edition's written form; editions public domain)",
     "rel, head, sem_role, ref_status (nt)": "hebrew-nt-analysis v0.20 pieces: tagger trained on MACULA Hebrew (model; _p = its share, not calibrated)",
     "tense (nt)": "hebrew-nt-analysis v0.20 tense.parquet, our own tense by rule; rule grc_* = from the linked Greek verb's tense code (MACULA Greek, CC BY 4.0), no Greek words",
@@ -125,7 +129,8 @@ def main() -> None:
         d = NT / a.edition if nt else TAN
         idc = "part_id" if nt else "macula_id"
         feat = {key(r): r for r in pq.read_table(d / "features.parquet", columns=["book", "chapter", "verse", "i", "part", "stem", "stem_basis",
-                                                                                  "definite", "definite_basis", "state_both"]).to_pylist()}
+                                                                                  "definite", "definite_basis", "state_both",
+                                                                                  "number", "number_basis", "gender", "gender_basis", "state", "state_basis"]).to_pylist()}
         pieces = {key(r): r for r in pq.read_table(d / "pieces.parquet").to_pylist()}
         wcols = ["book", "chapter", "verse", "i", "part", "class", "lexeme", "form", "seg", idc] + ([] if nt else ["clause", "hidden_article"])
         words = pq.read_table(d / "words.parquet", columns=wcols).to_pylist()
@@ -172,6 +177,8 @@ def main() -> None:
             if rf.get("antecedent_i") is not None and rf.get("antecedent_verse"):
                 ac, av = (int(x) for x in rf["antecedent_verse"].split(":"))
                 ante = ids.get((w["book"], ac, av, rf["antecedent_i"], rf["antecedent_part"]))
+            r.update(number=f.get("number") or None, number_basis=f.get("number_basis") or None, gender=f.get("gender") or None,
+                     gender_basis=f.get("gender_basis") or None, state=f.get("state") or None, state_basis=f.get("state_basis") or None)
             r.update(form=w["form"] or None, definite=f.get("definite") or None, definite_basis=f.get("definite_basis") or None,
                      state_both=f.get("state_both"), hidden_article=None if nt else w["hidden_article"],
                      tense=t.get("tense") if nt else None, tense_rule=t.get("rule") if nt else None,
@@ -196,7 +203,7 @@ def main() -> None:
             for c_ in ["clause"] + [f"clause_{m_}{s_}" for m_ in MARKS for s_ in ("", "_p", "_basis")] + ["quote", "quote_level", "speaker", "addressee_number"]:
                 r[c_] = cl.get(c_)
             rows.append(r)
-            for col in ("form", "tense", "rel", "sem_role", "ref_status", "referent", "clause", "clause_force", "clause_time", "quote"):
+            for col in ("number", "gender", "state", "form", "tense", "rel", "sem_role", "ref_status", "referent", "clause", "clause_force", "clause_time", "quote"):
                 if r[col] is not None and r[col] is not False:
                     count[side, "with " + col] += 1
             if r["quote"]:
@@ -213,7 +220,7 @@ def main() -> None:
         if side == "nt":
             count["nt", "concept labels whose part is not in the edition"] = len(set(cn) - seen)
     pq.write_table(pa.Table.from_pylist(rows), a.out / "parts.parquet", compression="zstd")
-    info = {"version": "part-context 0.3, 2026-12-09", "edition": a.edition, "counts": {f"{s}: {k}": v for (s, k), v in count.items()},
+    info = {"version": "part-context 0.4, 2026-12-09", "edition": a.edition, "counts": {f"{s}: {k}": v for (s, k), v in count.items()},
             "inputs": {"hebrew-nt-analysis": str(NT), "tanakh-analysis": str(TAN), "tanakh-clause-scheme": str(SCHEME_T), "clause-columns": str(CLAUSE_COLS_T),
                        "concepts tanakh": sha(CONCEPTS_T)[:12],
                        "concepts nt": sha(CONCEPTS_NT / a.edition / "labels.parquet")[:12], "ubs": sha(UBS)[:12], "noun-type-v4": sha(NOUNS)[:12]},
