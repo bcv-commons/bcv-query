@@ -27,7 +27,7 @@ from macula.release_reference_status import code, sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.7"
+VERSION = "v0.8"
 REPO = "bcv-commons/addressees"
 ENTITY_COLS = {"speaker", "addressee", "second_person", "member_of_plural"}
 INTS = {"spoke", "addressed", "father", "mother", "partners", "children"}
@@ -134,6 +134,21 @@ person to a crowd. This dataset gives each quotation of the Hebrew Bible ({h['qu
 | `member_of_plural` | v0.2: where the inquit's hearer is plural ("to them") but its entity lookup gave one person, that person; the hearer is then a group the second-person words point to, or the inquit word's lemma |
 | `level`, `around` | v0.4: 1 for a quotation in the narrative, 2 and deeper for one inside another, and the `quote` of the quotation it stands in (empty at level 1). A quotation's second-person words are its own: those of a quotation inside it are not counted with it |
 | `relation` | `parent_to_child`, `child_to_parent`, `spouse`, `sibling` (from ACAI's kinship), `divine_to_human`, `human_to_divine`, `to_group`, or empty |
+
+## Changes in v0.8 (2026-12-10)
+
+**Greek, on the Greek clause layout v0.11** (the speech mends reported by bible-song-builder: 25 speeches the speaker data
+anchored at one end only are filled in from the Greek, among them John 14:6-21 and Matthew 9:4-6; spans added, cut or ended
+where the Greek shows it, John 1:21, 21:15-17, Matthew 22:42, 27:42-43 and more; a speech inside a speech named by a common
+noun has a `speaker_id`). Greek rows 2,103 (2,054 in v0.7): 54 new, 5 gone (a speech whose start moved has a new `quote` id).
+With a hearer: 1,205 (1,181). On the rows kept, `speaker_id` changes on 199 (most of them inner speeches that had none),
+`basis` on 10, `relation` on 6, `number` on 5, `around` on 2. The new inner characters join entities as in
+bcv-commons/entity-mentions v0.3 (by inquit or name only), so the `speaker` of an inner speech is no longer the outer one.
+
+**Fix, both corpora: `addressee_id` of a hearer with no entity.** To v0.7 a hearer that is a lemma or no one listed every
+character joined to no entity (40 ids on Hebrew rows); it is empty now: 2,229 Hebrew and 872 Greek rows. The other
+`addressee_id` changes (322 Hebrew, 644 Greek) are lists that gain a new character of the same entity. The Hebrew hearers,
+bases and numbers are those of v0.7.
 
 ## Changes in v0.7 (2026-12-02)
 

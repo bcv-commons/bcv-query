@@ -141,7 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     char_ent = {r["character"]: r["entity"] for r in tsv(DATA / "entities/characters.tsv")}
     ent_chars = collections.defaultdict(set)
     for c, e in char_ent.items():
-        ent_chars[e].add(c)
+        if e:                                                         # a character joined to no entity is no one's id (to v0.7 an
+            ent_chars[e].add(c)                                       # empty hearer listed all of them)
     kin = collections.defaultdict(dict)
     kcount = collections.defaultdict(collections.Counter)
     for r in tsv(DATA / "entities/kinship.tsv"):

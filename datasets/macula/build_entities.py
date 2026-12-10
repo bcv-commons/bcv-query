@@ -385,7 +385,8 @@ def main() -> None:
             if s.get("speaker_name_ref"):
                 c["name"].update(s["speaker_name_ref"].split())
             c["inquit"].update(s.get("speaker_ref") or [])
-            c["speech"].update(s.get("words") or [])
+            if (s.get("quotation_level") or 1) == 1:   # ACAI links the words of a speech inside a speech to the outer speaker: they
+                c["speech"].update(s.get("words") or [])  # are no vote for the inner one (a parable's people were all Jesus)
 
     def votes(words: set, kinds: tuple) -> collections.Counter:
         v = collections.Counter()

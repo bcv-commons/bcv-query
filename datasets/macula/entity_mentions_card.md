@@ -62,6 +62,15 @@ birth_place, death_place, possibly_same_as: ACAI's relation codes), `other`.
 The chain can only reach entities that ACAI links somewhere nearby. Where it reaches none, the word has no chain row.
 Pronouns that neither route resolves are not here. bcv-commons/reference-status lists them as `unresolved`.
 
+## Changes in v0.3 (2026-12-10)
+
+- The Greek speaker layer is that of greek-nt-clause-layout v0.11, where a speech inside a speech whose speaker the inquit
+  names by a common noun has a character of its own (142 new characters). Such a character is joined to an entity only by
+  its inquit or its name: the words of a speech inside a speech carry ACAI's speech link of the outer speaker, so they are
+  no vote for it (without this a parable's people were all joined to Jesus). 42 of the 142 are joined (κύριος of Psalm 110
+  to the Lord, ἄγγελος to the angels, Ἀβραάμ to Abraham), 100 to none.
+- The `characters` list changes on 25 entities; every other value, and mentions.parquet and kinship.parquet, are those of v0.2.
+
 ## Changes in v0.2 (2026-12-02)
 
 - Lemma check: ACAI's Hebrew and Aramaic lemma lists are in places shifted to a neighbouring record (Eglon carried

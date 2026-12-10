@@ -87,6 +87,14 @@ shape. It goes up only when a field is renamed, dropped or changes meaning; a ne
 never renumbered. Anchors (`first`, `last`, `pieces`, `lines`, `at`, `after`) are a first version and may follow a link-type
 specification later; that would be a schema change, listed here.
 
+- v0.3.7: the New Testament's speech facts on greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by
+  bible-song-builder: 25 speeches the speaker data anchored at one end only are filled in from the Greek, spans added, cut or
+  ended where the Greek shows it, a one-particle answer a quotation of its own, inner speakers with a `speaker_id`). New
+  Testament `quote` facts 2,104 (2,060). Against v0.3.6, 405 facts are gone and 609 new, all in the New Testament: `quote` 220
+  and 264, `force` 100 and 80, `voice` 34 and 66, `addressee` 7 and 47, `frame` and `domain` 1 and 48 each (the newly found
+  speeches' introducing verbs), `note` 40 and 40, `delivery` 2 and 15, `mood` 0 and 1. A speech spanned by hand
+  (`resources/speaker_quotations/span_corrections.tsv`) has `found` `qf.review`. Three Louw-Nida domains new to the codes
+  table (101, 102, 103). The Tanakh's facts are those of v0.3.6.
 - v0.3.6: the Greek `quote` facts are the Greek layout's quotations, as the Tanakh's are the speaker layer's; the Tanakh's
   files are the same as in v0.3.5, byte for byte. Read from the published layout v0.10 (the pin above), whose speech layer
   has the mends of 2026-11-29 (speeches joined over a verse the speaker data leaves out, turns across ὁ δέ apart again, more

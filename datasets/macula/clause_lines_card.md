@@ -73,6 +73,15 @@ their keys and the text-level hierarchy are those of the layout; only the cut is
 Pin a tag. `schema` in `build.json` goes up only when a field is renamed, dropped or changes meaning or type. A new layout release, or new
 releases of MAM or unfoldingWord, give a new tag.
 
+- v0.6 (Greek only; the Hebrew lines stay at v0.3): built on greek-nt-clause-layout v0.11, the speech mends of 2026-12-10
+  (reported by bible-song-builder): 25 speeches the speaker data anchored at one end only were missing and are filled in from
+  the Greek (John 14:6-21, Matthew 9:4-6, Mark 8:2-3, John 7:21-24 and more), and spans are added, cut or ended where the
+  Greek shows it (John 1:21, 21:15-17, Matthew 22:42, 27:42-43, Luke 19:30-31, ...); a quotation of one particle (Οὔ, Ναί)
+  has a line of its own; a speech inside a speech named by a common noun has a `speaker_id` (the father and the sons of
+  Matthew 21:28-30). 29,822 rows (29,815): 16 lines are gone and 23 new where a quotation now starts or ends inside a line,
+  so `seg` moves on 1,294 lines; `speaker_id` changes on 874 lines, `quotation` on 255, the other speaker fields on up to
+  212, `text_depth` on 170, `relation` on 50, `you` on 48, `domain` on 45 (passage-facts v0.3.7), `force` on 22. `schema`
+  stays 3. The layout's card lists every mend.
 - v0.5 (Greek only; the Hebrew lines stay at v0.3): built on greek-nt-clause-layout v0.10 (v0.4: v0.9), read from its
   published release (the pin above), so every layout field is the release's own value. The layout has the same lines as v0.9
   (29,815 rows, the same keys); its speech layer has the mends of 2026-11-29 (speeches joined over a verse the speaker data

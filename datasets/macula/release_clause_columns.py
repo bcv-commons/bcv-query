@@ -32,19 +32,20 @@ from macula import release_guard  # refuses TBTA and private inputs
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(__file__).resolve().parent / "data" / "clause-columns"
 SCHEMA = 1
-VERSION = "v1.6"
+VERSION = "v1.7"
 REPO = "bcv-commons/clause-columns"
 RESEARCH_REV = "8a132e44224c83cdaa92fadd93cf440c58552354"
 # The Greek layout's pin: its version and the revision it was published as. A new layout release moves these two values and
 # the folder it was packaged in; its package is looked for in macula/data/<GREEK_LAYOUT_FOLDER>/greek-nt-clause-layout-<version>
 # (or where the environment's GREEK_LAYOUT_RELEASE says). An empty revision: the version is packaged and not yet published (check_pins).
-GREEK_LAYOUT_VERSION, GREEK_LAYOUT_REVISION = "v0.10", "30b7c2470497822c3bea786b5c465d79010b5c7d"
-GREEK_LAYOUT_FOLDER = "releases-2026-11-29"
+GREEK_LAYOUT_VERSION, GREEK_LAYOUT_REVISION = "v0.11", "5149284dd1bd92f54c6a77d0e1a98defbcc228cb"
+GREEK_LAYOUT_FOLDER = "releases-2026-12-10"
 LAYOUTS = {
     "hebrew": {"repo": "bcv-commons/hebrew-clause-layout", "version": "v0.37.1", "revision": "32f89b719c0fc648320428c8492709c474c17ff2",
                "licence": "CC BY-SA 4.0", "key": "clause_key",
                "local": ROOT / "internal-docs/hebrew-clause-layout-release/v0.37.1/data", "glob": "clauses-*.parquet"},
-    # v0.10 published 2026-11-29, the same lines as v0.9 (93c5d566, clause-columns v1.4); v1.0 to v1.3 were keyed to v0.7, 9168fac3
+    # v0.11 published 2026-12-10 (speech mends; 29,706 lines, 17 gone and 25 new against v0.10); v0.10 30b7c247 (2026-11-29) had the
+    # same lines as v0.9 (93c5d566, clause-columns v1.4); v1.0 to v1.3 were keyed to v0.7, 9168fac3
     "greek-nt": {"repo": "bcv-commons/greek-nt-clause-layout", "version": GREEK_LAYOUT_VERSION, "revision": GREEK_LAYOUT_REVISION,
                  "licence": "CC BY 4.0", "key": "first",
                  "local": Path(os.environ.get("GREEK_LAYOUT_RELEASE")
@@ -212,6 +213,15 @@ Join a row to its layout by `clause_key` (Hebrew `clause_key`; Greek `first`). E
 layouts' own columns (rule, relation, parent, depth and so on) are not copied here: read them from the layout.
 
 ## What changed from the previous version
+
+**v1.7:** keyed to greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by bible-song-builder: 25 speeches
+the speaker data anchored at one end only are filled in from the Greek, spans added, cut or ended where the Greek shows it, a
+one-particle answer on a line of its own). Greek rows 29,706 (29,698): 11 new and 3 gone where a quotation now starts or ends
+inside a line; on the rows kept `ref` changes on 1,289 (the segment numbers after a new line), `speaker` on 867, `line` on 198
+and `speech` on 197 (a clause now inside or outside a speech), `force` on 27, `interrog` on 22, and the clause columns on the
+2 or 3 lines whose words changed. Hebrew: the Septuagint columns follow the mended Septuagint verse map of 2026-12-08 (the one
+of tanakh-analysis v0.4): `lxx_basis` changes on 849 clauses (465 from `form` to `verse`, 384 the other way; Exodus to
+Deuteronomy, Jeremiah and Genesis most), `lxx_mood` on 21, `lxx_tense` on 9; every other Hebrew value is that of v1.6.
 
 **v1.6:** two fixes, keys and rows those of v1.5. Hebrew: a niphal is active where hebrew-verb-frame-labels settles its
 subject as the one acting (A0), so `voice` changes from passive to active on 878 clauses (32 lexemes; נִרְאָה stays passive),
