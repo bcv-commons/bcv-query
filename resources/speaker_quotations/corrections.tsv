@@ -2,3 +2,11 @@
 # (speaker_basis = correction). Only where the Hebrew/Greek text itself settles who speaks; the reason says how.
 word_start	speaker	reason
 o010160080021	Yahweh's angel	GEN 16:8 "הָגָר שִׁפְחַת שָׂרַי אֵי־מִזֶּה בָאת וְאָנָה תֵלֵכִי" addresses Hagar by name in the 2nd person feminine; the source's block names Hagar
+n43009012004	neighbors of man blind from birth	JHN 9:12 "Ποῦ ἐστιν ἐκεῖνος" after καὶ εἶπαν αὐτῷ: the neighbours ask (9:8, 9:10); the man answers Οὐκ οἶδα
+n43009009004	neighbors of man blind from birth	JHN 9:9 "Οὗτός ἐστιν" after ἄλλοι ἔλεγον: some of the neighbours; the man speaks only Ἐγώ εἰμι
+n40017025002	Peter (Simon)	MAT 17:25 "Ναί" after λέγει: Peter answers the collectors' question (17:24 τῷ Πέτρῳ)
+n40017026003	Peter (Simon)	MAT 17:26 "Ἀπὸ τῶν ἀλλοτρίων" after εἰπόντος δέ: Peter's answer; Jesus speaks after ἔφη αὐτῷ ὁ Ἰησοῦς
+n40017026010	Jesus	MAT 17:26 "Ἄραγε ἐλεύθεροί εἰσιν οἱ υἱοί" after ἔφη αὐτῷ ὁ Ἰησοῦς
+n42009059010	man, another	LUK 9:59 "Ἐπίτρεψόν μοι" after ὁ δὲ εἶπεν: the man Jesus called (πρὸς ἕτερον), not Jesus
+n40021031001	Jesus	MAT 21:31 "τίς ἐκ τῶν δύο ..." ends Jesus's parable (21:28-30) with a question; the hearers answer Ὁ ὕστερος
+n65001018004	apostles	JUD 18 "Ἐπ' ἐσχάτου τοῦ χρόνου ..." after ὅτι ἔλεγον ὑμῖν: the subject is τῶν ἀποστόλων of 1:17 (Clear: disciples)

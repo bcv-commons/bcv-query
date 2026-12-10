@@ -73,7 +73,8 @@ QUOTE_TYPE = {"Normal": "qt.normal", "Dialogue": "qt.dialogue", "Implicit": "qt.
 FOUND = {"block": "qf.block", "referent": "qf.referent", "character": "qf.character", "correction": "qf.correction",
          "layout": "qf.layout", "voice": "qf.voice", "translations": "qf.translations", "inner inquit": "qf.inner",
          "relayed message": "qf.relayed", "review": "qf.review", "messenger formula": "qf.messenger", "oracle": "qf.oracle",
-         "commanded message": "qf.commanded", "song": "qf.song", "titled psalm": "qf.titled"}
+         "commanded message": "qf.commanded", "song": "qf.song", "titled psalm": "qf.titled",
+         "span-correction": "qf.review"}   # a span added or cut by hand (span_corrections.tsv): a review
 FROM_SOURCE = {"qf.block", "qf.referent", "qf.character", "qf.correction"}       # Clear's own spans
 # The Greek layout's quotation_basis of a speech inside a speech -> the speaker layer's wording for the same thing (quote type, how
 # found). A basis missing here stops the build. `speaker data` (level 1) keeps Clear's own quote type and basis.

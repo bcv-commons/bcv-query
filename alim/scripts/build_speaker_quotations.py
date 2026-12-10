@@ -49,6 +49,7 @@ PROJECTIONS = "Clear-Aligned-Projections.tsv"
 CHARACTERS = "character_detail.semantic_data.tsv"
 OUT = resource_path("speaker_quotations") / "speaker_quotations.tsv"
 CORRECTIONS = resource_path("speaker_quotations") / "corrections.tsv"
+SPAN_CORRECTIONS = resource_path("speaker_quotations") / "span_corrections.tsv"
 MACULA_DB = ROOT / "datasets" / "macula" / "macula-spine.db"
 _ID = re.compile(r"^[on]\d{11,12}$")
 _BOOK_BY_NUM = {i: b for i, b in enumerate(OT_BOOKS + NT_BOOKS, 1)}  # MACULA numbers books 1-66
@@ -225,6 +226,28 @@ def _corrections() -> dict[str, str]:
     return {p[0]: p[1] for p in (l.split("\t") for l in lines[1:]) if len(p) >= 2}
 
 
+def _span_corrections() -> list[dict]:
+    """Rows of span_corrections.tsv (action fill / add / cut / end; see its header)."""
+    if not SPAN_CORRECTIONS.exists():
+        return []
+    lines = [l for l in SPAN_CORRECTIONS.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]
+    head = lines[0].split("\t")
+    out = [dict(zip(head, l.split("\t"))) for l in lines[1:]]
+    bad = [r for r in out if r["action"] not in ("fill", "add", "cut", "end") or not _word_pos(r["word_start"])
+           or not _word_pos(r["word_end"]) or r["word_end"] < r["word_start"]]
+    if bad:
+        raise SystemExit(f"span_corrections.tsv: bad rows {bad[:3]}")
+    return out
+
+
+def _fill(key: str, w0: str, w1: str, fills: dict[str, list[dict]]) -> dict | None:
+    """The fill row for a Clear row with one end missing: the one whose span holds the end Clear gives, else the key's only one."""
+    cands = fills.get(key, [])
+    given = w0 if _word_pos(w0) else w1
+    inside = [f for f in cands if f["word_start"] <= given <= f["word_end"]]
+    return (inside or (cands if len(cands) == 1 else [None]))[0]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -241,6 +264,12 @@ def main() -> int:
     extents = _verse_extents()
     words = _macula_words()
     corrections = _corrections()
+    spans = _span_corrections()
+    fills: dict[str, list[dict]] = {}
+    for r in spans:
+        if r["action"] == "fill":
+            fills.setdefault(r["clear_key"], []).append(r)
+    used_fills: set[int] = set()
 
     header = proj[0].split("\t")
     col = {h: i for i, h in enumerate(header)}
@@ -265,6 +294,14 @@ def main() -> int:
             continue
         speaker = p[col["SPEAKER (FCBH)"]].strip()
         w0, w1 = p[col["CLEAR START"]].strip(), p[col["CLEAR END"]].strip()
+        if bool(_word_pos(w0)) != bool(_word_pos(w1)):
+            # one end only (Clear gives "n" or "nNOCLEARID" for the other): span_corrections.tsv fills it
+            f = _fill(p[col["KEY"]].strip(), w0, w1, fills)
+            if f is None:
+                print(f"span_corrections.tsv: no fill for {p[col['KEY']]} ({w0} .. {w1})", file=sys.stderr)
+                return 4
+            w0, w1 = f["word_start"], f["word_end"]
+            used_fills.add(id(f))
         a, b = _word_pos(w0), _word_pos(w1)
         if a and b:
             # The words of the quotation: its verses, mapped to English numbering, and whether it covers its first
@@ -295,8 +332,45 @@ def main() -> int:
         rows.append((start, end, w0, w1, sp, ep, speaker, block, basis, p[col["ALT SPEAKER (FCBH)"]].strip(),
                      p[col["QUOTE TYPE"]].strip(), p[col["QUOTE DELIVERY"]].strip(), divine))
 
+    unused_fills = [f for fs in fills.values() for f in fs if id(f) not in used_fills]
+    if unused_fills:
+        print(f"span_corrections.tsv: fills no Clear row needs: {unused_fills[:3]}", file=sys.stderr)
+        return 4
+
+    # add / cut / end (span_corrections.tsv): spans Clear does not have, or whose end it misplaces
+    order = sorted(k for k in words if k.startswith("n") or k.startswith("o"))
+    prev_word = {b: a for a, b in zip(order, order[1:])}
+
+    def span(w0: str, w1: str, speaker: str, block: str, basis: str, alt: str, qtype: str, delivery: str) -> tuple:
+        a, b = _word_pos(w0), _word_pos(w1)
+        return (_eng(*a[:3]), _eng(*b[:3]), w0, w1, partial(a, True), partial(b, False), speaker, block, basis, alt, qtype,
+                delivery, "Y" if divinity.get(speaker) else "")
+
+    for r in spans:
+        w0, w1, who = r["word_start"], r["word_end"], r.get("speaker", "")
+        if r["action"] == "add":
+            if any(x[2] == w0 for x in rows):
+                print(f"span_corrections.tsv: add {w0}: a span starts there already", file=sys.stderr)
+                return 4
+            rows.append(span(w0, w1, who, who, "span-correction", "", "Normal", ""))
+        elif r["action"] == "end":
+            i = next((i for i, x in enumerate(rows) if x[2] == w0), None)
+            if i is None:
+                print(f"span_corrections.tsv: end {w0}: no span starts there", file=sys.stderr)
+                return 4
+            x = rows[i]
+            rows[i] = span(w0, w1, x[6], x[7], x[8], x[9], x[10], x[11])
+        elif r["action"] == "cut":
+            hold = [i for i, x in enumerate(rows) if x[2] and x[2] < w0 <= x[3]]
+            if len(hold) != 1 or w0 not in prev_word:
+                print(f"span_corrections.tsv: cut {w0}: {len(hold)} spans hold it", file=sys.stderr)
+                return 4
+            x = rows[hold[0]]
+            rows[hold[0]] = span(x[2], prev_word[w0], x[6], x[7], x[8], x[9], x[10], x[11])
+            rows.append(span(w0, w1, who, x[7], "span-correction", "", x[10], x[11]))
+
     rows = sorted(set(rows), key=lambda r: (r[0], r[2], r[6]))
-    basis_n = {b: sum(1 for r in rows if r[8] == b) for b in ("referent", "character", "correction")}
+    basis_n = {b: sum(1 for r in rows if r[8] == b) for b in ("referent", "character", "correction", "span-correction")}
     unused = set(corrections) - {r[2] for r in rows if r[8] == "correction"}
     if unused:
         print(f"corrections.tsv: no span starts at {sorted(unused)}", file=sys.stderr)
@@ -320,7 +394,8 @@ def main() -> int:
     print(f"  wrote {len(rows)} quotation spans, {len(speakers)} distinct speakers "
           f"({divine_n} divine-speaker spans, {part_n} covering part of a verse, "
           f"{by_block} without word ids; speaker from Clear's referent {basis_n['referent']}, "
-          f"character for a casting voice {basis_n['character']}, corrections {basis_n['correction']}), "
+          f"character for a casting voice {basis_n['character']}, corrections {basis_n['correction']}, "
+          f"span corrections {basis_n['span-correction']}, {sum(len(v) for v in fills.values())} half-anchored rows filled), "
           f"{skipped} skipped → {OUT}")
     return 0
 

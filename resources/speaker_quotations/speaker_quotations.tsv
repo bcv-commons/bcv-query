@@ -5565,7 +5565,8 @@ demons (Legion)		40008031	40008031	n40008031007	n40008031016	Y	N	Dialogue	beggin
 Jesus		40008032	40008032	n40008032004	n40008032004	Y	Y	Dialogue	giving orders	Y	Jesus	block
 Jesus		40009002	40009002	n40009002019	n40009002024	Y	N	Dialogue	compassionately	Y	Jesus	block
 teachers of religious law		40009003	40009003	n40009003009	n40009003010	Y	N	Normal	indignant		teachers of religious law	block
-Jesus		40009004	40009006					Dialogue	rebuking	Y	Jesus	block
+Jesus		40009004	40009006	n40009004009	n40009006015	Y	Y	Dialogue	rebuking	Y	Jesus	block
+Jesus		40009006	40009006	n40009006020	n40009006030	Y	N	Dialogue	rebuking	Y	Jesus	block
 Jesus		40009009	40009009	n40009009017	n40009009018	Y	Y	Normal	giving orders	Y	Jesus	block
 Pharisees		40009011	40009011	n40009011009	n40009011019	Y	N	Dialogue	questioning		Pharisees	block
 Jesus		40009012	40009013	n40009012005	n40009013017	Y	N	Dialogue		Y	Jesus	block
@@ -5609,7 +5610,7 @@ Jesus		40013011	40013023	n40013011006	n40013023029	Y	N	Normal		Y	Jesus	block
 Jesus		40013024	40013030	n40013024006	n40013030035	Y	N	Normal		Y	Jesus	block
 Jesus		40013031	40013032	n40013031006	n40013032029	Y	N	Normal		Y	Jesus	block
 Jesus		40013033	40013033	n40013033005	n40013033023	Y	N	Normal		Y	Jesus	block
-Asaph		40013035	40013035					Quotation			Asaph	block
+Asaph		40013035	40013035	n40013035009	n40013035018	Y	N	Quotation			Asaph	block
 disciples		40013036	40013036	n40013036016	n40013036023	Y	N	Normal			disciples	block
 Jesus		40013037	40013051	n40013037005	n40013051003	Y	Y	Normal		Y	Jesus	block
 Jesus		40013051	40013051	n40013051006	n40013051006	Y	N	Normal		Y	Jesus	block
@@ -5635,7 +5636,7 @@ Jesus		40015003	40015009	n40015003006	n40015009008	Y	N	Dialogue		Y	Jesus	block
 Jesus		40015010	40015011	n40015010007	n40015011019	Y	N	Dialogue		Y	Jesus	block
 disciples		40015012	40015012	n40015012007	n40015012014	Y	N	Dialogue	rebuking		disciples	block
 Jesus		40015013	40015014	n40015013005	n40015014015	Y	N	Dialogue		Y	Jesus	block
-Peter (Simon)		40015015	40015015					Dialogue	puzzled		Peter (Simon)	block
+Peter (Simon)		40015015	40015015	n40015015007	n40015015010	Y	N	Dialogue	puzzled		Peter (Simon)	block
 Jesus		40015016	40015020	n40015016004	n40015020015	Y	N	Dialogue		Y	Jesus	block
 Canaanite (Syrophoenician) mother of possessed girl		40015022	40015022	n40015022012	n40015022021	Y	N	Dialogue	pleading		Canaanite (Syrophoenician) mother of possessed girl	block
 disciples		40015023	40015023	n40015023015	n40015023020	Y	N	Dialogue	impatient		disciples	block
@@ -5672,10 +5673,10 @@ disciples		40017019	40017019	n40017019010	n40017019016	Y	N	Dialogue	upset		disci
 Jesus		40017020	40017020	n40017020005	n40017020031	Y	N	Dialogue		Y	Jesus	block
 Jesus		40017022	40017023	n40017022011	n40017023008	Y	Y	Dialogue		Y	Jesus	block
 collectors of temple tax		40017024	40017024	n40017024016	n40017024020	Y	N	Dialogue	demanding		collectors of temple tax	block
-Jesus		40017025	40017025	n40017025002	n40017025002	Y	Y	Dialogue	questioning	Y	Jesus	block
+Peter (Simon)		40017025	40017025	n40017025002	n40017025002	Y	Y	Dialogue	questioning		Jesus	correction
 Jesus		40017025	40017025	n40017025013	n40017025034	Y	N	Dialogue		Y	Peter (Simon)	referent
-Peter (Simon)		40017026	40017026					Dialogue			Peter (Simon)	block
-Jesus		40017026	40017026	n40017026003	n40017026005	Y	Y	Dialogue		Y	Jesus	block
+Peter (Simon)		40017026	40017026	n40017026003	n40017026005	Y	Y	Dialogue			Jesus	correction
+Jesus		40017026	40017026	n40017026010	n40017026014	Y	N	Dialogue		Y	Peter (Simon)	correction
 Jesus		40017027	40017027	n40017027001	n40017027031	N	N	Normal		Y	Jesus	block
 disciples		40018001	40018001	n40018001011	n40018001019	Y	N	Dialogue			disciples	block
 Jesus		40018003	40018020	n40018003003	n40018020016	Y	N	Dialogue		Y	Jesus	block
@@ -5683,7 +5684,7 @@ Peter (Simon)		40018021	40018021	n40018021007	n40018021019	Y	N	Dialogue	asking q
 Jesus		40018022	40018035	n40018022005	n40018035020	Y	N	Dialogue		Y	Jesus	block
 Pharisees, some		40019003	40019003	n40019003010	n40019003017	Y	N	Dialogue	challenging		Pharisees, some	block
 Jesus		40019004	40019006	n40019004005	n40019006015	Y	N	Dialogue		Y	Jesus	block
-Pharisees, some		40019007	40019007					Dialogue	challenging		Pharisees, some	block
+Pharisees, some		40019007	40019007	n40019007003	n40019007011	Y	N	Dialogue	challenging		Pharisees, some	block
 Jesus		40019008	40019009	n40019008004	n40019009017	Y	N	Dialogue		Y	Jesus	block
 disciples		40019010	40019010	n40019010005	n40019010017	Y	N	Dialogue	shocked		disciples	block
 Jesus		40019011	40019012	n40019011005	n40019012032	Y	N	Dialogue		Y	Jesus	block
@@ -5729,9 +5730,10 @@ Jesus		40021025	40021025	n40021025018	n40021025029	Y	N	Dialogue		Y	Jesus	block
 chief priests		40021026	40021026	n40021026001	n40021026015	N	N	Normal	to themselves		chief priests	block
 chief priests		40021027	40021027	n40021027006	n40021027007	Y	Y	Normal	to themselves		chief priests	block
 chief priests		40021027	40021027	n40021027012	n40021027020	Y	N	Normal	to themselves		chief priests	block
-Jesus		40021028	40021029	n40021028001	n40021029009	N	N	Dialogue		Y	Jesus	block
-Jesus		40021031	40021040					Dialogue		Y	Jesus	block
-Good Priest		40021031	40021031	n40021031001	n40021031009	N	Y	Dialogue			Good Priest	block
+Jesus		40021028	40021030	n40021028001	n40021030015	N	N	Dialogue		Y	Jesus	block
+Jesus		40021031	40021031	n40021031001	n40021031009	N	Y	Dialogue		Y	Good Priest	correction
+chief priests		40021031	40021031	n40021031011	n40021031012	Y	Y	Normal			chief priests	span-correction
+Jesus		40021031	40021031	n40021031017	n40021031032	Y	N	Dialogue		Y	Jesus	block
 Jesus		40021032	40021040	n40021032001	n40021040012	N	N	Dialogue		Y	Jesus	block
 Good Priest		40021041	40021041	n40021041003	n40021041021	Y	N	Dialogue	serious		Good Priest	block
 Jesus		40021042	40021044	n40021042005	n40021044015	Y	N	Dialogue		Y	Jesus	block
@@ -5745,6 +5747,8 @@ Sadducees		40022024	40022028	n40022024002	n40022028013	Y	N	Dialogue			Sadducees	
 Jesus		40022029	40022032	n40022029007	n40022032020	Y	N	Dialogue		Y	Jesus	block
 Pharisee (expert in religious law)		40022036	40022036	n40022036001	n40022036007	N	N	Dialogue	testing		Pharisee (expert in religious law)	block
 Jesus		40022037	40022040	n40022037005	n40022040012	Y	N	Dialogue		Y	Jesus	block
+Jesus		40022042	40022042	n40022042002	n40022042010	Y	Y	Normal		Y	Jesus	span-correction
+Pharisees		40022042	40022042	n40022042013	n40022042014	Y	N	Normal			Pharisees	span-correction
 Jesus		40022043	40022045	n40022043003	n40022045010	Y	N	Dialogue		Y	Jesus	block
 Jesus		40023002	40023013	n40023002002	n40023013025	Y	N	Normal		Y	Jesus	block
 Jesus		40023015	40023039	n40023015001	n40023039018	N	N	Normal	rebuking	Y	Jesus	block
@@ -5816,6 +5820,7 @@ crowd before Pilate		40027025	40027025	n40027025008	n40027025016	Y	N	Dialogue	sh
 soldiers, Roman		40027029	40027029	n40027029024	n40027029027	Y	N	Dialogue	mocking		soldiers, Roman	block
 narrator-MAT		40027037	40027037	n40027037011	n40027037017	Y	N	Quotation			narrator-MAT	block
 passers by		40027040	40027040	n40027040004	n40027040023	Y	N	Dialogue	mocking		passers by	block
+chief priests		40027042	40027043	n40027042001	n40027043015	N	N	Normal			chief priests	span-correction
 Jesus		40027046	40027046	n40027046012	n40027046015	Y	Y	Normal	deeply distressed	Y	Jesus	block
 Jesus		40027046	40027046	n40027046018	n40027046025	Y	N	Quotation		Y	narrator-MAT	referent
 bystanders at Calvary, some		40027047	40027047	n40027047009	n40027047011	Y	N	Dialogue	misunderstanding		bystanders at Calvary, some	block
@@ -5864,7 +5869,7 @@ teachers of religious law		41003022	41003022	n41003022014	n41003022021	Y	N	Norma
 Jesus		41003023	41003029	n41003023008	n41003029020	Y	N	Normal		Y	Jesus	block
 teachers of religious law		41003030	41003030	n41003030003	n41003030005	Y	N	Quotation	insulting		teachers of religious law	block
 crowd		41003032	41003032	n41003032009	n41003032023	Y	N	Dialogue	announcing		crowd	block
-Jesus		41003033	41003035					Dialogue	questioning	Y	Jesus	block
+Jesus		41003033	41003033	n41003033005	n41003033012	Y	N	Dialogue	questioning	Y	Jesus	block
 Jesus		41003034	41003035	n41003034009	n41003035015	Y	N	Dialogue	questioning	Y	Jesus	block
 Jesus		41004003	41004008	n41004003001	n41004008024	N	N	Normal		Y	Jesus	block
 Jesus		41004009	41004009	n41004009003	n41004009007	Y	N	Normal		Y	Jesus	block
@@ -5903,8 +5908,8 @@ people, other		41006015	41006015	n41006015005	n41006015006	Y	Y	Normal	guessing		
 people, still others		41006015	41006015	n41006015011	n41006015015	Y	N	Normal			people, still others	block
 Herod Antipas (the tetrarch)		41006016	41006016	n41006016006	n41006016011	Y	N	Normal	fearful		Herod Antipas (the tetrarch)	block
 John the Baptist		41006018	41006018	n41006018008	n41006018016	Y	N	Normal	rebuking		John the Baptist	block
-Herod Antipas (the tetrarch)		41006022	41006023					Dialogue	drunk		Herod Antipas (the tetrarch)	block
 Herod Antipas (the tetrarch)		41006022	41006022	n41006022022	n41006022029	Y	N	Dialogue	drunk		Herod Antipas (the tetrarch)	block
+Herod Antipas (the tetrarch)		41006023	41006023	n41006023004	n41006023014	Y	N	Dialogue	drunk		Herod Antipas (the tetrarch)	block
 Herodias		41006024	41006024	n41006024007	n41006024008	Y	Y	Dialogue			Herodias	block
 Herodias' daughter		41006024	41006024	n41006024012	n41006024016	Y	N	Dialogue			Herodias' daughter	block
 Herodias' daughter		41006025	41006025	n41006025011	n41006025022	Y	N	Dialogue			Herodias' daughter	block
@@ -5929,7 +5934,7 @@ Jesus		41007029	41007029	n41007029004	n41007029015	Y	N	Dialogue		Y	Jesus	block
 Jesus		41007034	41007034	n41007034010	n41007034010	Y	Y	Normal	giving orders	Y	Jesus	block
 Jesus		41007034	41007034	n41007034013	n41007034013	Y	N	Quotation		Y	narrator-MRK	referent
 people of Decapolis		41007037	41007037	n41007037005	n41007037015	Y	N	Normal			people of Decapolis	block
-Jesus		41008002	41008003					Dialogue		Y	Jesus	block
+Jesus		41008002	41008003	n41008002001	n41008003018	N	N	Dialogue		Y	Jesus	block
 disciples		41008004	41008004	n41008004008	n41008004016	Y	N	Dialogue	questioning		disciples	block
 Jesus		41008005	41008005	n41008005004	n41008005006	Y	Y	Dialogue	questioning	Y	disciples	referent
 disciples		41008005	41008005	n41008005010	n41008005010	Y	N	Dialogue	questioning		disciples	block
@@ -6213,7 +6218,7 @@ Jesus		42008054	42008054	n42008054010	n42008054011	Y	N	Dialogue	giving orders	Y	
 Jesus		42009003	42009005	n42009003005	n42009005022	Y	N	Dialogue	instructing	Y	Jesus	block
 Herod Antipas (the tetrarch)		42009009	42009009	n42009009004	n42009009014	Y	Y	Normal			Herod Antipas (the tetrarch)	block
 disciples		42009012	42009012	n42009012012	n42009012032	Y	N	Dialogue	taking charge		disciples	block
-Jesus		42009013	42009013	n42009013005	n42009013007	Y	Y	Dialogue	frustrated	Y	Andrew	referent
+Jesus		42009013	42009013	n42009013005	n42009013008	Y	Y	Dialogue	frustrated	Y	Andrew	referent
 Jesus		42009013	42009013	n42009013012	n42009013032	Y	N	Dialogue	giving orders	Y	Jesus	block
 Jesus		42009014	42009014	n42009014012	n42009014017	Y	N	Dialogue	giving orders	Y	Jesus	block
 Jesus		42009018	42009018	n42009018018	n42009018023	Y	N	Dialogue	questioning	Y	Jesus	block
@@ -6233,8 +6238,8 @@ Jesus		42009050	42009050	n42009050006	n42009050016	Y	N	Dialogue		Y	Jesus	block
 John		42009054	42009054	n42009054009	n42009054019	Y	N	Dialogue			John	block
 teacher of religious law		42009057	42009057	n42009057011	n42009057015	Y	N	Dialogue	eager		teacher of religious law	block
 Jesus		42009058	42009058	n42009058007	n42009058026	Y	N	Dialogue		Y	Jesus	block
-Jesus		42009059	42009060					Dialogue	inviting	Y	Jesus	block
 Jesus		42009059	42009059	n42009059005	n42009059006	Y	Y	Dialogue	making excuse	Y	disciple who wanted to bury his father	referent
+man, another		42009059	42009059	n42009059010	n42009059017	Y	N	Dialogue	inviting		Jesus	correction
 Jesus		42009060	42009060	n42009060004	n42009060018	Y	N	Dialogue	inviting	Y	Jesus	block
 man, still another		42009061	42009061	n42009061005	n42009061017	Y	N	Dialogue			man, still another	block
 Jesus		42009062	42009062	n42009062007	n42009062023	Y	N	Dialogue		Y	Jesus	block
@@ -6301,7 +6306,7 @@ disciples		42017005	42017005	n42017005007	n42017005009	Y	N	Dialogue			disciples	
 Jesus		42017006	42017010	n42017006005	n42017010018	Y	N	Dialogue		Y	Jesus	block
 lepers, ten		42017013	42017013	n42017013006	n42017013009	Y	N	Dialogue			lepers, ten	block
 Jesus		42017014	42017014	n42017014005	n42017014009	Y	Y	Dialogue		Y	Jesus	block
-Jesus		42017017	42017020					Dialogue		Y	Jesus	block
+Jesus		42017017	42017018	n42017017006	n42017018012	Y	N	Dialogue		Y	Jesus	block
 Jesus		42017019	42017019	n42017019004	n42017019010	Y	N	Dialogue		Y	Jesus	block
 Jesus		42017020	42017020	n42017020016	n42017020023	Y	N	Dialogue		Y	Jesus	block
 Jesus		42017021	42017021	n42017021001	n42017021015	N	N	Normal		Y	Jesus	block
@@ -6333,6 +6338,7 @@ people in Jericho, all the		42019007	42019007	n42019007007	n42019007011	Y	N	Norm
 Zacchaeus		42019008	42019008	n42019008008	n42019008024	Y	N	Dialogue			Zacchaeus	block
 Jesus		42019009	42019010	n42019009008	n42019010011	Y	N	Dialogue		Y	Jesus	block
 Jesus		42019012	42019027	n42019012003	n42019027019	Y	N	Normal		Y	Jesus	block
+Jesus		42019030	42019031	n42019030002	n42019031016	Y	N	Normal		Y	Jesus	span-correction
 owners of colt		42019033	42019033	n42019033012	n42019033015	Y	N	Dialogue	suspicious		owners of colt	block
 disciples		42019034	42019034	n42019034005	n42019034009	Y	N	Dialogue			disciples	block
 crowd preparing for Passover Feast		42019038	42019038	n42019038002	n42019038016	Y	N	Dialogue	praising		crowd preparing for Passover Feast	block
@@ -6436,7 +6442,9 @@ John the Baptist		43001015	43001015	n43001015008	n43001015022	Y	N	Normal			John 
 priests		43001019	43001019	n43001019022	n43001019024	Y	N	Dialogue			priests	block
 John the Baptist		43001020	43001020	n43001020009	n43001020013	Y	N	Dialogue			John the Baptist	block
 priests		43001021	43001021	n43001021004	n43001021008	Y	Y	Dialogue			priests	block
-John the Baptist		43001021	43001021	n43001021011	n43001021016	Y	Y	Dialogue			John the Baptist	block
+John the Baptist		43001021	43001021	n43001021011	n43001021012	Y	Y	Dialogue			John the Baptist	block
+priests		43001021	43001021	n43001021013	n43001021016	Y	Y	Dialogue			John the Baptist	span-correction
+John the Baptist		43001021	43001021	n43001021019	n43001021019	Y	N	Normal			John the Baptist	span-correction
 priests		43001022	43001022	n43001022004	n43001022015	Y	N	Dialogue			priests	block
 John the Baptist		43001023	43001023	n43001023002	n43001023016	Y	N	Dialogue			John the Baptist	block
 priests		43001025	43001025	n43001025007	n43001025020	Y	N	Dialogue			priests	block
@@ -6446,6 +6454,7 @@ John the Baptist		43001032	43001034	n43001032006	n43001034011	Y	N	Normal			John 
 John the Baptist		43001036	43001036	n43001036007	n43001036011	Y	N	Dialogue			John the Baptist	block
 Jesus		43001038	43001038	n43001038011	n43001038012	Y	Y	Dialogue	curious	Y	Andrew	referent
 Jesus		43001038	43001038	n43001038017	n43001038017	Y	Y	Dialogue	questioning	Y	Jesus	block
+disciples of John the Baptist		43001038	43001038	n43001038022	n43001038023	Y	N	Normal			disciples of John the Baptist	span-correction
 Jesus		43001039	43001039	n43001039003	n43001039005	Y	Y	Dialogue		Y	Jesus	block
 Andrew		43001041	43001041	n43001041012	n43001041014	Y	Y	Dialogue	excited		Andrew	block
 Jesus		43001042	43001042	n43001042011	n43001042019	Y	Y	Dialogue		Y	Jesus	block
@@ -6511,7 +6520,7 @@ Jesus		43004053	43004053	n43004053016	n43004053018	Y	Y	Quotation		Y	Jesus	block
 Jesus		43005006	43005006	n43005006015	n43005006017	Y	N	Dialogue	questioning	Y	Jesus	block
 invalid for 38 years		43005007	43005007	n43005007005	n43005007027	Y	N	Dialogue	whining		invalid for 38 years	block
 Jesus		43005008	43005008	n43005008005	n43005008011	Y	N	Dialogue	giving orders	Y	Jesus	block
-Jews, the		43005010	43005010					Dialogue	rebuking		Jews, the	block
+Jews, the		43005010	43005010	n43005010007	n43005010015	Y	N	Dialogue	rebuking		Jews, the	block
 invalid for 38 years		43005011	43005011	n43005011005	n43005011017	Y	N	Dialogue			invalid for 38 years	block
 Jews, the		43005012	43005012	n43005012003	n43005012012	Y	N	Dialogue	angry		Jews, the	block
 Jesus		43005014	43005014	n43005014013	n43005014023	Y	N	Dialogue		Y	Jesus	block
@@ -6551,7 +6560,7 @@ crowd at Festival of Tabernacles in Jerusalem, others		43007012	43007012	n430070
 Jews, the		43007015	43007015	n43007015006	n43007015011	Y	N	Normal			Jews, the	block
 Jesus		43007016	43007019	n43007016008	n43007019017	Y	N	Dialogue		Y	Jesus	block
 crowd at Festival of Tabernacles in Jerusalem, the		43007020	43007020	n43007020004	n43007020009	Y	N	Dialogue	against Jesus		crowd at Festival of Tabernacles in Jerusalem, the	block
-Jesus		43007021	43007024					Dialogue		Y	Jesus	block
+Jesus		43007021	43007024	n43007021006	n43007024009	Y	N	Dialogue		Y	Jesus	block
 people of Jerusalem, some		43007025	43007027	n43007025007	n43007027014	Y	N	Normal	questioning		people of Jerusalem, some	block
 Jesus		43007028	43007029	n43007028011	n43007029010	Y	N	Dialogue		Y	Jesus	block
 crowd at Festival of Tabernacles in Jerusalem, many in the		43007031	43007031	n43007031011	n43007031021	Y	N	Normal	defending Jesus		crowd at Festival of Tabernacles in Jerusalem, many in the	block
@@ -6567,8 +6576,8 @@ Pharisees		43007047	43007049	n43007047006	n43007049011	Y	N	Dialogue	angry		Phari
 Nicodemus		43007051	43007051	n43007051001	n43007051017	N	N	Dialogue			Nicodemus	block
 Pharisees		43007052	43007052	n43007052005	n43007052021	Y	N	Dialogue	angry		Pharisees	block
 teachers of religious law		43008004	43008005	n43008004003	n43008005014	Y	N	Dialogue			teachers of religious law	block
-Jesus		43008007	43008007	n43008007010	n43008007015	Y	Y	Dialogue		Y	Jesus	block
-Jesus		43008010	43008011					Dialogue	questioning	Y	Jesus	block
+Jesus		43008007	43008007	n43008007010	n43008007018	Y	N	Dialogue		Y	Jesus	block
+Jesus		43008010	43008010	n43008010013	n43008010023	Y	N	Dialogue	questioning	Y	Jesus	block
 Jesus		43008011	43008011	n43008011004	n43008011005	Y	Y	Dialogue	questioning	Y	Jesus	block
 Jesus		43008011	43008011	n43008011011	n43008011018	Y	N	Dialogue	questioning	Y	Jesus	block
 Jesus		43008012	43008012	n43008012008	n43008012028	Y	N	Dialogue		Y	Jesus	block
@@ -6585,9 +6594,9 @@ Jesus		43008026	43008026	n43008026001	n43008026023	N	N	Normal		Y	Jesus	block
 Jesus		43008028	43008029	n43008028005	n43008029018	Y	N	Dialogue		Y	Jesus	block
 Jesus		43008031	43008032	n43008031010	n43008032009	Y	N	Dialogue		Y	Jesus	block
 Jews who had believed Jesus		43008033	43008033	n43008033004	n43008033016	Y	N	Dialogue	superior		Jews who had believed Jesus	block
-Jesus		43008034	43008039					Dialogue		Y	Jesus	block
 Jesus		43008034	43008038	n43008034005	n43008038016	Y	N	Dialogue		Y	Jesus	block
 Jews who had believed Jesus		43008039	43008039	n43008039006	n43008039009	Y	Y	Dialogue			Jesus	referent
+Jesus		43008039	43008039	n43008039014	n43008039023	Y	N	Dialogue		Y	Jesus	block
 Jesus		43008040	43008041	n43008040001	n43008041007	N	Y	Normal		Y	Jesus	block
 Jesus		43008041	43008041	n43008041010	n43008041019	Y	N	Normal		Y	Jesus	block
 Jesus		43008042	43008047	n43008042005	n43008047021	Y	N	Dialogue		Y	Jesus	block
@@ -6601,11 +6610,12 @@ disciples		43009002	43009002	n43009002008	n43009002018	Y	N	Dialogue	accusing		di
 Jesus		43009003	43009005	n43009003003	n43009005009	Y	N	Dialogue		Y	Jesus	block
 Jesus		43009007	43009007	n43009007004	n43009007010	Y	Y	Dialogue	giving orders	Y	Jesus	block
 neighbors of man blind from birth		43009008	43009008	n43009008014	n43009008020	Y	N	Normal			neighbors of man blind from birth	block
-cured man, blind from birth		43009009	43009009	n43009009004	n43009009005	Y	Y	Normal			cured man, blind from birth	block
+neighbors of man blind from birth		43009009	43009009	n43009009004	n43009009005	Y	Y	Normal			cured man, blind from birth	correction
 neighbors of man blind from birth, others		43009009	43009009	n43009009008	n43009009012	Y	Y	Normal			neighbors of man blind from birth, others	block
+cured man, blind from birth		43009009	43009009	n43009009016	n43009009017	Y	N	Normal			cured man, blind from birth	span-correction
 neighbors of man blind from birth		43009010	43009010	n43009010004	n43009010009	Y	N	Dialogue			neighbors of man blind from birth	block
 cured man, blind from birth		43009011	43009011	n43009011003	n43009011029	Y	N	Dialogue			cured man, blind from birth	block
-cured man, blind from birth		43009012	43009012	n43009012004	n43009012006	Y	Y	Dialogue			cured man, blind from birth	block
+neighbors of man blind from birth		43009012	43009012	n43009012004	n43009012006	Y	Y	Dialogue			cured man, blind from birth	correction
 cured man, blind from birth		43009012	43009012	n43009012008	n43009012009	Y	N	Dialogue			cured man, blind from birth	block
 cured man, blind from birth		43009015	43009015	n43009015014	n43009015023	Y	N	Dialogue			cured man, blind from birth	block
 Pharisees, some		43009016	43009016	n43009016007	n43009016018	Y	Y	Normal			Pharisees, some	block
@@ -6684,13 +6694,14 @@ Isaiah		43012040	43012040	n43012040001	n43012040023	N	N	Quotation			Isaiah	block
 Jesus		43012044	43012050	n43012044006	n43012050020	Y	N	Normal		Y	Jesus	block
 Peter (Simon)		43013006	43013006	n43013006008	n43013006013	Y	N	Dialogue			Peter (Simon)	block
 Jesus		43013007	43013007	n43013007006	n43013007016	Y	N	Dialogue		Y	Jesus	block
-Peter (Simon)		43013008	43013008	n43013008004	n43013008009	Y	Y	Dialogue			Jesus	referent
+Peter (Simon)		43013008	43013008	n43013008004	n43013008012	Y	Y	Dialogue			Jesus	referent
 Jesus		43013008	43013008	n43013008016	n43013008024	Y	N	Dialogue		Y	Jesus	block
 Peter (Simon)		43013009	43013009	n43013009005	n43013009017	Y	N	Dialogue	declare		Peter (Simon)	block
 Jesus		43013010	43013010	n43013010004	n43013010024	Y	N	Dialogue		Y	Jesus	block
 narrator-JHN		43013011	43013011	n43013011010	n43013011013	Y	N	Quotation			narrator-JHN	block
 Jesus		43013012	43013020	n43013012017	n43013020019	Y	N	Quotation		Y	narrator-JHN	referent
 Jesus		43013021	43013021	n43013021011	n43013021020	Y	N	Quotation		Y	narrator-JHN	referent
+Peter (Simon)		43013024	43013024	n43013024009	n43013024014	Y	N	Normal			Peter (Simon)	span-correction
 John		43013025	43013025	n43013025011	n43013025013	Y	N	Dialogue	sad		John	block
 Jesus		43013026	43013026	n43013026005	n43013026013	Y	Y	Dialogue		Y	Jesus	block
 Jesus		43013027	43013027	n43013027015	n43013027018	Y	N	Dialogue		Y	Jesus	block
@@ -6700,10 +6711,10 @@ Peter (Simon)		43013036	43013036	n43013036005	n43013036007	Y	Y	Dialogue			Jesus	
 Jesus		43013036	43013036	n43013036010	n43013036019	Y	N	Dialogue		Y	Jesus	block
 Peter (Simon)		43013037	43013037	n43013037004	n43013037017	Y	N	Dialogue	puzzled		Peter (Simon)	block
 Jesus		43013038	43014004	n43013038004	n43014004007	Y	N	Dialogue		Y	Jesus	block
-Thomas		43014005	43014005					Dialogue	frustrated		Thomas	block
-Jesus		43014006	43014007					Dialogue		Y	Jesus	block
+Thomas		43014005	43014005	n43014005004	n43014005012	Y	N	Dialogue	frustrated		Thomas	block
+Jesus		43014006	43014007	n43014006004	n43014007015	Y	N	Dialogue		Y	Jesus	block
 Philip the apostle		43014008	43014008	n43014008004	n43014008011	Y	N	Dialogue			Philip the apostle	block
-Jesus		43014009	43014021					Normal		Y	Jesus	block
+Jesus		43014009	43014021	n43014009005	n43014021029	Y	N	Normal		Y	Jesus	block
 Judas, apostle (not Judas Iscariot)		43014022	43014022	n43014022007	n43014022019	Y	N	Dialogue	puzzled		Judas, apostle (not Judas Iscariot)	block
 Jesus		43014023	43016016	n43014023006	n43016016011	Y	N	Dialogue		Y	Jesus	block
 disciples		43016017	43016017	n43016017009	n43016017031	Y	N	Normal	puzzled		disciples	block
@@ -6756,6 +6767,7 @@ Jews, the		43019012	43019012	n43019012013	n43019012028	Y	N	Dialogue	insisting		J
 Pilate		43019014	43019014	n43019014014	n43019014017	Y	N	Dialogue	to crowd		Pilate	block
 Jews, the		43019015	43019015	n43019015004	n43019015007	Y	Y	Dialogue	shouting		Jews, the	block
 Pilate		43019015	43019015	n43019015013	n43019015015	Y	Y	Dialogue	to crowd		Pilate	block
+chief priests		43019015	43019015	n43019015019	n43019015024	Y	N	Normal			chief priests	span-correction
 narrator-JHN		43019019	43019019	n43019019015	n43019019021	Y	N	Quotation			narrator-JHN	block
 chief priests		43019021	43019021	n43019021009	n43019021022	Y	N	Dialogue	protesting		chief priests	block
 Pilate		43019022	43019022	n43019022004	n43019022006	Y	N	Dialogue	impatient		Pilate	block
@@ -6796,10 +6808,14 @@ Jesus		43021012	43021012	n43021012005	n43021012006	Y	Y	Dialogue		Y	Jesus	block
 narrator-JHN		43021012	43021012	n43021012013	n43021012015	Y	Y	Quotation			narrator-JHN	block
 Jesus		43021015	43021015	n43021015010	n43021015015	Y	Y	Dialogue	questioning	Y	Jesus	block
 Peter (Simon)		43021015	43021015	n43021015018	n43021015024	Y	Y	Dialogue			Peter (Simon)	block
+Jesus		43021015	43021015	n43021015027	n43021015030	Y	N	Normal		Y	Jesus	span-correction
 Jesus		43021016	43021016	n43021016005	n43021016008	Y	Y	Dialogue	questioning	Y	Jesus	block
 Peter (Simon)		43021016	43021016	n43021016011	n43021016017	Y	Y	Dialogue			Peter (Simon)	block
+Jesus		43021016	43021016	n43021016020	n43021016023	Y	N	Normal		Y	Jesus	span-correction
 Jesus		43021017	43021017	n43021017005	n43021017008	Y	Y	Dialogue	speaking to Peter (Simon)	Y	Jesus	block
 narrator-JHN		43021017	43021017	n43021017017	n43021017018	Y	Y	Quotation	quotation of Jesus' words (should be spoken by narrator)		narrator-JHN	block
+Peter (Simon)		43021017	43021017	n43021017022	n43021017030	Y	Y	Normal			Peter (Simon)	span-correction
+Jesus		43021017	43021017	n43021017034	n43021017037	Y	N	Normal		Y	Jesus	span-correction
 Jesus		43021018	43021018	n43021018001	n43021018029	N	N	Normal	speaking to Peter (Simon)	Y	Jesus	block
 Jesus		43021019	43021019	n43021019015	n43021019016	Y	N	Normal	speaking to Peter (Simon)	Y	Jesus	block
 narrator-JHN		43021020	43021020	n43021020024	n43021020029	Y	N	Quotation			narrator-JHN	block
@@ -6813,7 +6829,7 @@ men dressed in white, two (angels)		44001011	44001011	n44001011004	n44001011031	
 Peter (Simon)		44001016	44001017	n44001016002	n44001017012	Y	N	Normal			Peter (Simon)	block
 Peter (Simon)		44001020	44001022	n44001020001	n44001022021	N	N	Normal			Peter (Simon)	block
 believers, one hundred twenty		44001024	44001025	n44001024004	n44001025018	Y	N	Normal	praying		believers, one hundred twenty	block
-Jews, God-fearing from every nation		44002007	44002012					Normal	amazed		Jews, God-fearing from every nation	block
+Jews, God-fearing from every nation		44002007	44002011	n44002007006	n44002011017	Y	N	Normal	amazed		Jews, God-fearing from every nation	block
 Jews, God-fearing from every nation		44002012	44002012	n44002012010	n44002012012	Y	Y	Normal	amazed		Jews, God-fearing from every nation	block
 Jews, God-fearing from every nation, some		44002013	44002013	n44002013006	n44002013008	Y	N	Normal	mocking		Jews, God-fearing from every nation, some	block
 Peter (Simon)		44002014	44002036	n44002014015	n44002036021	Y	N	Normal			Peter (Simon)	block
@@ -6981,7 +6997,7 @@ Paul		44023017	44023017	n44023017010	n44023017020	Y	N	Dialogue			Paul	block
 centurion in the barracks		44023018	44023018	n44023018012	n44023018027	Y	N	Dialogue			centurion in the barracks	block
 commander of Roman troops in Jerusalem		44023019	44023019	n44023019013	n44023019018	Y	N	Dialogue			commander of Roman troops in Jerusalem	block
 son of Paul's sister (young man)		44023020	44023021	n44023020004	n44023021033	Y	N	Dialogue			son of Paul's sister (young man)	block
-commander of Roman troops in Jerusalem		44023022	44023024					Dialogue	ordering		commander of Roman troops in Jerusalem	block
+commander of Roman troops in Jerusalem		44023022	44023022	n44023022009	n44023022015	Y	N	Dialogue	ordering		commander of Roman troops in Jerusalem	block
 commander of Roman troops in Jerusalem		44023023	44023024	n44023023008	n44023024012	Y	N	Dialogue	ordering		commander of Roman troops in Jerusalem	block
 Felix, governor of Judea		44023035	44023035	n44023035001	n44023035009	N	Y	Normal	with authority		Felix, governor of Judea	block
 Tertullus, lawyer		44024002	44024006	n44024002009	n44024006009	Y	N	Normal			Tertullus, lawyer	block
@@ -6989,6 +7005,8 @@ Tertullus, lawyer		44024008	44024008	n44024008001	n44024008013	N	N	Normal	accusi
 Paul		44024010	44024021	n44024010010	n44024021019	Y	N	Normal			Paul	block
 Felix, governor of Judea		44024022	44024022	n44024022013	n44024022021	Y	N	Dialogue			Felix, governor of Judea	block
 Felix, governor of Judea		44024025	44024025	n44024025019	n44024025026	Y	N	Normal	afraid		Felix, governor of Judea	block
+Festus, governor of Judea		44025005	44025005	n44025005001	n44025005004	N	Y	Normal			Festus, governor of Judea	span-correction
+Festus, governor of Judea		44025005	44025005	n44025005006	n44025005016	Y	N	Normal			Festus, governor of Judea	span-correction
 Paul		44025008	44025008	n44025008005	n44025008019	Y	N	Dialogue	defense to governor		Paul	block
 Festus, governor of Judea		44025009	44025009	n44025009013	n44025009022	Y	N	Dialogue			Festus, governor of Judea	block
 Paul		44025010	44025011	n44025010006	n44025011028	Y	N	Dialogue			Paul	block
@@ -7039,7 +7057,7 @@ God		45009025	45009026	n45009025007	n45009026017	Y	N	Quotation		Y	God	block
 God		45009027	45009028	n45009027007	n45009028010	Y	N	Quotation		Y	God	block
 God		45009029	45009029	n45009029005	n45009029020	Y	N	Quotation		Y	God	block
 God		45009033	45009033	n45009033003	n45009033018	Y	N	Quotation		Y	God	block
-Moses		45010005	45010006					Quotation			Moses	block
+Moses		45010005	45010005	n45010005010	n45010005015	Y	N	Quotation			Moses	block
 Moses		45010006	45010006	n45010006008	n45010006018	Y	Y	Quotation			Moses	block
 Moses		45010007	45010007	n45010007001	n45010007006	N	Y	Quotation			Moses	block
 Moses		45010008	45010008	n45010008004	n45010008017	Y	Y	Quotation			Moses	block
@@ -7197,7 +7215,7 @@ scripture		59004005	59004005	n59004005008	n59004005016	Y	N	Quotation			scripture
 scripture		59004006	59004006	n59004006008	n59004006014	Y	N	Quotation			scripture	block
 someone		59004013	59004013	n59004013005	n59004013020	Y	N	Hypothetical			someone	block
 you ought to say		59004015	59004015	n59004015005	n59004015015	Y	N	Hypothetical			you ought to say	block
-God		60001016	60001016					Quotation		Y	God	block
+God		60001016	60001016	n60001016003	n60001016007	Y	N	Quotation		Y	God	block
 Isaiah		60001024	60001025	n60001024002	n60001025008	Y	Y	Quotation			Isaiah	block
 God		60002006	60002006	n60002006005	n60002006020	Y	N	Quotation		Y	God	block
 God		60002007	60002007	n60002007009	n60002007018	Y	N	Quotation		Y	God	block
@@ -7214,7 +7232,7 @@ anyone		62004020	62004020	n62004020005	n62004020007	Y	Y	Hypothetical			anyone	bl
 Michael, archangel		65001009	65001009	n65001009022	n65001009024	Y	N	Quotation			Michael, archangel	block
 Enoch		65001014	65001014	n65001014010	n65001014016	Y	N	Quotation			Enoch	block
 Enoch		65001015	65001015	n65001015001	n65001015028	N	N	Quotation			Enoch	block
-disciples		65001018	65001018					Quotation			disciples	block
+apostles		65001018	65001018	n65001018004	n65001018016	Y	N	Quotation			disciples	correction
 Jesus		66001008	66001008	n66001008001	n66001008007	N	Y	Normal		Y	Jesus	block
 Jesus		66001008	66001008	n66001008013	n66001008021	Y	N	Normal		Y	Jesus	block
 Jesus		66001011	66001011	n66001011002	n66001011031	Y	N	Normal		Y	Jesus	block
@@ -7226,7 +7244,7 @@ twenty-four elders		66004011	66004011	n66004011001	n66004011030	N	N	Normal			twe
 angel, powerful		66005002	66005002	n66005002009	n66005002018	Y	N	Normal	loud		angel, powerful	block
 elders, one of the		66005005	66005005	n66005005008	n66005005029	Y	N	Normal			elders, one of the	block
 living creature, first		66005009	66005010	n66005009006	n66005010014	Y	N	Normal	singing		living creature, first	block
-angels, many		66005012	66005012					Normal	singing		angels, many	block
+angels, many		66005012	66005012	n66005012004	n66005012024	Y	N	Normal	singing		angels, many	block
 every created thing		66005013	66005013	n66005013028	n66005013051	Y	N	Normal	singing		every created thing	block
 living creature, first		66005014	66005014	n66005014006	n66005014006	Y	Y	Normal			living creature, first	block
 living creature, first		66006001	66006001	n66006001023	n66006001023	Y	N	Normal	loud		living creature, first	block

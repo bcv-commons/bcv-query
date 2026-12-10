@@ -452,7 +452,7 @@ def speech_levels(segs: list[dict], quotes: dict[str, list[dict]], tree_depth: l
 
 def split_at_quotations(segs: list[dict], quotes: dict[str, list[dict]], tree: Tree) -> list[dict]:
     """Rule: a line breaks where a quotation of the speaker data starts or ends inside it (MACULA has ὁ δὲ ἔφη Ἄνδρες ἀδελφοὶ …
-    ἀκούσατε as one clause), unless a part would be function words alone. A break inside a phrase moves back to the phrase's
+    ἀκούσατε as one clause), unless a part would be function words alone and is not a whole quotation (καὶ ἀπεκρίθη || Οὔ). A break inside a phrase moves back to the phrase's
     start (the speaker data starts Stephen's words at ἀδελφοί, inside Ἄνδρες ἀδελφοί)."""
     def phrase_top(r: sqlite3.Row) -> int | None:
         top, p_ = None, r["parent"]
@@ -470,9 +470,13 @@ def split_at_quotations(segs: list[dict], quotes: dict[str, list[dict]], tree: T
                     moved.insert(0, parts[-1].pop())
                 parts.append(moved)
             parts[-1].append(b)
+        def whole(part) -> bool:
+            # a quotation of its own, start to end (καὶ ἀπεκρίθη || Οὔ, λέγει || Ναί): an answer of one particle is speech
+            qs = [q for q in quotes.get(part[0]["key"][:2], []) if q["start"] == part[0]["key"] and q["end"] == part[-1]["key"]]
+            return bool(qs)
         merged = [parts[0]]
         for part in parts[1:]:
-            if all(_function_word(r) for r in part) or all(_function_word(r) for r in merged[-1]):
+            if (all(_function_word(r) for r in part) and not whole(part)) or all(_function_word(r) for r in merged[-1]):
                 merged[-1] += part
             else:
                 merged.append(part)

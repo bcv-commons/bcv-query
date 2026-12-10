@@ -241,7 +241,57 @@ def find(quotes: dict[str, list[dict]], con: sqlite3.Connection) -> tuple[dict[s
         if head is not None and (head["type"] == "proper" or head["lemma"] in DIVINE) and named.get((q["id"][:2], v["names"][0])):
             near = min(named[(q["id"][:2], v["names"][0])], key=lambda k: abs(int(k) - int(q["id"])))
             v["speaker_id"], v["speaker_name"], v["speaker_name_ref"] = out[near]["speaker_id"], v["names"][0], v["refs"][0]
+    inner_characters(inner, out)
     return out, sha
+
+
+def inner_characters(inner: list[dict], out: dict[str, dict]) -> int:
+    """A speech inside a speech whose inquit names its speaker by a common noun (a parable's δεύτερος, ἄνθρωπος, οἰκοδεσπότης)
+    gets a character of its own: one per name (or group of names) within the outermost speech that tells it, so the father and
+    the second son of Matt 21:28-30 keep one voice each there, and the same noun in another parable is another person. Kept in
+    nt_characters.tsv with the label `inner <outermost quotation>: <names>` and the book. Proper names (and θεός) already take the
+    character of the nearest speech of that name (above); a speech whose speaker the text does not name stays without."""
+    import sys
+    sys.path[:0] = [str(Path(__file__).resolve().parents[2] / d) for d in ("datasets", "shoresh")]
+    from references import BOOK_NUMBERS
+    usfm = {f"{n:02d}": b for b, n in BOOK_NUMBERS.items()}
+    by_id = {q["id"]: q for q in inner}
+    rows = []
+    if CHARACTERS.exists():
+        with open(CHARACTERS, encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh, delimiter="\t"))
+    by_key = {(r["label"], r["book"]): r for r in rows}
+    nxt = max((int(r["id"][1:]) for r in rows), default=0)
+    added, given = [], 0
+    named = collections.defaultdict(list)          # a character's proper name (or θεός) -> its speeches, the whole NT
+    for k, v in out.items():
+        if v["speaker_id"] and v["speaker_name"] and not v["group"]:
+            named[v["speaker_name"]].append(k)
+    for q in sorted(inner, key=lambda q: q["id"]):
+        v = out[q["id"]]
+        if v["speaker_id"] or not v["names"]:
+            continue
+        if len(v["names"]) == 1 and named.get(v["names"][0]):
+            # a proper name that speaks in another book (David, Moses quoted in Hebrews): that character, the nearest speech
+            near = min(named[v["names"][0]], key=lambda k: abs(int(k) - int(q["id"])))
+            v["speaker_id"], v["speaker_name"], v["speaker_name_ref"] = out[near]["speaker_id"], v["names"][0], v["refs"][0]
+            given += 1
+            continue
+        top = q
+        while top.get("parent") in by_id:
+            top = by_id[top["parent"]]
+        label = f"inner {top.get('parent') or top['id']}: " + ", ".join(sorted(v["names"]))
+        key = (label, usfm[q["id"][:2]])
+        if key not in by_key:
+            nxt += 1
+            by_key[key] = {"id": f"n{nxt:04d}", "label": label, "book": key[1], "name_key": ""}
+            added.append(by_key[key])
+        v["speaker_id"], v["group"] = by_key[key]["id"], len(v["names"]) > 1
+        given += 1
+    if added:
+        with open(CHARACTERS, "a", encoding="utf-8") as fh:
+            fh.write("".join(f"{r['id']}\t{r['label']}\t{r['book']}\t{r['name_key']}\n" for r in added))
+    return given
 
 
 def carry_over(quotes: dict[str, list[dict]], out: dict[str, dict], W: dict[str, dict]) -> None:

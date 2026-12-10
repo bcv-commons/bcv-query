@@ -1,0 +1,55 @@
+# Hand corrections to quotation SPANS (word ids), applied by alim/scripts/build_speaker_quotations.py after Clear's rows are read
+# (corrections.tsv corrects only the speaker of a span). Only where the Greek text settles it; the reason says how.
+# action fill: Clear gives one end of the span and "n" or "nNOCLEARID" for the other (such rows were dropped before 2026-12-10);
+#   clear_key = Clear's KEY; word_start and word_end = the whole span (the end Clear gives must be one of them, or the reason
+#   says why it moves).
+# action add: a span Clear does not have; speaker = the speaker data's label. action cut: the span holding word_start ends
+#   before it; word_start..word_end becomes a span of its own (speaker). action end: the span starting at word_start ends at word_end.
+# Reported by bible-song-builder (bcv-query issue, 2026-12-10: greek-nt-clause-lines v0.5) and the 25 half-anchored rows of Clear.
+action	clear_key	word_start	word_end	speaker	reason
+fill	MAT 9:4|MAT 9:6|Jesus	n40009004009	n40009006015		Ἵνα τί ἐνθυμεῖσθε after εἶπεν (9:4) to ἀφιέναι ἁμαρτίας, before τότε λέγει
+fill	MAT 9:4|MAT 9:6|Jesus	n40009006020	n40009006030		Ἔγειρε ... τὸν οἶκόν σου after λέγει τῷ παραλυτικῷ; σου (030) belongs to οἶκόν
+fill	MAT 13:35|MAT 13:35|Asaph	n40013035009	n40013035018		Ἀνοίξω ... ἀπὸ καταβολῆς: the verse to its end
+fill	MAT 15:15|MAT 15:15|Peter (Simon)	n40015015007	n40015015010		Φράσον ἡμῖν τὴν παραβολήν after εἶπεν αὐτῷ
+fill	MAT 17:26|MAT 17:26|Peter (Simon)	n40017026010	n40017026014		Ἄραγε ἐλεύθεροί εἰσιν οἱ υἱοί after ἔφη αὐτῷ ὁ Ἰησοῦς (corrections.tsv: Jesus)
+fill	MAT 19:7|MAT 19:7|Pharisees, some	n40019007003	n40019007011		Τί οὖν ... καὶ ἀπολῦσαι: the verse to its end
+fill	MAT 21:31|MAT 21:40|Jesus	n40021031017	n40021031032		Jesus speaks from Ἀμὴν after λέγει αὐτοῖς ὁ Ἰησοῦς; Ὁ ὕστερος (011-012) is the hearers' answer (add below); 21:32-40 is a span of its own
+fill	MRK 3:33|MRK 3:35|Jesus	n41003033005	n41003033012		Τίς ἐστιν ... οἱ ἀδελφοί after λέγει; 3:34-35 is a span of its own
+fill	MRK 6:22|MRK 6:23|Herod Antipas (the tetrarch)	n41006023004	n41006023014		Ὅτι ἐάν με αἰτήσῃς ... after ὤμοσεν αὐτῇ
+fill	MRK 8:2|MRK 8:3|Jesus	n41008002001	n41008003018		Σπλαγχνίζομαι ... ἀπὸ μακρόθεν εἰσίν (after λέγει αὐτοῖς, 8:1)
+fill	LUK 9:59|LUK 9:60|Jesus	n42009059010	n42009059017		Ἐπίτρεψόν μοι ... after ὁ δὲ εἶπεν: the other man speaks (corrections.tsv)
+fill	LUK 17:17|LUK 17:20|Jesus	n42017017006	n42017018012		Οὐχ οἱ δέκα ... after ἀποκριθεὶς δὲ ὁ Ἰησοῦς εἶπεν
+fill	JHN 5:10|JHN 5:10|Jews, the	n43005010007	n43005010015		Σάββατόν ἐστιν ... τὸν κράβαττον: the verse to its end
+fill	JHN 7:21|JHN 7:24|Jesus	n43007021006	n43007024009		Ἓν ἔργον ἐποίησα ... τὴν δικαίαν κρίσιν κρίνατε
+fill	JHN 8:10|JHN 8:11|Jesus	n43008010013	n43008010023		Γύναι, ποῦ εἰσιν ... after εἶπεν αὐτῇ
+fill	JHN 8:34|JHN 8:39|Jesus	n43008039014	n43008039023		Εἰ τέκνα τοῦ Ἀβραάμ ἐστε ... ποιεῖτε after λέγει αὐτοῖς ὁ Ἰησοῦς; 8:40-41a is a span of its own
+fill	JHN 14:5|JHN 14:5|Thomas	n43014005004	n43014005012		Κύριε ... τὴν ὁδόν: the verse to its end
+fill	JHN 14:6|JHN 14:7|Jesus	n43014006004	n43014007015		Ἐγώ εἰμι ἡ ὁδὸς ... καὶ ἑωράκατε αὐτόν
+fill	JHN 14:9|JHN 14:21|Jesus	n43014009005	n43014021029		Τοσοῦτον χρόνον ... after λέγει αὐτῷ ὁ Ἰησοῦς; Δεῖξον ἡμῖν τὸν Πατέρα inside it
+fill	ACT 2:7|ACT 2:12|Jews, God-fearing from every nation	n44002007006	n44002011017		Οὐχὶ ἰδοὺ ... after λέγοντες (2:7)
+fill	ACT 23:22|ACT 23:24|commander of Roman troops in Jerusalem	n44023022009	n44023022015		μηδενὶ ἐκλαλῆσαι ὅτι ταῦτα ἐνεφάνισας πρὸς ἐμέ: the verse to its end; 23:23-24 is a span of its own
+fill	ROM 10:5|ROM 10:6|Moses	n45010005010	n45010005015		ὁ ποιήσας ἄνθρωπος ζήσεται ἐν αὐτῇ: the article ὁ (010) begins it
+fill	1PE 1:16|1PE 1:16|God	n60001016003	n60001016007		Ἅγιοι ἔσεσθε ὅτι ἐγὼ ἅγιος after γέγραπται
+fill	JUD 1:18|JUD 1:18|disciples	n65001018004	n65001018016		Ἐπ' ἐσχάτου ... τῶν ἀσεβειῶν after ἔλεγον ὑμῖν; the genitive τῶν ἀσεβειῶν (015-016) belongs to ἐπιθυμίας
+fill	REV 5:12|REV 5:12|angels, many	n66005012004	n66005012024		Ἄξιός ἐστιν ... after λέγοντες φωνῇ μεγάλῃ
+cut		n43001021013	n43001021016	priests	Ὁ προφήτης εἶ σύ; is a new question to "you": the priests and Levites ask it (as 1:21 004-008); John answers Οὔ
+add		n43001021019	n43001021019	John the Baptist	Οὔ after καὶ ἀπεκρίθη: John's answer
+add		n43001038022	n43001038023	disciples of John the Baptist	ποῦ μένεις goes on from Ῥαββεί after the narrator's aside ὃ λέγεται μεθερμηνευόμενον Διδάσκαλε
+end		n43008007010	n43008007018		ἐπ' αὐτῇ βαλέτω ends Jesus's sentence
+end		n43013008004	n43013008012		εἰς τὸν αἰῶνα ends Peter's sentence, before ἀπεκρίθη Ἰησοῦς
+end		n42009013005	n42009013008		ὑμεῖς ends Jesus's sentence (Δότε αὐτοῖς ὑμεῖς φαγεῖν), before οἱ δὲ εἶπαν
+end		n40021028001	n40021030015		the parable of the two sons runs to ἀπῆλθεν (21:30); Clear stops at 21:29
+add		n40021031011	n40021031012	chief priests	Ὁ ὕστερος after λέγουσιν: the hearers (21:23 ἀρχιερεῖς καὶ πρεσβύτεροι) answer
+add		n40022042002	n40022042010	Jesus	Τί ὑμῖν δοκεῖ ... after ἐπηρώτησεν αὐτοὺς ὁ Ἰησοῦς (22:41) λέγων
+add		n40022042013	n40022042014	Pharisees	Τοῦ Δαυείδ after λέγουσιν αὐτῷ: the Pharisees (22:41)
+add		n40027042001	n40027043015	chief priests	Ἄλλους ἔσωσεν ... Θεοῦ εἰμι Υἱός after ἔλεγον (27:41): the chief priests mock
+add		n43009009016	n43009009017	cured man, blind from birth	Ἐγώ εἰμι after ἐκεῖνος ἔλεγεν ὅτι
+add		n43013024009	n43013024014	Peter (Simon)	Εἰπὲ τίς ἐστιν περὶ οὗ λέγει after Σίμων Πέτρος ... λέγει αὐτῷ
+add		n43019015019	n43019015024	chief priests	Οὐκ ἔχομεν βασιλέα εἰ μὴ Καίσαρα after ἀπεκρίθησαν οἱ ἀρχιερεῖς
+add		n43021015027	n43021015030	Jesus	Βόσκε τὰ ἀρνία μου after λέγει αὐτῷ
+add		n43021016020	n43021016023	Jesus	Ποίμαινε τὰ προβάτιά μου after λέγει αὐτῷ
+add		n43021017022	n43021017030	Peter (Simon)	Κύριε, πάντα σὺ οἶδας ... φιλῶ σε after εἶπεν αὐτῷ (ὁ Πέτρος, 21:17)
+add		n43021017034	n43021017037	Jesus	Βόσκε τὰ προβάτιά μου after λέγει αὐτῷ Ἰησοῦς
+add		n44025005001	n44025005004	Festus, governor of Judea	Οἱ οὖν ἐν ὑμῖν before φησίν: Festus speaks (25:4 ὁ Φῆστος ἀπεκρίθη)
+add		n44025005006	n44025005016	Festus, governor of Judea	δυνατοὶ ... κατηγορείτωσαν αὐτοῦ after φησίν
+add		n42019030002	n42019031016	Jesus	Ὑπάγετε ... ὅτι Ὁ Κύριος αὐτοῦ χρείαν ἔχει after λέγων (19:29 ἀπέστειλεν δύο τῶν μαθητῶν): Jesus's instructions
