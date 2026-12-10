@@ -90,11 +90,12 @@ def ent_key(acai: str, kind: str) -> str:
     return f"{kind}:e{hashlib.sha1(acai.encode('utf-8')).hexdigest()[:10]}"
 
 
-def inner_quotations(layout: Path, k1: Path) -> tuple[dict[str, str], dict[str, dict], dict[str, str], dict[str, dict], dict[str, str]]:
+def inner_quotations(layout: Path, k1: Path) -> tuple[dict[str, str], dict[str, dict], dict[str, str], dict[str, dict], dict[str, str], set]:
     """Greek k1 clause -> the quotation inside another that most of its words stand in (the Greek layout); and per such
     quotation its level, the quotation around it and its speaker's character id. Then, for the quotations the layout has
     joined: Greek k1 clause -> the quotation of the speaker data (level 1) most of its words stand in or under, each such
-    quotation's speaker's character id, and Greek word -> the level-1 quotation it stands in or under."""
+    quotation's speaker's character id, and Greek word -> the level-1 quotation it stands in or under; and the Greek k1
+    clauses most of whose words stand in no quotation (narration in the layout)."""
     word_q, info, word_top, tops, around = {}, {}, {}, {}, {}
     rows = []
     for f in sorted((layout / "clauses").glob("*/*.jsonl")):
@@ -120,7 +121,7 @@ def inner_quotations(layout: Path, k1: Path) -> tuple[dict[str, str], dict[str, 
         if w["clause"]:
             per[w["clause"]].append(word_q.get(w["id"].lstrip("n")))
             per_top[w["clause"]].append(word_top.get(w["id"].lstrip("n")))
-    out, out_top = {}, {}
+    out, out_top, narr = {}, {}, set()
     for c, qs in per.items():
         v, n = collections.Counter(qs).most_common(1)[0]
         if v is not None and n * 2 > len(qs):
@@ -128,7 +129,9 @@ def inner_quotations(layout: Path, k1: Path) -> tuple[dict[str, str], dict[str, 
         v, n = collections.Counter(per_top[c]).most_common(1)[0]
         if v is not None and n * 2 > len(qs):
             out_top[c] = v
-    return out, info, out_top, tops, word_top
+        elif v is None and n * 2 > len(qs):
+            narr.add(c)
+    return out, info, out_top, tops, word_top, narr
 
 
 def with_inner(vals: list, around) -> tuple[str | None, float | None]:
@@ -161,7 +164,7 @@ def with_inner(vals: list, around) -> tuple[str | None, float | None]:
 
 def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entities: Path, out: Path, layout: Path | None = None) -> None:
     build = {"k1": str(k1.name), "addressees": str(addressees.name), "layout": str(layout.name) if layout else None, "editions": {}}
-    inner, inner_info, top_clause, tops, word_top = inner_quotations(layout, k1) if layout else ({}, {}, {}, {}, {})
+    inner, inner_info, top_clause, tops, word_top, narration = inner_quotations(layout, k1) if layout else ({}, {}, {}, {}, {}, set())
     top = lambda q: top(inner_info[q]["around"]) if q in inner_info else q   # noqa: E731
     around = lambda v: ("q:" + inner_info[v[2:]]["around"]) if v and v[2:] in inner_info else None   # noqa: E731
     char_ent = {}
@@ -200,6 +203,18 @@ def run(analysis: Path, features: Path, k1: Path, addressees: Path, acai_entitie
                 split[t] += 1
                 e = char_ent.get(tops[t]["speaker_id"], "")
                 c["quote"], c["speaker"], c["speech_basis"] = "q:" + t, (code(e) if e else None), "linked"
+        if layout:                                                  # from v0.21: the layout decides every linked clause's quotation
+            for c in clauses.values():                              # (k1 was built on the speaker data of 2026-11-24: the 25 speeches
+                if not c["from_clause"]:                            # it lost at one end and the spans mended on 2026-12-10 are not in it)
+                    continue
+                q, t = (c["quote"] or "")[2:], top_clause.get(c["from_clause"])
+                if t and t != q:
+                    e = char_ent.get(tops[t]["speaker_id"], "")
+                    c["quote"], c["speaker"], c["speech_basis"] = "q:" + t, (code(e) if e else None), "linked"
+                    n["clauses_given_the_layout_quotation" if q else "clauses_from_narration_into_a_layout_quotation"] += 1
+                elif not t and q and c["from_clause"] in narration:
+                    c["quote"], c["speaker"], c["speech_basis"] = None, None, None
+                    n["clauses_the_layout_has_in_narration"] += 1
         for c in clauses.values():                                  # speech inside speech: the layout's quotation, not k1's
             q = inner.get(c["from_clause"] or "")
             if q is None or not c["quote"]:

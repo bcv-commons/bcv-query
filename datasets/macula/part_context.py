@@ -48,10 +48,9 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from macula.nt_example_verses import NT
-
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
+NT = DATA / "releases-2026-12-10" / "hebrew-nt-analysis-v0.22"      # v0.22: the speech tables on greek-nt-clause-layout v0.11 (part-context 0.6 read v0.20)
 TAN = DATA / "releases-2026-12-08" / "tanakh-analysis-v0.4-final" / "hbo"      # 0.2 read v0.3; the columns read here are the same in v0.4
 SCHEME_T = DATA / "releases-2026-12-02" / "tanakh-clause-scheme-v0.5" / "data" / "clauses.parquet"
 CLAUSE_COLS_T = DATA / "bridge-corpus" / "inputs" / "clause-columns@v1.6" / "data" / "hebrew.parquet"
@@ -71,15 +70,15 @@ COLUMNS = {
     "noun_class": "noun-type-v4 (local): UBS domains (CC BY-SA 4.0), our referent layer, model review; per lexeme",
     "form, definite, state_both, hidden_article, rel, head, sem_role, ref_status (tanakh)": "MACULA Hebrew (CC BY 4.0) and our rules on it, via tanakh-analysis v0.4",
     "number, gender, state (tanakh)": "MACULA Hebrew (CC BY 4.0) via tanakh-analysis v0.4 features",
-    "number, gender, state (nt)": "hebrew-nt-analysis v0.20 features: our rules on the written form; basis *_model = a model chose",
-    "form, definite, state_both (nt)": "hebrew-nt-analysis v0.20 (our rules on the edition's written form; editions public domain)",
-    "rel, head, sem_role, ref_status (nt)": "hebrew-nt-analysis v0.20 pieces: tagger trained on MACULA Hebrew (model; _p = its share, not calibrated)",
-    "tense (nt)": "hebrew-nt-analysis v0.20 tense.parquet, our own tense by rule; rule grc_* = from the linked Greek verb's tense code (MACULA Greek, CC BY 4.0), no Greek words",
-    "referent, antecedent (nt)": "hebrew-nt-analysis v0.20 referents (model + rules; referent_p calibrated)",
+    "number, gender, state (nt)": "hebrew-nt-analysis v0.22 features: our rules on the written form; basis *_model = a model chose",
+    "form, definite, state_both (nt)": "hebrew-nt-analysis v0.22 (our rules on the edition's written form; editions public domain)",
+    "rel, head, sem_role, ref_status (nt)": "hebrew-nt-analysis v0.22 pieces: tagger trained on MACULA Hebrew (model; _p = its share, not calibrated)",
+    "tense (nt)": "hebrew-nt-analysis v0.22 tense.parquet, our own tense by rule; rule grc_* = from the linked Greek verb's tense code (MACULA Greek, CC BY 4.0), no Greek words",
+    "referent, antecedent (nt)": "hebrew-nt-analysis v0.22 referents (model + rules; referent_p calibrated)",
     "clause marks (tanakh)": "tanakh-clause-scheme v0.5 (from MACULA's trees by rule)",
-    "clause marks (nt)": "hebrew-nt-analysis v0.20 clause_marks (model)",
+    "clause marks (nt)": "hebrew-nt-analysis v0.22 clause_marks (model)",
     "quote, speaker (tanakh)": "clause-columns v1.6 (our speech layer on MACULA; speaker names from the Hebrew text)",
-    "quote, speaker, addressee_number (nt)": "hebrew-nt-analysis v0.20 speech",
+    "quote, speaker, addressee_number (nt)": "hebrew-nt-analysis v0.22 speech",
     "everything else": "MACULA Hebrew (Tanakh) / hebrew-nt-source (NT ids, lexemes)",
 }
 NOT_EVIDENCE = {
