@@ -28,7 +28,7 @@ from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys, layo
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.4"
+VERSION = "v0.5"
 REPO = "bcv-commons/reference-status"
 
 
@@ -121,6 +121,8 @@ Clause keys: {pins_text()}.
 
 ## Changes
 
+- v0.5: keyed to greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by bible-song-builder: speeches the speaker data had lost are filled in from the Greek, spans added, cut or ended where the Greek shows it): 29,706 Greek rows (29,698), 11 keys new and 3 gone where a quotation now starts or ends inside a line. Greek: 7 rows gone and 7 new on the recut lines, `distance` changes on 95 (counted in lines, which
+  moved), `status` on 2. Hebrew is identical.
 - v0.4: the entity cleanup of ACAI's links. An ACAI link on a prefix part (the בְּ of a name) moves to the word's next
   part. Hebrew only, 11 phrases in the verses those links touch: the referent's source moves
   from the lemma to ACAI on 3, `status` given -> new on 7, `distance` on 1. Greek is identical.

@@ -29,7 +29,7 @@ from macula.release_clause_columns import LAYOUTS, check_pins, layout_keys
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = 1
-VERSION = "v0.5"
+VERSION = "v0.6"
 REPO = "bcv-commons/argument-roles"
 
 
@@ -127,6 +127,9 @@ Join a row to its clause by `clause_key`: the Hebrew layout's `clause_key`, the 
 
 ## Changes
 
+- v0.6: keyed to greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by bible-song-builder: speeches the speaker data had lost are filled in from the Greek, spans added, cut or ended where the Greek shows it): 29,706 Greek rows (29,698), 11 keys new and 3 gone where a quotation now starts or ends inside a line; built on bcv-commons/clause-columns v1.7. Greek: 9 constituents gone and 9 new on the recut lines,
+  `verb` and `voice` on 4. Hebrew: `voice` follows clause-columns v1.6 (a niphal whose subject acts is active): 1,419
+  constituents; the Septuagint verse map of 2026-12-08: `lxx_case` on 36, `prep_lxx_lemma` on 1; `role_basis` on 18, `role` on 2.
 - v0.5: keyed to greek-nt-clause-layout v0.9 (v0.1 to v0.4: v0.7). Greek only; Hebrew is identical. The Greek layout has 16
   more lines: a short quotation inside a quotation that began in the middle of a line is a line of its own from v0.8 on (no key
   is gone). 16 constituents move to the new line's key with the same words; on 10 of them `verb` and `voice` change, since the

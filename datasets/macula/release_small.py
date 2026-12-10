@@ -77,6 +77,8 @@ Clause keys: {pins}.
 
 ## Changes
 
+- v0.4: built on bcv-commons/clause-columns v1.7 and keyed to greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by bible-song-builder: speeches the speaker data had lost are filled in from the Greek, spans added, cut or ended where the Greek shows it): 29,706 Greek rows (29,698), 11 keys new and 3 gone where a quotation now starts or ends inside a line. Greek: `line` changes on 198 clauses (inside or outside a
+  speech now), `relation` on 49, `link` on 16. Hebrew is identical.
 - v0.3: built on bcv-commons/clause-columns v1.5 and keyed to greek-nt-clause-layout v0.10, which has the same lines as v0.9.
   Greek only; Hebrew is identical. The layout's speech columns changed (speeches joined over a verse the speaker data leaves out,
   turns across ὁ δέ apart again, a line opened by function words now inside the quotation it opens): `relation` changes on 55
@@ -199,6 +201,9 @@ present indicative in narration as a historical present). Where the rule alone d
 
 ## Changes
 
+- v0.5: built on bcv-commons/clause-columns v1.7 and keyed to greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by bible-song-builder: speeches the speaker data had lost are filled in from the Greek, spans added, cut or ended where the Greek shows it): 29,706 Greek rows (29,698), 11 keys new and 3 gone where a quotation now starts or ends inside a line. Greek: `time` changes on 263 clauses, `band` on 198 (the
+  speech band follows the new speeches), `basis` on 66, `aspect` on 2. Hebrew: the Septuagint verse map mended on 2026-12-08
+  (clause-columns v1.7): `lxx` changes on 21 clauses, `agree` on 11, `time` on 9, `basis` on 4.
 - v0.4: built on bcv-commons/clause-columns v1.5 and keyed to greek-nt-clause-layout v0.10, which has the same lines as
   v0.9. Greek only; Hebrew is identical. With the layout's mended speech columns, `band` changes on 56 lines (52 now inside a
   quotation) and `time` on 40, most of them lines whose relation became speech and that now take absolute time (22 from past to
@@ -260,6 +265,8 @@ Degree words (intensifier, comparative, superlative) are built too but not part 
 
 ## Changes
 
+- v0.3: built on bcv-commons/clause-columns v1.7 and time-aspect v0.5, keyed to greek-nt-clause-layout v0.11 (the speech mends of 2026-12-10, reported by bible-song-builder: speeches the speaker data had lost are filled in from the Greek, spans added, cut or ended where the Greek shows it): 29,706 Greek rows (29,698), 11 keys new and 3 gone where a quotation now starts or ends inside a line. Greek: `mood` changes on 28 clauses,
+  `polarity` and `neg_word` on 2. Hebrew: `mood` on 7 clauses (the Septuagint verse map of 2026-12-08, through time-aspect).
 - v0.2: built on bcv-commons/clause-columns v1.4 and time-aspect v0.3, keyed to greek-nt-clause-layout v0.9 (v0.1: v0.7).
   Hebrew: `mood` changes on 159 clauses (155 from declarative to irrealis, 4 back), where the Septuagint's verb form, now found
   for more clauses (text fault F0016, see time-aspect v0.3), reads a yiqtol as modal. Greek: the Greek layout has 16 more lines: a short quotation inside a quotation that began in the middle of a
@@ -280,11 +287,11 @@ CC BY-SA 4.0. Built from MACULA Hebrew and Greek (CC BY 4.0), bcv-commons/clause
 """
 
 LAYERS = {
-    "time-aspect": {"repo": "bcv-commons/time-aspect", "version": "v0.4", "build": T, "file": "clauses.tsv", "card": TA_CARD, "keyed": True,
+    "time-aspect": {"repo": "bcv-commons/time-aspect", "version": "v0.5", "build": T, "file": "clauses.tsv", "card": TA_CARD, "keyed": True,
                     "count_col": "time"},
-    "clause-extras": {"repo": "bcv-commons/clause-extras", "version": "v0.2", "build": X, "file": "clauses.tsv", "card": EX_CARD, "keyed": True,
+    "clause-extras": {"repo": "bcv-commons/clause-extras", "version": "v0.3", "build": X, "file": "clauses.tsv", "card": EX_CARD, "keyed": True,
                       "count_col": "mood"},
-    "connectives": {"repo": "bcv-commons/clause-connectives", "version": "v0.3", "build": C, "file": "clauses.tsv", "card": CONN_CARD, "keyed": True,
+    "connectives": {"repo": "bcv-commons/clause-connectives", "version": "v0.4", "build": C, "file": "clauses.tsv", "card": CONN_CARD, "keyed": True,
                     "count_col": "link"},
     "noun-relations": {"repo": "bcv-commons/noun-relations", "version": "v0.2", "build": R, "file": "pairs.tsv", "card": NR_CARD, "keyed": False,
                        "count_col": "relation"},
