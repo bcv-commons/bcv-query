@@ -17,56 +17,56 @@
    ]
   },
   "greek-nt-clause-layout": {
-   "tag": "v0.10",
-   "revision": "30b7c247",
+   "tag": "v0.11",
+   "revision": "5149284d",
    "licence": "cc-by-4.0",
    "files": [
     "data/clauses.parquet"
    ]
   },
   "clause-columns": {
-   "tag": "v1.6",
-   "revision": "f9b6bfed",
+   "tag": "v1.7",
+   "revision": "1b3be623",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
    ]
   },
   "clause-connectives": {
-   "tag": "v0.3",
-   "revision": "67a68707",
+   "tag": "v0.4",
+   "revision": "fc73851e",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
    ]
   },
   "clause-extras": {
-   "tag": "v0.2",
-   "revision": "b2ef96a4",
+   "tag": "v0.3",
+   "revision": "6ef30852",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
    ]
   },
   "time-aspect": {
-   "tag": "v0.4",
-   "revision": "c74fb033",
+   "tag": "v0.5",
+   "revision": "0a2bb82a",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
    ]
   },
   "argument-roles": {
-   "tag": "v0.5",
-   "revision": "86040459",
+   "tag": "v0.6",
+   "revision": "3c3a974a",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
    ]
   },
   "reference-status": {
-   "tag": "v0.4",
-   "revision": "f00a571b",
+   "tag": "v0.5",
+   "revision": "de5fb7fe",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -97,8 +97,8 @@
    ]
   },
   "addressees": {
-   "tag": "v0.7",
-   "revision": "d375e35b",
+   "tag": "v0.8",
+   "revision": "66845a6e",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.parquet"
@@ -174,8 +174,8 @@
    ]
   },
   "passage-facts": {
-   "tag": "v0.3.6",
-   "revision": "a71dc940",
+   "tag": "v0.3.7",
+   "revision": "0fb10725",
    "licence": "cc-by-sa-4.0",
    "files": [
     "data/*.jsonl"

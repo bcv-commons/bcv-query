@@ -201,6 +201,15 @@ The whole is CC BY-SA 4.0. Each feature's metadata names its source and licence,
     under `pf_`.
   - The inputs are fetched from Hugging Face at their tags; a card with two licences is read by its `license_name`
     (hebrew-nt-analysis: CC BY 4.0 and CC BY-SA 4.0 by table, stated on each feature).
+- v0.6: the speech round of 2026-12-10 (reported by bible-song-builder: Greek NT speeches the speaker data had lost are
+  filled in from the Greek, spans added, cut or ended where the Greek shows it, inner speakers get ids). New pins:
+  greek-nt-clause-layout v0.11 (29,706 lines, 29,698), clause-columns v1.7, clause-connectives v0.4, clause-extras v0.3,
+  time-aspect v0.5, argument-roles v0.6, reference-status v0.5, addressees v0.8, passage-facts v0.3.7; the others as in
+  v0.5 (hebrew-nt-analysis stays v0.14). Quotations 11,197 (11,148), speaker edges 9,632 (9,523), addressee edges 4,490
+  (4,470), persons 535 (532), passage facts 71,317 (71,113); `lay_speaker_id` on 62,096 lines (60,981). addressees v0.8
+  empties `ad_addressee_id` where the hearer has no entity (5,910 values -> 2,831). The Hebrew side carries the Septuagint
+  verse map mended on 2026-12-08: placed Septuagint words `sure` 244,078 (243,800), `not placed` 13,279 (13,528), verses
+  with a parallel Tanakh verse 23,252 (23,221); argument-roles' Hebrew `voice` follows clause-columns v1.6.
 - v0.5: the fix round of 2026-12-02. clause-columns v1.6 (Hebrew `voice` active on 878 niphal clauses whose subject the
   verb frames settle as the one acting, with `subj_role` and `undergoer_basis` following; Greek `force` declarative on 736
   clauses embedded in a question), reference-status v0.4 (11 Hebrew phrases, an ACAI link moved off a prefix part) and
