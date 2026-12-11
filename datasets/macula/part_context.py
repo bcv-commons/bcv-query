@@ -219,7 +219,7 @@ def main() -> None:
         if side == "nt":
             count["nt", "concept labels whose part is not in the edition"] = len(set(cn) - seen)
     pq.write_table(pa.Table.from_pylist(rows), a.out / "parts.parquet", compression="zstd")
-    info = {"version": "part-context 0.4, 2026-12-09", "edition": a.edition, "counts": {f"{s}: {k}": v for (s, k), v in count.items()},
+    info = {"version": "part-context 0.5, 2026-12-10 (NT speech: hebrew-nt-analysis v0.22 on greek-nt-clause-layout v0.11)", "edition": a.edition, "counts": {f"{s}: {k}": v for (s, k), v in count.items()},
             "inputs": {"hebrew-nt-analysis": str(NT), "tanakh-analysis": str(TAN), "tanakh-clause-scheme": str(SCHEME_T), "clause-columns": str(CLAUSE_COLS_T),
                        "concepts tanakh": sha(CONCEPTS_T)[:12],
                        "concepts nt": sha(CONCEPTS_NT / a.edition / "labels.parquet")[:12], "ubs": sha(UBS)[:12], "noun-type-v4": sha(NOUNS)[:12]},
