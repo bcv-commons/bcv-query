@@ -27,7 +27,17 @@ Four sections share one idea: every piece of data hangs on an original-language 
 | **[shoresh](shoresh/)** | root | The original-language service |
 | **[alim](alim/)** | leaves | Search and Q&A over translations and study resources (formerly bcv-RAG); not running publicly at the moment |
 | **[datasets](datasets/)** | | The workshop: builders, checks and release scripts of the [open datasets](https://huggingface.co/bcv-commons) |
-| **[anaf-query](anaf-query/)** | branch | Planned: questions over the word links of the sibling project anaf (formerly lexeme-aligner) |
+| **[anaf-query](anaf-query/)** | branch | Planned, no code yet: questions over the word links of the sibling project anaf (formerly lexeme-aligner) |
+
+geza is the **source side**: everything here is about the Hebrew, Aramaic and Greek text itself. Translations are handled by sibling
+repositories in the same [bcv-commons](https://github.com/bcv-commons) organisation:
+
+| Repository | What it does |
+|---|---|
+| **[anaf](https://github.com/bcv-commons/anaf)** (branch) | Links the words of hundreds of Bible translations to the Hebrew and Greek words, and publishes the links |
+| **[lashon](https://github.com/bcv-commons/lashon)** (tongue) | New (2026-12-11), early draft: one versioned "language kit" per target language (word cut, grammar, learned lists, measured trust); it pins geza's tables and never copies them |
+| **[bibles](https://github.com/bcv-commons/bibles)** | The catalogue of Bible editions (where each text is found) and their versification maps |
+| **[spine-releases](https://github.com/bcv-commons/spine-releases)** | Every build of the word spines as an immutable, sha256-pinned release |
 
 The two services in more detail:
 
@@ -64,6 +74,24 @@ Arabic, Hindi, Bengali, Assamese, Hausa — with **per-binyan (verbal-stem)**
 detail for Hebrew verbs. Book names are locale-aware; internally everything is
 keyed by USFM book codes + Strong's numbers.
 
+## Open datasets
+
+The workshop in [`datasets/`](datasets/) builds the open datasets of [bcv-commons on Hugging Face](https://huggingface.co/bcv-commons).
+Every row is keyed on a MACULA word or word part, and every dataset card names its sources, licence and pinned inputs. The main families:
+
+| Family | Datasets |
+|---|---|
+| Word parts and ids | [word-parts](https://huggingface.co/datasets/bcv-commons/word-parts) (prefix / stem / suffix cuts for Hebrew and Greek), [hebrew-function-parts](https://huggingface.co/datasets/bcv-commons/hebrew-function-parts) |
+| Clauses and speech | [hebrew-clause-layout](https://huggingface.co/datasets/bcv-commons/hebrew-clause-layout), [greek-nt-clause-layout](https://huggingface.co/datasets/bcv-commons/greek-nt-clause-layout), [hebrew-speaker-layer](https://huggingface.co/datasets/bcv-commons/hebrew-speaker-layer), [addressees](https://huggingface.co/datasets/bcv-commons/addressees), [clause-columns](https://huggingface.co/datasets/bcv-commons/clause-columns), [tanakh-clause-scheme](https://huggingface.co/datasets/bcv-commons/tanakh-clause-scheme) |
+| Clause and word facts | [argument-roles](https://huggingface.co/datasets/bcv-commons/argument-roles), [clause-connectives](https://huggingface.co/datasets/bcv-commons/clause-connectives), [time-aspect](https://huggingface.co/datasets/bcv-commons/time-aspect), [reference-status](https://huggingface.co/datasets/bcv-commons/reference-status), [noun-relations](https://huggingface.co/datasets/bcv-commons/noun-relations), [inclusive-we](https://huggingface.co/datasets/bcv-commons/inclusive-we), [passage-facts](https://huggingface.co/datasets/bcv-commons/passage-facts) |
+| Senses | [word-senses](https://huggingface.co/datasets/bcv-commons/word-senses), [hebrew-word-senses](https://huggingface.co/datasets/bcv-commons/hebrew-word-senses) |
+| Hebrew New Testaments | [hebrew-nt-source](https://huggingface.co/datasets/bcv-commons/hebrew-nt-source) and [hebrew-nt-analysis](https://huggingface.co/datasets/bcv-commons/hebrew-nt-analysis) (the Salkinson-Ginsburg and Delitzsch translations analysed like the Tanakh), [hebrew-nt-bridge](https://huggingface.co/datasets/bcv-commons/hebrew-nt-bridge) |
+| Hebrew and Greek together | [hebrew-greek-cf](https://huggingface.co/datasets/bcv-commons/hebrew-greek-cf) (one Context-Fabric corpus bridging Tanakh, Septuagint, Greek NT and the Hebrew NTs), [tanakh-analysis](https://huggingface.co/datasets/bcv-commons/tanakh-analysis), [tanakh-lxx-part-links](https://huggingface.co/datasets/bcv-commons/tanakh-lxx-part-links), [aramaic-hebrew-equivalents](https://huggingface.co/datasets/bcv-commons/aramaic-hebrew-equivalents) |
+
+Two naming rules: a name ending in **`-model`** marks data a language model made (the model is credited; no person has checked it), and
+one ending in **`-similar`** marks a vector-similarity table. The published data carries no English content values and no Greek words
+on Hebrew tables; codes and the cards are in English.
+
 ## What's new / coming next
 
 - **Multilingual glosses, 11 languages.** Short glosses keyed by Strong's number,
@@ -88,9 +116,9 @@ keyed by USFM book codes + Strong's numbers.
   are still in the repo for portability). Hosting specifics are kept in
   operator-only notes, not in this public repo.
 - **An interlinear for any edition.** The sibling project
-  [`lexeme-aligner`](https://github.com/bcv-commons/lexeme-aligner) word-aligns hundreds of
-  translations to the Hebrew/Greek original and publishes the alignments (CC0, on Hugging Face as
-  `bcv-commons/compact-alignments`). shoresh supplies the other half, the original-language
+  [`anaf`](https://github.com/bcv-commons/anaf) (formerly lexeme-aligner) word-aligns hundreds of
+  translations to the Hebrew/Greek original and publishes the alignments (on Hugging Face as
+  `bcv-commons/compact-alignments`, and per word part as `bcv-commons/part-alignments`). shoresh supplies the other half, the original-language
   **scaffold** (`GET /scaffold/{book}/{chapter}`: every token of a chapter keyed by its MACULA token key, with
   lemma, gloss, morphology and clause/phrase structure). A client joins the two with the edition's text
   (e.g. from helloAO) in the browser; a working example in JavaScript is in
